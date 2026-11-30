@@ -1,0 +1,316 @@
+<!doctype html>
+<!--
+  MailHarbor reseller (partner) pricing: source of mailharbor-reseller.pdf in this folder.
+  Internal sales material: the cost model behind it is in PRICING_NOTES.md (Reseller programme).
+  Rebuild the PDF after editing:  cd portal && npm run brochure -- reseller
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MailHarbor · Reseller pricing</title>
+<link rel="stylesheet" href="../../../portal/node_modules/bootstrap-icons/font/bootstrap-icons.css">
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --navy: #16365f; --navy2: #1f4e8c; --teal: #0f8f82; --teal-l: #2bb3a3; --teal-soft: #e6f5f3;
+    --ink: #1b2430; --muted: #5f6b7a; --line: #e2e7ee; --bg: #f4f6f9;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Inter, "Segoe UI", Arial, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 10.5pt; line-height: 1.5; }
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; padding: 20mm 18mm 22mm; background: #fff; }
+  .page:last-child { page-break-after: auto; }
+  h1, h2, h3 { margin: 0; color: var(--navy); line-height: 1.15; letter-spacing: -.01em; }
+  h2 { font-size: 25pt; font-weight: 800; }
+  h3 { font-size: 12.5pt; font-weight: 700; margin-bottom: 4px; }
+  p { margin: 0 0 8px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 8.5pt; font-weight: 700; color: var(--teal); margin-bottom: 8px; }
+  .lead { font-size: 12.5pt; color: #33404f; max-width: 150mm; margin: 10px 0 18px; }
+  .muted { color: var(--muted); }
+  .foot { position: absolute; left: 18mm; right: 18mm; bottom: 10mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+  .foot b { color: var(--navy); }
+  .wave { position: absolute; left: 0; right: 0; bottom: 0; height: 26mm; }
+
+  /* Cover */
+  .cover { background: radial-gradient(120% 80% at 85% 0%, #24548f 0%, #16365f 55%, #0f2846 100%); color: #fff; padding: 24mm 20mm; }
+  .cover .brand { display: flex; align-items: center; gap: 12px; font-size: 17pt; font-weight: 800; letter-spacing: -.01em; }
+  .cover .brand span { color: var(--teal-l); }
+  .cover h1 { color: #fff; font-size: 44pt; font-weight: 800; margin-top: 52mm; line-height: 1.04; letter-spacing: -.02em; }
+  .cover h1 em { font-style: normal; color: var(--teal-l); }
+  .cover .sub { font-size: 14pt; color: #d6e2f1; max-width: 140mm; margin-top: 14px; line-height: 1.45; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .chip { border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 12px; font-size: 9.5pt; font-weight: 600; color: #fff; background: rgba(255,255,255,.08); }
+  .chip i { color: var(--teal-l); margin-right: 5px; }
+  .cover .tag { position: absolute; left: 20mm; bottom: 34mm; font-size: 10pt; color: #b9cbe2; }
+  .cover .tag b { color: #fff; }
+
+  /* Cards and grids */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 15px; background: #fff; }
+  .card.soft { background: var(--bg); border-color: transparent; }
+  .icon { width: 34px; height: 34px; border-radius: 9px; background: var(--teal-soft); color: var(--teal); display: inline-flex; align-items: center; justify-content: center; font-size: 15pt; margin-bottom: 8px; }
+  .icon.navy { background: #e8eef7; color: var(--navy2); }
+  .card p { font-size: 9.6pt; color: #3a4757; margin: 0; }
+  ul.ticks { list-style: none; padding: 0; margin: 6px 0 0; }
+  ul.ticks li { position: relative; padding-left: 18px; margin: 3px 0; font-size: 9.6pt; color: #3a4757; }
+  ul.ticks li::before { content: "\F26E"; font-family: bootstrap-icons; position: absolute; left: 0; top: 0; color: var(--teal); font-size: 10pt; }
+
+  .hero-band { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; align-items: stretch; margin-bottom: 14px; }
+  .feature-hero { background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%); color: #fff; border-radius: 14px; padding: 18px 20px; }
+  .feature-hero h3 { color: #fff; font-size: 15pt; }
+  .feature-hero p { color: #d6e2f1; font-size: 10pt; }
+  .feature-hero ul.ticks li { color: #eaf1fa; }
+  .feature-hero ul.ticks li::before { color: var(--teal-l); }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 18px; }
+  .stat { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22pt; color: var(--navy); font-weight: 800; line-height: 1.1; }
+  .stat span { font-size: 9pt; color: var(--muted); }
+
+  /* Mock UI illustrations */
+  .mock { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 10px; font-size: 8.5pt; }
+  .mock .bar { display: flex; gap: 5px; margin-bottom: 8px; }
+  .mock .bar i { width: 7px; height: 7px; border-radius: 50%; background: #c9d4e2; display: inline-block; }
+  .mock .row { display: flex; gap: 8px; }
+  .mock .pal { width: 28%; display: flex; flex-direction: column; gap: 4px; }
+  .mock .pal div { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color: var(--navy2); font-weight: 600; }
+  .mock .canvas { flex: 1; background: #fff; border-radius: 8px; padding: 10px; }
+  .mock .h { font-weight: 800; color: var(--navy); font-size: 11pt; margin-bottom: 4px; }
+  .mock .t { height: 6px; background: #e5eaf1; border-radius: 3px; margin: 4px 0; }
+  .mock .btn { display: inline-block; background: var(--navy2); color: #fff; border-radius: 5px; padding: 4px 10px; font-weight: 700; margin-top: 6px; }
+  .mock .img { height: 46px; border-radius: 6px; background: linear-gradient(135deg, #cfe0f3, #e6f5f3); margin-bottom: 6px; }
+  .mock .drop { height: 3px; background: var(--teal); border-radius: 2px; margin: 5px 0; box-shadow: 0 0 0 2px rgba(15,143,130,.2); }
+  .chipline { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .chipline span { background: var(--teal-soft); color: #0b5d55; border: 1px solid #b9d9d4; border-radius: 999px; padding: 1px 7px; font-weight: 600; font-size: 7.8pt; }
+
+  table.rules { width: 100%; border-collapse: collapse; font-size: 9.4pt; margin-top: 6px; }
+  table.rules th, table.rules td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+  table.rules th { font-size: 8pt; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 8pt; font-weight: 700; }
+  .pill.red { background: #fde8e7; color: #a32520; } .pill.amber { background: #fdf3dc; color: #7d5a00; }
+  .pill.blue { background: #e8eef7; color: var(--navy2); } .pill.purple { background: #f3e7f2; color: #7a2f76; }
+
+  /* Roadmap */
+  .road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .lane { border-radius: 14px; padding: 14px; background: var(--bg); }
+  .lane h3 { display: flex; align-items: center; gap: 8px; font-size: 13pt; }
+  .lane .when { font-size: 8.5pt; color: var(--muted); margin-bottom: 8px; }
+  .lane.next { background: linear-gradient(180deg, #e6f5f3 0%, #f4faf9 100%); }
+  .lane.soon { background: linear-gradient(180deg, #e8eef7 0%, #f5f8fc 100%); }
+  .lane.later { background: linear-gradient(180deg, #f1edf7 0%, #f8f6fb 100%); }
+  .item { background: #fff; border-radius: 10px; padding: 9px 10px; margin-top: 8px; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+  .item b { display: block; color: var(--navy); font-size: 9.8pt; }
+  .item span { font-size: 8.6pt; color: #4a5767; }
+  .shipped { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .shipped div { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 8.6pt; font-weight: 600; color: var(--navy); }
+  .shipped div i { color: var(--teal); margin-right: 4px; }
+
+  /* Back cover */
+  .back { background: linear-gradient(160deg, #0f2846 0%, #16365f 60%, #1f4e8c 100%); color: #fff; }
+  .back h2 { color: #fff; font-size: 32pt; }
+  .steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+  .step { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 14px; padding: 14px 16px; }
+  .step .n { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--teal-l); color: #0f2846; font-weight: 800; align-items: center; justify-content: center; margin-bottom: 6px; }
+  .step h3 { color: #fff; }
+  .step p { color: #cbd8ea; font-size: 9.8pt; }
+  .back .foot { border-top-color: rgba(255,255,255,.2); color: #b9cbe2; }
+  .back .foot b { color: #fff; }
+</style>
+<style>
+  /* Pricing additions */
+  .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+  .tier { border: 1px solid var(--line); border-radius: 14px; padding: 14px 15px; background: #fff; position: relative; }
+  .tier.featured { border: 2px solid var(--teal); box-shadow: 0 6px 18px rgba(15,143,130,.12); }
+  .tier .badge-top { position: absolute; top: -10px; left: 14px; background: var(--teal); color: #fff; font-size: 7.8pt; font-weight: 700; border-radius: 999px; padding: 2px 9px; letter-spacing: .04em; }
+  .tier h3 { font-size: 13pt; }
+  .tier .for { font-size: 8.8pt; color: var(--muted); min-height: 26px; }
+  .price { font-size: 21pt; font-weight: 800; color: var(--navy); margin: 6px 0 0; line-height: 1.1; }
+  .price small { font-size: 9pt; font-weight: 600; color: var(--muted); }
+  .tier .limits { font-size: 9pt; color: #33404f; margin: 6px 0 2px; padding: 6px 8px; background: var(--bg); border-radius: 8px; }
+  .tier ul.ticks li { font-size: 9pt; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px; }
+  .part { border-radius: 14px; padding: 15px; background: var(--bg); }
+  .part .num { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; font-size: 9.5pt; align-items: center; justify-content: center; margin-bottom: 6px; }
+  .part h3 { font-size: 12pt; }
+  .part .from { font-size: 15pt; font-weight: 800; color: var(--teal); margin: 4px 0; }
+  .part p { font-size: 9.2pt; color: #3a4757; }
+  table.price-table { width: 100%; border-collapse: collapse; font-size: 9.3pt; margin-top: 6px; }
+  table.price-table th, table.price-table td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.price-table th { font-size: 7.8pt; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  table.price-table td.r, table.price-table th.r { text-align: right; white-space: nowrap; }
+  table.price-table tr.total td { font-weight: 800; color: var(--navy); border-bottom: 2px solid var(--navy); }
+  .note { font-size: 8.6pt; color: var(--muted); }
+  .callout { border-left: 3px solid var(--teal); background: var(--teal-soft); border-radius: 0 10px 10px 0; padding: 9px 12px; font-size: 9.2pt; color: #0b4f48; margin-top: 10px; }
+  .terms { columns: 2; column-gap: 16px; font-size: 8.7pt; color: #3a4757; margin-top: 6px; }
+  .terms p { break-inside: avoid; margin: 0 0 6px; }
+  .terms b { color: var(--navy); }
+  /* Editions: the build removes .pilot-only for the standard PDF and .standard-only for the pilot PDF. */
+  .standard-only { display: none; }
+  table.price-table.tight td { padding: 4px 8px; }
+  .sla td:first-child { font-weight: 700; color: var(--navy); }
+  .pilot { border-radius: 16px; padding: 16px 18px; background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%); color: #fff; }
+  .pilot .badge-top { background: var(--teal-l); color: #0f2846; font-size: 7.8pt; font-weight: 800; border-radius: 999px; padding: 3px 10px; letter-spacing: .04em; }
+  .pilot-prices { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 12px; margin-top: 12px; }
+  .pilot-prices > div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 12px 14px; }
+  .pilot .pl { font-size: 8.6pt; color: #cbd8ea; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .pilot .pp { font-size: 22pt; font-weight: 800; color: #fff; line-height: 1.15; margin-top: 4px; }
+  .pilot .pp small { font-size: 9.5pt; color: #cbd8ea; font-weight: 600; }
+  .pilot .was { font-size: 8.6pt; color: #b9cbe2; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section class="page cover">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#ffffff"/><path d="M14 22.5c0-2 1.6-3.5 3.5-3.5h29c1.9 0 3.5 1.5 3.5 3.5v15c0 2-1.6 3.5-3.5 3.5h-29c-1.9 0-3.5-1.5-3.5-3.5z" fill="none" stroke="#16365f" stroke-width="3.2"/><path d="M15.5 21.5 32 33l16.5-11.5" fill="none" stroke="#16365f" stroke-width="3.2" stroke-linejoin="round"/><path d="M12 48c4 0 4-2.6 8-2.6s4 2.6 8 2.6 4-2.6 8-2.6 4 2.6 8 2.6 4-2.6 8-2.6" fill="none" stroke="#0f8f82" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <div>Mail<span>Harbor</span></div>
+  </div>
+  <h1>Your brand.<br><em>Our platform.</em></h1>
+  <p class="sub">The MailHarbor reseller programme: sell a complete email marketing platform under your own name, at your own prices.
+    We run the servers and keep developing it, at open-book rates.</p>
+  <div class="chips">
+    <span class="chip"><i class="bi bi-tag"></i>Your product name and logo</span>
+    <span class="chip"><i class="bi bi-cash-stack"></i>You set the price</span>
+    <span class="chip"><i class="bi bi-cloud-check"></i>We supply the servers</span>
+    <span class="chip"><i class="bi bi-journal-text"></i>Open-book pricing</span>
+  </div>
+  <div class="tag">Reseller pricing · <b>November 2026</b> · South African rand, excluding VAT · Confidential</div>
+  <svg class="wave" viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 100 30, 200 90, 300 60 S 500 30, 600 60 S 750 90, 800 60 L 800 100 L 0 100 Z" fill="#2bb3a3" opacity=".25"/><path d="M0 75 C 120 50, 220 100, 340 75 S 560 50, 680 75 S 760 95, 800 80 L 800 100 L 0 100 Z" fill="#2bb3a3" opacity=".45"/></svg>
+</section>
+
+<!-- 2. How it works -->
+<section class="page">
+  <div class="eyebrow">How the partnership works</div>
+  <h2>We build and run it. You sell it.</h2>
+  <p class="lead">You buy MailHarbor from us at reduced partner rates and resell it as your own product. What you charge your
+    customers is your business: there is no revenue share and we never see your invoices.</p>
+  <div class="three">
+    <div class="part"><div class="num">1</div><h3>Partner licence</h3><div class="from">R45,000 <small class="muted" style="font-size:9pt">once-off</small></div>
+      <p>The right to resell, the platform in your brand, a demo system, and training for your team.</p></div>
+    <div class="part"><div class="num">2</div><h3>Partner retainer</h3><div class="from">R18,000 <small class="muted" style="font-size:9pt">/month</small></div>
+      <p>40 hours a month of our time at the partner rate of R450 an hour, for development, onboarding help and specialist support.</p></div>
+    <div class="part"><div class="num">3</div><h3>Per customer</h3><div class="from">from R815 <small class="muted" style="font-size:9pt">/month</small></div>
+      <p>Hosting for each customer you sign, priced at cost plus 25%, and R3,150 once-off to set up their system.</p></div>
+  </div>
+
+  <h3 style="margin-top:16px">Who does what</h3>
+  <table class="price-table">
+    <thead><tr><th style="width:50%">You, the partner</th><th>Us, MailHarbor</th></tr></thead>
+    <tbody>
+      <tr><td>Sell, set your prices, and sign and invoice your customers</td><td>Supply and run the servers: a private system and database for each customer</td></tr>
+      <tr><td>First-line support: your customers contact you</td><td>Second-line support: platform faults and incidents, never charged</td></tr>
+      <tr><td>Train customers, build email designs, import contacts (or use retainer hours)</td><td>Set up each customer system, connect mail and domain, monitoring and daily backups</td></tr>
+      <tr><td>Your brand, website and sales material</td><td>Security updates, every new release, and continued development</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:16px">What it can look like for you</h3>
+  <table class="price-table">
+    <thead><tr><th>Active customers</th><th class="r">You pay us</th><th class="r">You charge (example)</th><th class="r">Your gross margin</th></tr></thead>
+    <tbody>
+      <tr><td><b>5</b> on Starter</td><td class="r">R22,075</td><td class="r">R19,000</td><td class="r">−R3,075</td></tr>
+      <tr><td><b>10</b> on Starter</td><td class="r">R26,150</td><td class="r">R38,000</td><td class="r">R11,850</td></tr>
+      <tr><td><b>20</b> on Starter</td><td class="r">R34,300</td><td class="r">R76,000</td><td class="r">R41,700</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:6px">Per month. "You charge" uses R3,800 per customer, our own list price for Starter hosting and Essential support,
+    as an example only. Break-even is about 7 customers. Excludes once-off fees, your own staff costs, and installation fees you charge your customers.</p>
+  <div class="foot"><span><b>MailHarbor</b> · Reseller pricing</span><span>2</span></div>
+</section>
+
+<!-- 3. Prices in detail -->
+<section class="page">
+  <div class="eyebrow">1 · Partner licence (once-off)</div>
+  <h2 style="font-size:18pt">Your product, ready to sell</h2>
+  <div class="grid2" style="margin-top:10px">
+    <div class="tier featured"><h3>Partner licence</h3><div class="for">Paid once, when you join</div>
+      <div class="price">R45,000 <small>once-off</small></div>
+      <ul class="ticks"><li>The non-exclusive right to resell MailHarbor under your own name</li>
+        <li>Your product name, logo and colours across the app, emails and guides</li>
+        <li>Your own demo system, hosted while the retainer runs</li>
+        <li>Training: 2 sessions of 4 hours</li>
+        <li>A sales kit in your brand: overview and pricing templates</li></ul></div>
+    <div class="card soft"><h3>What the R45,000 is made of</h3>
+      <table class="price-table tight">
+        <tbody>
+          <tr><td>Rebranding to your name</td><td class="r">24 h</td></tr>
+          <tr><td>Training (2 × 4 hours)</td><td class="r">8 h</td></tr>
+          <tr><td>Sales kit and demo system</td><td class="r">8 h</td></tr>
+          <tr><td>40 h at R450 (partner rate)</td><td class="r">R18,000</td></tr>
+          <tr><td>Platform development contribution</td><td class="r">R27,000</td></tr>
+          <tr class="total"><td>Partner licence</td><td class="r">R45,000</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:4px">For comparison: one direct customer pays from R34,500 to install one system.</p></div>
+  </div>
+
+  <div class="eyebrow" style="margin-top:12px">2 · Partner retainer (monthly)</div>
+  <h2 style="font-size:18pt">40 hours of our time, every month</h2>
+  <div class="grid2" style="margin-top:8px">
+    <div class="tier"><div class="price">R18,000 <small>/month</small></div>
+      <div class="limits"><b>40 hours</b> at <b>R450</b> an hour (standard rate R850)</div>
+      <ul class="ticks"><li>New features and customisation for you or your customers</li><li>Help onboarding customers: imports, designs, training</li>
+        <li>Deliverability and DNS investigations; partner helpdesk</li></ul></div>
+    <div class="card soft"><h3>How hours work</h3>
+      <ul class="ticks"><li>Platform faults and incidents are <b>never</b> charged to your hours</li><li>Unused hours carry over for one month</li>
+        <li>Extra hours at R450, quoted and approved before work starts</li><li>What we build becomes part of MailHarbor for everyone, so development cost stays shared</li></ul></div>
+  </div>
+
+  <div class="eyebrow" style="margin-top:12px">3 · Per customer you sign</div>
+  <h2 style="font-size:18pt">Set-up and hosting for each customer</h2>
+  <div class="tiers">
+    <div class="tier"><h3>Starter</h3><div class="price">R815 <small>/month</small></div>
+      <div class="limits">Up to <b>10,000</b> contacts<br><b>50,000</b> emails a month</div></div>
+    <div class="tier featured"><h3>Growth</h3><div class="price">R1,400 <small>/month</small></div>
+      <div class="limits">Up to <b>50,000</b> contacts<br><b>250,000</b> emails a month</div></div>
+    <div class="tier"><h3>Scale</h3><div class="price">R2,800 <small>/month</small></div>
+      <div class="limits">Up to <b>250,000</b> contacts<br><b>1,000,000</b> emails a month</div></div>
+  </div>
+  <p class="note" style="margin-top:8px"><b>Customer set-up: R3,150 once-off</b> (7 hours at R450): private system and database, web address and SSL,
+    mail server and mailboxes connected, monitoring and daily backups switched on. Hosting includes 24/7 monitoring, daily encrypted
+    off-site backups (30 days), restores, security updates and every release.</p>
+  <div class="foot"><span><b>MailHarbor</b> · Reseller pricing</span><span>3</span></div>
+</section>
+
+<!-- 4. Open book + terms -->
+<section class="page">
+  <div class="eyebrow">Open book</div>
+  <h2 style="font-size:18pt">What hosting costs us, and what we keep</h2>
+  <p class="lead" style="margin-bottom:8px">Partner prices cover our costs and a fixed 25% margin on infrastructure. Our time is charged at the partner rate.
+    Every year we show you the actual server usage of your customers, and adjust prices up or down to match.</p>
+  <table class="price-table">
+    <thead><tr><th>Per customer, per month</th><th class="r">Starter</th><th class="r">Growth</th><th class="r">Scale</th></tr></thead>
+    <tbody>
+      <tr><td>Servers and database (Railway usage, estimated)</td><td class="r">R350</td><td class="r">R700</td><td class="r">R1,570</td></tr>
+      <tr><td>Off-site backup storage</td><td class="r">R5</td><td class="r">R10</td><td class="r">R25</td></tr>
+      <tr><td>Our 25% margin on infrastructure</td><td class="r">R120</td><td class="r">R240</td><td class="r">R530</td></tr>
+      <tr><td>Monitoring, updates and restore tests <span class="note">(hours at R450)</span></td><td class="r">0.75 h · R340</td><td class="r">1 h · R450</td><td class="r">1.5 h · R675</td></tr>
+      <tr class="total"><td>Partner price</td><td class="r">R815</td><td class="r">R1,400</td><td class="r">R2,800</td></tr>
+      <tr><td class="note">Our own list price for the same hosting</td><td class="r note">R1,350</td><td class="r note">R2,450</td><td class="r note">R4,650</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:4px">Infrastructure is billed to us in US dollars; estimates use R17.40 to the dollar. Margins rounded.</p>
+
+  <h3 style="margin-top:12px">Terms in brief</h3>
+  <div class="terms">
+    <p><b>Licence, not ownership.</b> You may resell and use MailHarbor under your brand while the agreement runs. The software, and everything
+      we build on it, remains ours. The partnership is non-exclusive.</p>
+    <p><b>Your customers.</b> Your customers contract with you. Register a prospect with us and we will not sell to them directly for 90 days,
+      or while they are your customer. Organisations we already serve or are quoting stay ours.</p>
+    <p><b>Data and POPIA.</b> Each customer is the responsible party, you are their operator, and we are your sub-operator under a written
+      agreement. The hosting region is stated in the agreement.</p>
+    <p><b>Continuity.</b> If the partnership ends, your customers are never cut off without warning: they can move to us directly or receive a full
+      export of their data. We give you 14 days' written notice before suspending any customer system.</p>
+    <p><b>Term and payment.</b> 12 months, then 3 months' notice. Licence: 50% on signing, 50% when your branded platform is live. Retainer and
+      hosting: monthly in advance, payable within 30 days.</p>
+    <p><b>Prices.</b> Excluding 15% VAT. Adjusted once a year by CPI and the open-book review; if the rand moves more than 10% against the dollar,
+      hosting may be reviewed with 30 days' notice.</p>
+  </div>
+  <div class="callout" style="margin-top:10px"><b>Next step:</b> tell us your market, how many customers you expect in the first year, and
+    the name you will sell under. We will send a partner agreement and a plan to have your branded platform live.</div>
+  <div class="foot"><span><b>MailHarbor</b> · Reseller pricing · Suggested pricing, subject to a partner agreement</span><span>4</span></div>
+</section>
+</body>
+</html>

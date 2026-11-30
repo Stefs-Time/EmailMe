@@ -61,6 +61,39 @@ feedback, references and first real usage, not a revenue line.
 - Decide upfront what a successful pilot is (for example, 3 real campaigns sent and a reference), and choose pilots that
   are likely to convert.
 
+## Reseller programme (partner pricing)
+
+Source: `mailharbor-reseller.html` → [mailharbor-reseller.pdf](mailharbor-reseller.pdf) (`cd portal && npm run brochure -- reseller`).
+Confidential: send it only to prospective partners, never to end customers.
+
+**Model: wholesale, not revenue share.** The partner buys at partner rates and sets their own resale prices. A revenue
+share was rejected: it requires seeing and auditing the partner's invoices, our income would depend on their discounting
+and collections, and disputes are likely. Wholesale keeps our costs covered whatever the partner charges.
+
+| Part | Price | Made of |
+|---|---|---|
+| Partner licence (once-off) | R45,000 | Rebranding 24 h + training 8 h + sales kit/demo 8 h = 40 h × R450 (R18,000) + R27,000 platform contribution |
+| Partner retainer (monthly) | R18,000 | 40 h × R450, a **pool** for all the partner's customers; unused hours carry over one month |
+| Customer set-up (per customer) | R3,150 | 7 h × R450: provisioning (3) + mail/DNS/mailboxes (4) |
+| Hosting Starter / Growth / Scale | R815 / R1,400 / R2,800 a month | Infrastructure at cost (R355 / R710 / R1,595) + 25% margin on it (price = cost ÷ 0.75) + ops hours (0.75 / 1 / 1.5 h) × R450 |
+
+- **The partner rate of R450/hour is below our documented cost of time.** The "25% profit" holds on infrastructure only.
+  For time at R450 to carry a 25% margin, your real cost of an hour must be **≤ R337.50**; the cost basis used above is
+  R850 charge-out (and ~R630 for a salaried senior developer). At R450, every partner hour is effectively a discount on
+  your time. If the deal must make 25% on everything, the partner rate would need to be about R840 (25% margin on R630).
+  Decide which is true before showing the open-book page to anyone.
+- Note the hourly-rate mismatch: the customer pricing PDF says R850/hour; R950 was mentioned in conversation. Settle one figure.
+- **Rebranding is development:** "MailHarbor" is hard-coded in ~40 files of `portal/`. The 24 hours build a product-name/logo
+  setting once; the first partner effectively funds it and later partners benefit.
+- The retainer is the partner's minimum commitment: it covers our time even if they sign no customers. Break-even for the
+  partner is ~7 Starter customers (at an R3,800 resale price), so a new partner runs at a loss for the first months.
+  If that is a barrier, offer a ramp (for example 20 h/R9,000 a month for the first 6 months).
+- Capacity: 40 h a month per partner is roughly a quarter of a full-time developer. Two or three partners fill your month.
+- Risks to cover in the partner agreement: channel conflict (90-day deal registration; existing and quoted direct customers
+  stay ours), POPIA chain (customer = responsible party, partner = operator, we = sub-operator), continuity if the partner
+  fails or stops paying (end customers can move to us or get an export; 14 days' notice before any suspension), and
+  licence, not ownership.
+
 ## Development & Support
 
 | Plan | Included time | Helpdesk / on-call cost | Value of included hours (R850) | **Price** | Left for roadmap development |
@@ -83,5 +116,7 @@ feedback, references and first real usage, not a revenue line.
 2. **Hosting region and POPIA section 72.** Railway regions are outside South Africa (US, EU, Asia). Choose a region
    (EU West keeps data under GDPR, which helps the s72 cross-border test) and state it in the agreement.
 3. **Support plan required with hosting:** the PDF says yes (minimum Essential). Change it there if you prefer otherwise.
-4. **Pilot programme:** price (R7,500 + R1,250 a month), cap (5), length (6 months) and the 25% conversion discount are
+4. **Reseller programme:** confirm whether the 40 hours are a monthly pool per partner (as priced) or per signed customer,
+   and the partner rate (see the cost-of-time warning in Reseller programme).
+5. **Pilot programme:** price (R7,500 + R1,250 a month), cap (5), length (6 months) and the 25% conversion discount are
    suggestions; adjust them in the PDF's page 5 and here together.

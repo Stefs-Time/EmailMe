@@ -15,14 +15,22 @@
 const path = require('node:path');
 const fs = require('node:fs');
 
-// `npm run brochure` builds the product overview (shown in the app); `npm run brochure -- pricing` builds the
-// internal sales pricing PDF next to its source (never served by the app).
-const PRICING = process.argv[2] === 'pricing';
-const SRC = PRICING ? path.resolve(__dirname, '../../docs/internal/sales/mailharbor-pricing.html')
-  : path.resolve(__dirname, '../../docs/brochure/mailharbor-overview.html');
-const OUT = PRICING ? path.resolve(__dirname, '../../docs/internal/sales/mailharbor-pricing.pdf')
-  : path.resolve(__dirname, '../public/downloads/mailharbor-overview.pdf');
-const PREVIEWS = PRICING ? null : path.resolve(__dirname, '../public/downloads/overview');
+// `npm run brochure` builds the product overview (shown in the app). `npm run brochure -- pricing` and
+// `npm run brochure -- reseller` build the internal sales PDFs next to their sources (never served by the app).
+const MODE = process.argv[2] || 'overview';
+const SALES = path.resolve(__dirname, '../../docs/internal/sales');
+const TARGETS = {
+  overview: { src: path.resolve(__dirname, '../../docs/brochure/mailharbor-overview.html'), out: path.resolve(__dirname, '../public/downloads/mailharbor-overview.pdf') },
+  pricing: { src: path.join(SALES, 'mailharbor-pricing.html'), out: path.join(SALES, 'mailharbor-pricing.pdf') },
+  reseller: { src: path.join(SALES, 'mailharbor-reseller.html'), out: path.join(SALES, 'mailharbor-reseller.pdf') },
+};
+if (!TARGETS[MODE]) {
+  console.error(`Unknown brochure "${MODE}". Use one of: ${Object.keys(TARGETS).join(', ')}`);
+  process.exit(1);
+}
+const PRICING = MODE === 'pricing';
+const { src: SRC, out: OUT } = TARGETS[MODE];
+const PREVIEWS = MODE === 'overview' ? path.resolve(__dirname, '../public/downloads/overview') : null;
 
 (async () => {
   let chromium;

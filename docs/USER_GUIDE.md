@@ -255,7 +255,9 @@ Above the numbers, each campaign report has:
   open rate than the rest may be filtering your mail.
 
 *Delivered* is emails sent minus delivery failures. *Click-to-open* is the share of people who opened and then clicked:
-it shows how well the content worked, separately from the subject line. **Print or save as PDF** prints the report
+it shows how well the content worked, separately from the subject line. **Download PDF report** gives a finished A4
+report to send to management or a client (numbers, summary, checks, charts and tables; no recipient addresses; emoji
+and characters outside Western European alphabets are left out or shown as "?"). **Print** prints the screen
 without the menus.
 
 **Campaign performance** (menu → Insights) compares campaigns over 30 days, 90 days, 12 months or all time: totals and

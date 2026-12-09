@@ -154,8 +154,15 @@ function systemRoutes({ pool, settings, transport, worker }) {
   r.get('/audit', requirePermission('audit:read'), async (req, res) => {
     const q = parse(z.object({ page: z.coerce.number().int().min(1).default(1), action: z.string().trim().max(60).optional() }), req.query);
     const { rows } = await pool.query(
-      `SELECT id, actor_email, action, target_type, target_id, details, ip, created_at, COUNT(*) OVER() AS total
-         FROM portal.audit_log WHERE ($1::text IS NULL OR action LIKE $1) ORDER BY created_at DESC LIMIT 50 OFFSET $2`,
+      // target_label names the user, campaign, list or contact (when it still exists) instead of a bare id.
+      `SELECT a.id, a.actor_email, a.action, a.target_type, a.target_id, a.details, a.ip, a.created_at, COUNT(*) OVER() AS total,
+              CASE WHEN a.target_type = 'user' AND a.target_id ~* '^[0-9a-f-]{36}$'
+                     THEN (SELECT u.email FROM portal.users u WHERE u.id = a.target_id::uuid)
+                   WHEN a.target_id ~ '^[0-9]{1,18}$' THEN CASE a.target_type
+                     WHEN 'campaign' THEN (SELECT c.name FROM portal.campaigns c WHERE c.id = a.target_id::bigint)
+                     WHEN 'list' THEN (SELECT l.name FROM portal.lists l WHERE l.id = a.target_id::bigint)
+                     WHEN 'contact' THEN (SELECT ct.email FROM portal.contacts ct WHERE ct.id = a.target_id::bigint) END END AS target_label
+         FROM portal.audit_log a WHERE ($1::text IS NULL OR a.action LIKE $1) ORDER BY a.created_at DESC LIMIT 50 OFFSET $2`,
       [q.action ? `${q.action}%` : null, (q.page - 1) * 50]);
     res.json({ success: true, data: rows.map(({ total, ...x }) => x), meta: { total: Number(rows[0]?.total || 0), page: q.page, perPage: 50 } });
   });

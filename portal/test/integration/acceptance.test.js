@@ -646,6 +646,16 @@ t('permission request: introduction sample asks for consent; "Yes" records evide
   assert.equal(r.status, 200, JSON.stringify(r));
   assert.deepEqual((await http('admin', 'GET', `/api/campaigns/${c.data.id}`)).data.problems, []);
 
+  // Without a mail server nothing can leave: the test send is refused and readiness says why (no false "Test sent").
+  const realConfig = transport.config;
+  transport.config = { ...realConfig, SMTP_HOST: '' };
+  try {
+    const noSmtp = await http('admin', 'POST', `/api/campaigns/${c.data.id}/test`, { emails: ['tester@ok.example'] });
+    assert.equal(noSmtp.status, 400);
+    assert.match(noSmtp.error.message, /Set up your mail server/);
+    assert.ok((await http('admin', 'GET', `/api/campaigns/${c.data.id}`)).data.problems.some((p) => /Set up your mail server/.test(p)));
+  } finally { transport.config = realConfig; }
+
   // A test email's link opens an explanation page and records nothing.
   sink.messages.length = 0;
   assert.equal((await http('admin', 'POST', `/api/campaigns/${c.data.id}/test`, { emails: ['tester@ok.example'] })).status, 202);
@@ -821,6 +831,22 @@ t('report details: every number opens exactly the recipients or events behind it
   assert.ok(full.timing.every((x) => x.bucket === '1h'), 'all opened within the hour');
   assert.ok(full.benchmark && full.benchmark.campaigns >= 1 && full.benchmark.campaigns <= 10, 'earlier campaigns form the baseline');
   assert.ok(full.benchmark.sent > 0 && full.benchmark.rates.open !== undefined);
+  assert.ok(full.summary.some((l) => /2 people opened it \(50\.0%\) and 1 clicked/.test(l)), JSON.stringify(full.summary));
+  assert.deepEqual(full.health.map(([level]) => level), ['bad', 'good'], '25% bounce is bad; no complaints is good');
+  assert.equal(full.bounceCodes[0].code, '5.1.1');
+
+  // PDF report: totals only, any role that can read reports
+  const pdf = await http('viewer', 'GET', `/api/reports/campaigns/${id}/report.pdf`, undefined, { raw: true });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.match(pdf.headers.get('content-disposition'), /attachment; filename="campaign-report-drill-down-campaign-\d{4}-\d{2}-\d{2}\.pdf"/);
+  const bytes = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(bytes.length > 5000, `PDF has content (${bytes.length} bytes)`);
+  assert.ok((bytes.toString('latin1').match(/\/Type \/Page\b/g) || []).length >= 1, 'at least one page');
+  assert.ok(!bytes.toString('latin1').includes('dd-cat@ok.example'), 'no email addresses in the PDF');
+  assert.equal((await http('viewer', 'GET', '/api/reports/campaigns/999999/report.pdf', undefined, { raw: true })).status, 404);
+  assert.equal((await http('viewer', 'GET', '/api/reports/campaigns/abc/report.pdf', undefined, { raw: true })).status, 422);
 
   // Campaign performance across campaigns
   const perf = await http('viewer', 'GET', '/api/reports/performance?days=0');
@@ -833,6 +859,8 @@ t('report details: every number opens exactly the recipients or events behind it
   const times = perf.data.campaigns.map((x) => new Date(x.started_at).getTime());
   assert.deepEqual(times, [...times].sort((x, y) => x - y), 'oldest first');
   assert.equal((await http('viewer', 'GET', '/api/reports/performance?days=-1')).status, 422);
+  assert.ok(perf.data.summary[0].startsWith('In total you sent'), perf.data.summary[0]);
+  assert.ok(Array.isArray(perf.data.health) && perf.data.health.length === 2);
   const big = await http('viewer', 'GET', '/api/reports/performance?days=0&min_sent=4');
   assert.ok(big.data.campaigns.every((x) => x.sent >= 4), 'small sends left out');
   assert.equal(big.meta.hidden, perf.data.campaigns.length - big.data.campaigns.length);
@@ -1029,7 +1057,17 @@ t('sign-up forms: consent evidence, double opt-in, bot protection, suppression n
 
   // Closed forms
   await http('admin', 'PUT', `/api/forms/${f.data.id}`, { name: 'Website footer', status: 'disabled', list_ids: [listId], settings: {} });
-  assert.equal((await fetch(base + url)).status, 404);
+  const closedRes = await fetch(`${base}${url}?embed=1`);
+  assert.equal(closedRes.status, 404);
+  // Embedded copies on customers' websites must show the "closed" message, not a browser "refused to connect" box.
+  assert.match(closedRes.headers.get('content-security-policy'), /frame-ancestors \*/);
+  assert.equal(closedRes.headers.get('x-frame-options'), null);
+  assert.match(await closedRes.text(), /This sign-up form is closed/);
+
+  // The audit log names what an entry was about.
+  const userRow = (await http('admin', 'GET', '/api/system/audit?action=user.')).data.find((a) => a.target_type === 'user');
+  assert.ok(userRow, 'a user.* audit entry with a user target exists');
+  assert.match(userRow.target_label, /@/);
 });
 
 t('exports and campaign report download as CSV', async () => {

@@ -2,7 +2,7 @@
 import { get, download } from '../api.js';
 import { html, mount, $, num, pct, date, loading, empty } from '../ui.js';
 import { lineChart, stackedBars, shortDay } from '../charts.js';
-import { RATE_ROWS, healthChecks, healthList } from '../metrics.js';
+import { RATE_ROWS, healthList } from '../metrics.js';
 
 const SMALL = 50; // sends below this are hidden by default: a few recipients give extreme rates
 const PERIODS = [[30, '30 days'], [90, '90 days'], [365, '12 months'], [0, 'All time']];
@@ -18,10 +18,6 @@ const COLUMNS = [
   ['unsubscribe', 'Unsubscribed', (c) => c.rates.unsubscribe],
   ['complaint', 'Complaints', (c) => c.rates.complaint],
 ];
-
-/** The campaign with the highest value of a rate. */
-const best = (list, key) => list.filter((c) => c.rates[key] !== null)
-  .reduce((a, c) => (!a || c.rates[key] > a.rates[key] ? c : a), null);
 
 export async function render(el, ctx) {
   const q = ctx.query();
@@ -76,18 +72,7 @@ export async function render(el, ctx) {
       mount($('#body', el), html`<div class="card">${empty('graph-up', `No campaigns sent ${state.days ? `in the last ${period}` : 'yet'}`, 'Results appear here once a campaign starts sending.')}</div>`);
       return;
     }
-    const bOpen = best(list, 'open');
-    const bClick = best(list, 'click');
-    const wBounce = best(list, 'bounce');
-    const lines = [
-      `${state.days ? `In the last ${period}` : 'In total'} you sent ${num(t.campaigns)} ${t.campaigns === 1 ? 'campaign' : 'campaigns'}: ${num(t.sent)} emails, of which ${num(t.delivered)} were delivered (${pct(t.rates.delivered)}).`,
-      `Overall, ${pct(t.rates.open)} opened and ${pct(t.rates.click)} clicked; ${num(t.unsubscribes)} people unsubscribed (${pct(t.rates.unsubscribe)}).`,
-    ];
-    if (list.length > 1) {
-      if (bOpen) lines.push(`Highest open rate: ${bOpen.name} (${pct(bOpen.rates.open)}).`);
-      if (bClick) lines.push(`Highest click rate: ${bClick.name} (${pct(bClick.rates.click)}).`);
-      if (wBounce && wBounce.rates.bounce >= 2) lines.push(`Highest bounce rate: ${wBounce.name} (${pct(wBounce.rates.bounce)}). Check that list before sending to it again.`);
-    }
+    const lines = data.summary;
     const tiles = [
       ['Campaigns', t.campaigns, null, 'send'], ['Emails sent', t.sent, null, 'send-check'],
       ...RATE_ROWS.filter(([k]) => ['delivered', 'open', 'click', 'ctor', 'bounce', 'unsubscribe'].includes(k)).map(([k, l]) => [l, null, t.rates[k], { delivered: 'inbox', open: 'envelope-open', click: 'cursor', ctor: 'funnel', bounce: 'exclamation-triangle', unsubscribe: 'envelope-x' }[k]]),
@@ -101,7 +86,7 @@ export async function render(el, ctx) {
       <div class="row g-3 mb-3">${tiles.map(([l, n, r, icon]) => html`<div class="col-6 col-md-3 col-xl"><div class="card kpi"><div class="label"><i class="bi bi-${icon}"></i>${l}</div>
         <div class="value">${n !== null ? num(n) : pct(r)}</div><div class="sub">${n !== null ? (l === 'Campaigns' ? `${period}` : 'across all campaigns') : 'weighted average'}</div></div></div>`)}</div>
       <div class="card mb-3 report-summary"><div class="card-header">Summary</div><div class="card-body"><div class="row g-3">
-        <div class="col-lg-7">${lines.map((x) => html`<p class="mb-2">${x}</p>`)}</div><div class="col-lg-5">${healthList(healthChecks(t.rates))}</div></div></div></div>
+        <div class="col-lg-7">${lines.map((x) => html`<p class="mb-2">${x}</p>`)}</div><div class="col-lg-5">${healthList(data.health)}</div></div></div></div>
       <div class="row g-3 mb-3">
         <div class="col-xl-7"><div class="card h-100"><div class="card-header">Rates by campaign <span class="small fw-normal text-muted-2">· oldest to newest; click a point to open the campaign</span></div><div class="card-body">
           <div class="chart-box"><canvas id="rates" role="img" aria-label="Open, click and bounce rate for each campaign; the table below has the same figures"></canvas></div></div></div></div>

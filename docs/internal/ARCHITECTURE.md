@@ -92,6 +92,19 @@ the detail page it opens. `GET /api/reports/performance?days=&min_sent=` lists c
 (max 200), with totals over exactly the campaigns returned; `min_sent` leaves out small sends only when at least one
 campaign reaches it. Device and mail-client breakdowns are not available: user agents are not stored.
 
+The route builds its data in `campaignReport(id)`, which the screen (`GET /api/reports/campaigns/:id`) and the PDF
+(`GET /api/reports/campaigns/:id/report.pdf`, `Content-Disposition: attachment`, `Cache-Control: no-store`) share,
+so both always show the same numbers. `modules/reports/insights.js` writes the plain-language summary and the
+bounce/complaint checks (complaints 0.1% / 0.3%, bounces 2% / 5%) once, on the server, for the screen and the PDF.
+`modules/reports/pdf.js` draws the A4 PDF with pdfkit and its built-in Helvetica (no font files): `clean()` maps text
+to WinAnsi, drops emoji and shows other characters as "?". The PDF holds totals and domains only, never addresses, so
+viewers may download it.
+
+**Static files and updates.** The SPA loads ES modules without a build step or versioned file names. JS, CSS, HTML
+and JSON are served with `Cache-Control: no-cache` (revalidated by ETag on every load, so a deploy never leaves a
+browser mixing old and new modules); images and fonts keep `max-age=1h` in production. If a module still fails to
+load, the router shows *MailHarbor has been updated* with a Reload button instead of the raw error.
+
 The browser's own rendering is never stored or sent. The canvas styles elements through the CSSOM, because the app's
 CSP blocks inline style attributes. Switching a design to the HTML editor uses the server-rendered HTML. Switching
 back wraps it as one HTML block.

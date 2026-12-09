@@ -1,10 +1,13 @@
 # UI / UX / UAT audit
 
-**Latest run:** 23 Nov 2026 · **Build:** 0.9.0 (soft release), branch `ccr-65691816-bwuwkk`
+**Latest run:** 9 Dec 2026 · **Build:** 0.9.0 + unreleased reporting work, branch `ccr-65691816-bwuwkk`
 **Stack under test:** PostgreSQL 16, local SMTP test server, Chromium (Playwright), axe-core 4.x (WCAG 2 A/AA)
 
-There have been three rounds:
-- **Round 3 (current, 0.9.0):** after templates were replaced by Settings → Email design, the campaign editor was
+There have been four rounds:
+- **Round 4 (current, unreleased):** after detailed campaign reports, Campaign performance and the PDF report, and a
+  production error after a deploy ("does not provide an export named 'groupedBars'"). Role crawl of 37 screens at
+  desktop (1366 px) and phone (390 px) width, 13 workflow walkthroughs, visual review of every screen.
+- **Round 3 (0.9.0):** after templates were replaced by Settings → Email design, the campaign editor was
   simplified, every report number became clickable, and the Inbox for replies was added. Full role crawl of every
   screen, plus the findings fixed while building those features.
 - **Round 2:** after MailHarbor was rebuilt with its own campaign, sending, tracking and bounce engine.
@@ -36,6 +39,29 @@ There have been three rounds:
 | R3-9 | Inbox | Low | Message order followed the sender's `Date` header (whole seconds, sender clocks). | Ordered by arrival | Fixed, tested |
 | R3-10 | Reports | Low | Mail usage tiles and the audience "Suppressed" column didn't match the lists they could open (approximate status groups). | Counts use the same filters as the lists they open | Fixed, tested |
 | R3-11 | Code | Low | Dead code from the removed template builder and editors; unused imports; a duplicate object key. | Removed; ESLint added (dev only) and clean | Done |
+
+## 2a. Round 4 findings and fixes (unreleased)
+
+Method: viewer, manager and admin each opened **37 screens** at 1366 px and at 390 px (148 + 74 visits per width),
+recording page errors, console and CSP errors, API errors ≥ 400 (expected refusals separated out), horizontal page
+overflow and axe-core WCAG 2 A/AA; full-page screenshots of every admin screen at both widths were reviewed by eye.
+Workflow walkthrough (admin, desktop and phone): create list → add contact → new campaign from a sample, autosave,
+reload → send test → delete draft → release a held contact in the Review queue → download the campaign PDF →
+Campaign performance period and small-campaign toggle → Inbox internal note → export CSV → add a user → save Settings
+→ phone menu.
+
+| # | Area | Sev. | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| R4-1 | Deploys | **High** | Production showed *"The requested module '../charts.js' does not provide an export named 'groupedBars'"* on a campaign report: the browser combined a new `campaign.js` with a `charts.js` cached for an hour (`max-age=1h`, unversioned module URLs). | JS/CSS/HTML/JSON served `no-cache` (ETag revalidation); a failed module load shows *MailHarbor has been updated – Reload* | Fixed. Browsers holding the old copy recover after a reload (or within the hour) |
+| R4-2 | Review queue | **High** | *Valid – release* and *Suppress* posted to `/contacts//review` and the contact link was `#/contacts/undefined`: the screen read `subscriber_id`, the API returns `contact_id`. Held contacts could only be resolved from the contact page. | Use `contact_id` | Fixed, walkthrough U6 |
+| R4-3 | Sending | Medium | With no mail server, *Send test* queued the email and said "Test sent … should arrive within a minute"; *Send now* started the campaign, which then paused. | Readiness lists *Set up your mail server*; test send refused with the same message | Fixed, tested |
+| R4-4 | Sign-up forms | Medium | A closed form's page kept the app's `frame-ancestors 'none'`, so embedded copies on websites (and the editor preview) showed a browser "refused to connect" box. | Closed page may be framed and uses the embed layout; editor explains the form is closed | Fixed, tested |
+| R4-5 | Phones | Medium | Lists, Segments, Sign-up forms, Import history, Suppression list and Users scrolled sideways (+3 to +445 px): screen-reader-only "Actions" headers escaped their scrolling table. Wide tables squeezed emails and names until they broke mid-word. | `.table-responsive` positioned; tables with 5/6/7+ columns get a minimum width on phones and scroll inside their card | Fixed: 0 overflow on all 37 screens |
+| R4-6 | Accessibility | Low | On phones the account menu button had no accessible name (37 axe violations per role). | Hidden label *Account menu for …* | Fixed: 0 violations |
+| R4-7 | Accessibility | Low | *Suppress* (outline danger) was 4.18:1 on the grey row background. | Darker red (#b02a37) | Fixed |
+| R4-8 | Accessibility | Low | The phone menu button did not say whether the menu was open. | `aria-controls` + `aria-expanded` kept in step | Fixed |
+| R4-9 | Audit log | Low | Targets showed as `user e5fad4ff-…` UUIDs. | Shows the user's email or the campaign, list or contact name, with a link; deleted items keep the id | Fixed, tested |
+| R4-10 | Reports | Low | Subjects with personalisation show the raw tag (`Own server for {{ first_name }}`) in lists, reports and the PDF. | Not changed: it is the stored subject. See recommendation 6 | Open |
 
 ## 3. Round 2 findings and fixes
 
@@ -240,6 +266,15 @@ Menus observed in the role crawl:
 
 ## 5. Run log
 
+### 9 Dec 2026 (round 4)
+
+| Check | Result |
+|---|---|
+| Role crawl, 37 screens × 3 roles × 2 widths (1366 / 390 px) | 0 page errors, 0 CSP errors, 0 API errors, 0 axe violations, 0 horizontal overflow; viewer refused on 13 routes and manager on 8, as expected |
+| Workflow walkthrough U1–U13 | 13/13 pass, no page errors |
+| Campaign PDF | 3 pages A4, opens in a PDF reader; viewer can download; 404 for a missing campaign, 422 for a bad id; contains no recipient addresses |
+| Automated suite | 59/59 pass (26 unit + 33 acceptance); ESLint clean |
+
 ### 23 Nov 2026 (0.9.0)
 
 Role crawl, 36 screens per role:
@@ -305,3 +340,7 @@ bounce-action defaults, listmonk API user, listmonk Railway image).
    that this matches how staff will work.
 5. **Very large databases** (≫ 100k contacts): measure contact search and report times. Consider a materialised
    status table only if they slow down.
+6. **Personalised subjects in reports:** show `{{ first_name }}` as a readable placeholder (for example *[First
+   name]*) in campaign lists, reports and the PDF. Cosmetic; recipients always see their own name.
+7. **After deploying this build:** anyone who had MailHarbor open during the previous deploy may need one reload
+   (Ctrl+Shift+R / Cmd+Shift+R). From this build on, updates are picked up automatically.

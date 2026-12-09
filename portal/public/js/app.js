@@ -109,7 +109,7 @@ function renderShell() {
     <div class="sidebar-backdrop" id="backdrop"></div>
     <div class="main">
       <header class="topbar">
-        <button class="btn btn-light d-lg-none" id="menu-btn" aria-label="Open menu"><i class="bi bi-list"></i></button>
+        <button class="btn btn-light d-lg-none" id="menu-btn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false"><i class="bi bi-list"></i></button>
         <span class="page-title d-lg-none" id="page-title"></span>
         <form class="quick-search d-none d-md-flex flex-grow-1" id="quick-search" role="search" aria-label="Quick contact search">
           <div class="input-group input-group-sm"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
@@ -118,7 +118,7 @@ function renderShell() {
         <div class="ms-auto dropdown">
           <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
             <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-semibold" aria-hidden="true" id="avatar"></span>
-            <span class="d-none d-sm-inline">${u.name}</span></button>
+            <span class="d-none d-sm-inline">${u.name}</span><span class="visually-hidden d-sm-none">Account menu for ${u.name}</span></button>
           <ul class="dropdown-menu dropdown-menu-end">
             <li><span class="dropdown-item-text small text-muted-2">${u.email}<br>Role: <strong>${u.role}</strong>${u.managedByEnv ? html`<br>Managed by MailHarbor` : ''}${state.session.version ? html`<br>MailHarbor ${state.session.version}` : ''}</span></li>
             <li><hr class="dropdown-divider"></li>
@@ -134,9 +134,9 @@ function renderShell() {
   const av = $('#avatar');
   av.textContent = (u.name || u.email).trim().charAt(0).toUpperCase();
   av.style.width = '2rem'; av.style.height = '2rem';
-  $('#menu-btn').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-  $('#backdrop').addEventListener('click', () => $('#sidebar').classList.remove('open'));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sidebar').classList.remove('open'); });
+  $('#menu-btn').addEventListener('click', () => setMenu(!$('#sidebar').classList.contains('open')));
+  $('#backdrop').addEventListener('click', () => setMenu(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
   $('#quick-search').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = e.target.q.value.trim();
@@ -166,6 +166,12 @@ async function refreshBadges() {
 }
 
 const viewCache = {};
+// Phone menu: keep the button's aria-expanded in step with the sidebar.
+function setMenu(open) {
+  $('#sidebar')?.classList.toggle('open', open);
+  $('#menu-btn')?.setAttribute('aria-expanded', String(open));
+}
+
 async function route() {
   if (!state.session?.user) return;
   const path = location.hash.replace(/^#/, '').split('?')[0] || '/';
@@ -176,7 +182,7 @@ async function route() {
   const main = $('#main');
   if (typeof state.cleanup === 'function') { try { state.cleanup(); } catch { /* ignore */ } }
   state.cleanup = null;
-  $('#sidebar')?.classList.remove('open');
+  setMenu(false);
   if (!r) { mount(main, html`<h1 class="visually-hidden">Page not found</h1><div class="empty"><i class="bi bi-signpost"></i>Page not found. <a href="#/">Go to the dashboard</a></div>`); return; }
   if (r.perm && !ctx.can(r.perm)) {
     mount(main, html`<div class="page-head"><div><h1>${r.title}</h1></div></div>${errorBox({ message: 'Your role does not include this page. Ask an administrator if you need access.' })}`);
@@ -199,11 +205,25 @@ async function route() {
     console.error(err);
     if (err.status === 401) return;
     if (navId !== state.nav) return; // the user already moved on
-    mount(main, errorBox(err));
+    mount(main, isStaleCode(err) ? staleCodeBox() : errorBox(err));
   }
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
+
+/** A page's code failed to load: usually a new version was deployed while this tab held parts of the old one. */
+function isStaleCode(err) {
+  return err instanceof SyntaxError || /dynamically imported module|Importing a module script failed|error loading dynamically/i.test(err?.message || '');
+}
+
+function staleCodeBox() {
+  const box = html`<div class="alert-item warning" role="alert"><i class="bi bi-arrow-clockwise"></i><div><strong>MailHarbor has been updated.</strong>
+    Reload the page to load the latest version. <button class="btn btn-sm btn-primary ms-2" data-reload>Reload now</button>
+    <div class="small mt-1">If this message comes back, press Ctrl+Shift+R (Cmd+Shift+R on a Mac).</div></div></div>`;
+  return box;
+}
+
+document.addEventListener('click', (e) => { if (e.target.closest('[data-reload]')) location.reload(); });
 
 async function start() {
   setUnauthorizedHandler(() => {

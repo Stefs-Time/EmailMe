@@ -79,7 +79,14 @@ function createApp(deps) {
   app.use(publicFormRoutes(deps));
 
   // Static assets: the SPA plus vendored Bootstrap / icons / Chart.js (no CDN).
-  const staticOpts = { maxAge: config.isProd ? '1h' : 0, index: false };
+  // Script and style URLs carry no version (ES modules, no build step), so the browser must revalidate them on every
+  // load (ETag → cheap 304). A cache lifetime would mix old and new modules for a while after each deploy, which
+  // breaks imports ("does not provide an export named …"). Images and fonts may be cached for an hour.
+  const staticOpts = {
+    maxAge: config.isProd ? '1h' : 0,
+    index: false,
+    setHeaders: (res, file) => { if (/\.(m?js|css|html|json)$/i.test(file)) res.setHeader('Cache-Control', 'no-cache'); },
+  };
   app.use('/vendor/bootstrap', express.static(path.join(NODE_MODULES, 'bootstrap', 'dist'), staticOpts));
   app.use('/vendor/bootstrap-icons', express.static(path.join(NODE_MODULES, 'bootstrap-icons', 'font'), staticOpts));
   app.use('/vendor/chart.js', express.static(path.join(NODE_MODULES, 'chart.js', 'dist'), staticOpts));

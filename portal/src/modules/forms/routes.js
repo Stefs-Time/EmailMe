@@ -141,8 +141,10 @@ function publicFormRoutes({ pool, settings, sessionSecret, logger }) {
     const { rows } = await pool.query('SELECT * FROM portal.forms WHERE token = $1', [req.params.token]);
     const form = rows[0];
     if (!form || form.status !== 'active') {
-      res.status(404).type('html').set('Cache-Control', 'no-store')
-        .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form closed</title><link rel="stylesheet" href="/css/public.css"></head><body><main class="box"><div class="org">${escapeHtml(s.org_name)}</div><h1>This sign-up form is closed</h1><p>Please contact ${escapeHtml(s.org_name)} directly.</p></main></body></html>`);
+      // Embedded copies of a paused form must show this message, not a browser "refused to connect" box.
+      res.removeHeader('X-Frame-Options');
+      res.status(404).type('html').set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'self'; frame-ancestors *; base-uri 'none'" })
+        .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form closed</title><link rel="stylesheet" href="/css/public.css"></head><body class="${req.query.embed === '1' ? 'embed' : ''}"><main class="box"><div class="org">${escapeHtml(s.org_name)}</div><h1>This sign-up form is closed</h1><p>Please contact ${escapeHtml(s.org_name)} directly.</p></main></body></html>`);
       return null;
     }
     form.settings = settingsSchema.parse(form.settings || {});

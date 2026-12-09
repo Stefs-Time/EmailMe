@@ -83,9 +83,12 @@ async function setLists(db, campaignId, listIds) {
 }
 
 /** Everything that must be true before a campaign may be scheduled or sent. */
-async function readinessProblems(pool, settings, c) {
+const NO_MAIL_SERVER = 'Set up your mail server (Settings → Sending → Your mail server); nothing can be sent until then.';
+
+async function readinessProblems(pool, settings, c, transport) {
   const s = await settings.all();
   const problems = [];
+  if (transport && !(await transport.describe()).configured) problems.push(NO_MAIL_SERVER);
   if (!c.subject) problems.push('Add a subject line.');
   if (!(c.from_email || s.from_email)) problems.push('Set a sender address (campaign or Settings → Sending).');
   if (!c.lists.length) problems.push('Choose at least one list.');
@@ -106,7 +109,7 @@ async function readinessProblems(pool, settings, c) {
   return problems;
 }
 
-function campaignRoutes({ pool, settings, worker }) {
+function campaignRoutes({ pool, settings, worker, transport }) {
   const r = express.Router();
 
   r.get('/', requirePermission('contacts:read'), async (req, res) => {
@@ -145,7 +148,7 @@ function campaignRoutes({ pool, settings, worker }) {
   r.get('/:id', requirePermission('contacts:read'), async (req, res) => {
     const c = await loadCampaign(pool, parse(id, req.params.id));
     const eligible = await countEligible(pool, c.lists.map((l) => l.id), c.segment_rules);
-    const problems = EDITABLE.includes(c.status) ? await readinessProblems(pool, settings, c) : [];
+    const problems = EDITABLE.includes(c.status) ? await readinessProblems(pool, settings, c, transport) : [];
     const s = await settings.all();
     // What the editor needs to show the email as it will look: brand colours and the default sender.
     const defaults = { design: themeFrom(s), from_name: s.from_name || s.org_name, from_email: s.from_email, reply_to: s.reply_to,
@@ -245,6 +248,8 @@ function campaignRoutes({ pool, settings, worker }) {
     if (bad.length) throw validation(`Invalid address: ${bad.join(', ')}`);
     await loadCampaign(pool, campaignId);
     if (!(await settings.publicUrl())) throw badRequest('Set the public URL in Settings → General first.');
+    // Queuing a test that can never leave would show "Test sent" for an email that never arrives.
+    if (transport && !(await transport.describe()).configured) throw badRequest(NO_MAIL_SERVER);
     for (const e of emails) {
       await pool.query(
         `INSERT INTO portal.messages (kind, campaign_id, email, payload) VALUES ('test', $1, $2, $3)`,
@@ -260,7 +265,7 @@ function campaignRoutes({ pool, settings, worker }) {
     if (body.send_at.getTime() < Date.now() - 60000) throw validation('Choose a time in the future');
     const c = await loadCampaign(pool, campaignId);
     if (!EDITABLE.includes(c.status)) throw conflict(`A ${c.status} campaign cannot be scheduled`);
-    const problems = await readinessProblems(pool, settings, c);
+    const problems = await readinessProblems(pool, settings, c, transport);
     if (problems.length) throw validation('This campaign is not ready to send', problems.map((m) => ({ message: m })));
     await pool.query(`UPDATE portal.campaigns SET status = 'scheduled', send_at = $2, updated_at = NOW() WHERE id = $1`, [campaignId, body.send_at]);
     await audit(pool, req, 'campaign.scheduled', { targetType: 'campaign', targetId: campaignId, details: { send_at: body.send_at } });
@@ -279,7 +284,7 @@ function campaignRoutes({ pool, settings, worker }) {
     const campaignId = parse(id, req.params.id);
     const c = await loadCampaign(pool, campaignId);
     if (!EDITABLE.includes(c.status)) throw conflict(`A ${c.status} campaign cannot be sent`);
-    const problems = await readinessProblems(pool, settings, c);
+    const problems = await readinessProblems(pool, settings, c, transport);
     if (problems.length) throw validation('This campaign is not ready to send', problems.map((m) => ({ message: m })));
     const n = await startCampaign(pool, campaignId, settings);
     if (n === null) throw conflict('The campaign was already started');

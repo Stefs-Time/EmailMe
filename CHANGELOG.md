@@ -13,6 +13,28 @@ versions may change behaviour.
 - **Campaign performance** (Insights): every campaign in a period side by side, with totals, weighted averages, rate
   and volume charts, and a sortable table. Small sends (under 50 emails) are left out by default.
 - Report details can filter recipients by email domain and show *Delivered* recipients.
+- **Downloadable PDF report per campaign** (*Download PDF report* on the campaign page): numbers, summary,
+  deliverability checks, funnel, comparison with previous campaigns, opens and clicks over time, links, email
+  providers and delivery problems, on A4 with the organisation name on every page. Viewers can download it too; it
+  contains totals only, no recipient addresses.
+
+### Fixed
+- After an update, an open browser could mix old and new app files and show *"does not provide an export named …"*.
+  App files are now revalidated on every load, and if it still happens the page offers a **Reload** button instead
+  of an error.
+- **Review queue:** *Valid – release* and *Suppress* did nothing and the contact link was broken (the screen read a
+  field the API no longer returns).
+- **Test emails and sending without a mail server:** a test was reported as "sent" but could never leave, and a
+  campaign could be started only to pause. Both now say *Set up your mail server* first.
+- **Closed sign-up forms:** embedded copies on websites (and the editor preview) showed a browser "refused to connect"
+  box instead of *"This sign-up form is closed"*. The editor now also says the form is closed.
+- **Phones:** several screens scrolled sideways (Lists, Segments, Sign-up forms, Import history, Suppression list,
+  Users); wide tables now scroll inside their card and keep readable columns.
+- **Accessibility:** the account menu button had no name on phones; the menu button reports whether the menu is
+  open; *Suppress* buttons met the contrast minimum.
+
+### Changed
+- The audit log shows the user's email, or the campaign, list or contact name (with a link), instead of a bare id.
 
 ## 0.9.0: soft release for testing (23 Nov 2026)
 

@@ -8,6 +8,8 @@ const { streamCsv } = require('../../lib/csv');
 const { getState } = require('../../engine/worker');
 const repo = require('../contacts/repo');
 const { detailRoutes } = require('./details');
+const { healthChecks, campaignSummary, performanceSummary } = require('./insights');
+const { renderCampaignPdf } = require('./pdf');
 
 /**
  * Campaign metrics (scope §3.8) from the per-recipient message log.
@@ -154,10 +156,13 @@ function reportRoutes({ pool, settings, config }) {
       c.unsubscribes, c.unique_opens, c.opens, c.unique_clicks, c.clicks, c.rates.bounce, c.rates.open, c.rates.click, c.rates.unsubscribe])]);
   });
 
-  r.get('/campaigns/:id', async (req, res) => {
-    const id = parse(z.coerce.number().int().positive(), req.params.id);
+  /**
+   * Everything a campaign report shows (screen and PDF): metrics, links, timelines, results by domain, response
+   * timing, the comparison baseline and the plain-language summary. Null when the campaign does not exist.
+   */
+  async function campaignReport(id) {
     const { rows } = await pool.query(`${CAMPAIGN_METRICS} WHERE c.id = $1`, [id]);
-    if (!rows[0]) throw notFound('Campaign not found');
+    if (!rows[0]) return null;
     const links = await pool.query(`
       SELECT l.id, l.url, COUNT(t.id)::int AS clicks, COUNT(DISTINCT t.message_id)::int AS unique_clicks
         FROM portal.links l LEFT JOIN portal.tracking_events t ON t.link_id = l.id AND t.kind = 'click'
@@ -176,7 +181,7 @@ function reportRoutes({ pool, settings, config }) {
       SELECT m.contact_id, m.email, m.status, m.error, m.updated_at FROM portal.messages m
        WHERE m.campaign_id = $1 AND m.kind = 'campaign' AND m.status IN ('failed', 'skipped', 'unknown')
        ORDER BY m.updated_at DESC LIMIT 200`, [id]);
-    const [domains, firsts, timing, previous] = await Promise.all([
+    const [domains, firsts, timing, previous, bounceCodes] = await Promise.all([
       // Results by recipient email domain (top 10 by volume)
       pool.query(`
         WITH t AS (SELECT message_id, BOOL_OR(kind = 'open') AS opened, BOOL_OR(kind = 'click') AS clicked
@@ -208,13 +213,44 @@ function reportRoutes({ pool, settings, config }) {
       pool.query(`${CAMPAIGN_METRICS} WHERE c.id IN (
           SELECT id FROM portal.campaigns WHERE id <> $1 AND started_at IS NOT NULL AND started_at < COALESCE($2, NOW())
            ORDER BY started_at DESC LIMIT 10)`, [id, rows[0].started_at]),
+      // Bounces by type and response code (no addresses: used by the PDF report)
+      pool.query(`
+        SELECT classification, COALESCE(enhanced_code, smtp_code, '') AS code, MIN(reason) AS reason, COUNT(*)::int AS n
+          FROM portal.bounce_events WHERE campaign_id = $1 GROUP BY 1, 2 ORDER BY 4 DESC LIMIT 8`, [id]),
     ]);
     const prior = previous.rows.filter((c) => c.sent > 0);
-    res.json({ success: true, data: { campaign: shapeCampaign(rows[0]), links: links.rows, timeline: timeline.rows,
-      bounces: bounces.rows, failures: failures.rows,
+    const data = {
+      campaign: shapeCampaign(rows[0]), links: links.rows, timeline: timeline.rows,
+      bounces: bounces.rows, failures: failures.rows, bounceCodes: bounceCodes.rows,
       domains: domains.rows.map((d) => ({ ...d, rates: { bounce: ratio(d.bounced, d.sent), open: ratio(d.opened, d.sent), click: ratio(d.clicked, d.sent) } })),
       firsts: firsts.rows, timing: timing.rows,
-      benchmark: prior.length ? sumCampaigns(prior) : null } });
+      benchmark: prior.length ? sumCampaigns(prior) : null,
+    };
+    data.summary = campaignSummary(data.campaign, data);
+    data.health = data.campaign.sent ? healthChecks(data.campaign.rates) : [];
+    return data;
+  }
+
+  r.get('/campaigns/:id', async (req, res) => {
+    const id = parse(z.coerce.number().int().positive(), req.params.id);
+    const data = await campaignReport(id);
+    if (!data) throw notFound('Campaign not found');
+    res.json({ success: true, data });
+  });
+
+  /** The campaign report as a PDF to download, print or forward. Totals only: no email addresses. */
+  r.get('/campaigns/:id/report.pdf', async (req, res) => {
+    const id = parse(z.coerce.number().int().positive(), req.params.id);
+    const data = await campaignReport(id);
+    if (!data) throw notFound('Campaign not found');
+    const s = await settings.all();
+    const pdf = await renderCampaignPdf(data, { orgName: s.org_name, generatedBy: req.user.name || req.user.email });
+    const slug = data.campaign.name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'campaign';
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="campaign-report-${slug}-${new Date().toISOString().slice(0, 10)}.pdf"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Length', pdf.length);
+    res.end(pdf);
   });
 
   /**
@@ -235,7 +271,9 @@ function reportRoutes({ pool, settings, config }) {
     const all = rows.map(shapeCampaign).filter((c) => c.sent > 0);
     const large = all.filter((c) => c.sent >= q.min_sent);
     const list = large.length ? large : all;
-    res.json({ success: true, data: { days: q.days, campaigns: list, totals: sumCampaigns(list) },
+    const totals = sumCampaigns(list);
+    res.json({ success: true, data: { days: q.days, campaigns: list, totals,
+      summary: performanceSummary(list, totals, q.days), health: list.length ? healthChecks(totals.rates) : [] },
       meta: { truncated: rows.length >= LIMIT, hidden: all.length - list.length, min_sent: q.min_sent } });
   });
 

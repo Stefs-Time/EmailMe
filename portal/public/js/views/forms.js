@@ -80,6 +80,7 @@ async function renderEditor(el, ctx, formId) {
         <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-copy-embed><i class="bi bi-code-slash me-1"></i>Copy embed code</button>
       </div></div>
       <div class="card mb-3"><div class="card-header d-flex">Preview <a class="ms-auto small" href="${f.url}" target="_blank" rel="noopener">Open</a></div>
+        ${f.status === 'active' ? '' : html`<div class="alert-item warning mx-3 mt-3 mb-0 small"><i class="bi bi-pause-circle"></i><span>This form is closed, so the link and embedded copies show "This sign-up form is closed".</span></div>`}
         <div class="preview-frame-wrap"><iframe class="form-preview" src="${f.url.replace(/^https?:\/\/[^/]+/, '')}?embed=1" title="Form preview"></iframe></div></div>
       <div class="card"><div class="card-header">Recent sign-ups</div><div id="subs">${loading()}</div></div>`}</div></div>`);
 
@@ -91,7 +92,7 @@ async function renderEditor(el, ctx, formId) {
     mount($('#subs', el), r.data.length ? html`<div class="card-body small border-bottom">${Object.entries(t).map(([k, n]) => html`<span class="me-3">${OUTCOME[k]}: <strong>${num(n)}</strong></span>`)}</div>
       <ul class="list-group list-group-flush small">${r.data.slice(0, 15).map((x) => html`<li class="list-group-item d-flex justify-content-between gap-2">
         <span class="text-truncate">${x.contact_id ? html`<a href="#/contacts/${x.contact_id}">${x.email}</a>` : html`<span class="text-muted-2">–</span>`}</span>
-        <span class="text-muted-2 text-nowrap">${OUTCOME[x.outcome]} · ${datetime(x.created_at)}</span></li>`)}</ul>`
+        <span class="text-muted-2">${OUTCOME[x.outcome]} · ${datetime(x.created_at)}</span></li>`)}</ul>`
       : html`<div class="card-body small text-muted-2">No sign-ups yet. Share the link to get started.</div>`);
   }
   el.addEventListener('click', async (e) => {

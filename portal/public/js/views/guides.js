@@ -182,7 +182,8 @@ const G = {
       <tr><td><strong>Click-to-open</strong></td><td>Clicks as a share of opens: how well the content worked once someone opened it.</td></tr></tbody></table>
     <h3>Summary, comparison and charts</h3><p>Each campaign report starts with a plain-language summary and deliverability checks, then compares every rate
     with your previous 10 campaigns (green is better, red is worse). Charts show the path from sent to clicked, opens and clicks over time, and how soon
-    people responded. <strong>Results by email provider</strong> shows whether one provider (for example Outlook) is bouncing or filtering your mail.</p>
+    people responded. <strong>Results by email provider</strong> shows whether one provider (for example Outlook) is bouncing or filtering your mail.
+    <strong>Download PDF report</strong> gives a ready-made A4 report for management or a client, without any recipient addresses.</p>
     <h3>Campaign performance</h3><p>Insights → Campaign performance puts all campaigns from a period side by side, with averages weighted by emails sent
     and a table you can sort by any column. Campaigns sent to fewer than 50 people are left out by default, because a few recipients give misleading rates.</p>
     <h3>Every number opens its details</h3><p>Click any number (on a campaign report, the dashboard, Mail usage or Audience &amp; bounces) to see

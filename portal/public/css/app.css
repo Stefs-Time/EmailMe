@@ -206,6 +206,7 @@ th.sorted { color: var(--mh-navy); }
 .text-danger { color: #b42318 !important; }
 .btn-light.text-danger { color: #b42318 !important; }
 .btn-outline-secondary { --bs-btn-color: #475467; --bs-btn-border-color: #98a2b3; --bs-btn-hover-bg: #475467; --bs-btn-hover-border-color: #475467; }
+.btn-outline-danger { --bs-btn-color: #b02a37; --bs-btn-border-color: #b02a37; } /* Bootstrap's #dc3545 is 4.2:1 on the grey row hover/background; this passes AA */
 .alert-item .meta { font-size: .8rem; margin-top: .15rem; }
 .pager-label { pointer-events: none; color: #344054 !important; background: #fff; border-color: #98a2b3 !important; }
 .table-responsive:focus-visible { outline: 2px solid #6d97cc; outline-offset: 2px; }
@@ -389,6 +390,7 @@ a.num-link { color: inherit; font-weight: 600; text-decoration: none; }
 
 /* Campaign reports: comparisons, health checks, sortable tables, printing */
 .diff { font-weight: 600; white-space: nowrap; position: relative; } /* keeps its visually-hidden text inside scrolling tables */
+.table-responsive { position: relative; } /* screen-reader-only header text (position: absolute) must stay inside the scroller, or phones get a sideways-scrolling page */
 .diff.good { color: #0b7a6e; }
 .diff.bad { color: #b42318; }
 .health-list { list-style: none; padding: 0; margin: 0; }
@@ -414,3 +416,11 @@ a.num-link { color: inherit; font-weight: 600; text-decoration: none; }
   body { background: #fff !important; }
 }
 .perf-table td.num { white-space: nowrap; }
+
+/* Phones: wide tables (5+ columns) scroll sideways inside their card instead of squeezing every column until
+   emails and names break mid-word. Small tables (profile, 2–4 columns) keep fitting the screen. */
+@media (max-width: 767.98px) {
+  .table-responsive > .table:has(> thead > tr > th:nth-child(5)) { min-width: 680px; }
+  .table-responsive > .table:has(> thead > tr > th:nth-child(6)) { min-width: 800px; }
+  .table-responsive > .table:has(> thead > tr > th:nth-child(7)) { min-width: 920px; }
+}

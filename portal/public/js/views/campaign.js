@@ -1,36 +1,11 @@
 import { get, post } from '../api.js';
 import { html, mount, $, num, pct, datetime, loading, campStatus, toast, errorToast, confirmModal } from '../ui.js';
 import { stackedBars, lineChart, hbar, groupedBars, shortDay } from '../charts.js';
-import { RATE_ROWS, diffBadge, healthChecks, healthList, compareWords } from '../metrics.js';
+import { RATE_ROWS, diffBadge, healthList } from '../metrics.js';
 import { bounceBadge } from './dashboard.js';
 
 const TIMING = [['1h', 'Within 1 hour', '< 1 h'], ['6h', '1 to 6 hours', '1–6 h'], ['24h', '6 to 24 hours', '6–24 h'], ['3d', '1 to 3 days', '1–3 days'],
   ['7d', '3 to 7 days', '3–7 days'], ['later', 'After 7 days', '> 7 days']];
-
-/** Plain-language summary of the results. */
-function summary(c, data) {
-  const r = c.rates;
-  const parts = [];
-  if (!c.sent) return ['Nothing has been sent yet.'];
-  parts.push(`Sent to ${num(c.sent)} of ${num(c.targeted)} recipients${c.pending ? ` (${num(c.pending)} still waiting)` : ''}; ${num(c.delivered)} were delivered (${pct(r.delivered)}).`);
-  parts.push(`${num(c.unique_opens)} people opened it (${pct(r.open)}) and ${num(c.unique_clicks)} clicked a link (${pct(r.click)})${r.ctor !== null ? `, so ${pct(r.ctor)} of those who opened went on to click` : ''}.`);
-  parts.push(`${num(c.unsubscribes)} unsubscribed, ${num(c.complaints)} marked it as spam${c.replies ? ` and ${num(c.replies)} replied` : ''}.`);
-  const b = data.benchmark;
-  if (b) {
-    const o = compareWords(r.open, b.rates.open);
-    const k = compareWords(r.click, b.rates.click);
-    parts.push(`Compared with your previous ${b.campaigns === 1 ? 'campaign' : `${b.campaigns} campaigns`}, the open rate was ${o} and the click rate ${k}.`);
-  }
-  const top = data.links.find((l) => l.unique_clicks);
-  if (top) parts.push(`The most clicked link was ${top.url} (${num(top.unique_clicks)} ${top.unique_clicks === 1 ? 'person' : 'people'}).`);
-  const opens = data.timing.filter((t) => t.kind === 'open');
-  const all = opens.reduce((a, t) => a + t.n, 0);
-  if (all >= 10) {
-    const day = opens.filter((t) => ['1h', '6h', '24h'].includes(t.bucket)).reduce((a, t) => a + t.n, 0);
-    parts.push(`${Math.round((day / all) * 100)}% of first opens happened within 24 hours of delivery.`);
-  }
-  return parts;
-}
 
 /** Cumulative first opens and clicks: hourly for the first 4 days, otherwise daily. */
 function cumulative(firsts) {
@@ -51,7 +26,7 @@ function cumulative(firsts) {
   const run = (a) => { let t = 0; return a.map((v) => { t += v; return t; }); };
   const labels = Array.from({ length: n }, (_, i) => {
     const d = new Date(from + i * step);
-    return daily ? shortDay(d) : d.toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit' });
+    return daily ? shortDay(d) : `${shortDay(d)} ${d.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
   });
   return { labels, open: run(open), click: run(click), daily };
 }
@@ -109,15 +84,16 @@ export async function render(el, ctx, [id]) {
           ${ctx.can('campaigns:write') && c.status === 'scheduled' ? html`<a class="btn btn-outline-primary" href="#/campaigns/${id}/edit"><i class="bi bi-pencil me-1"></i>Edit</a>` : ''}
           ${ctx.can('campaigns:write') ? html`<button class="btn btn-light" data-act="duplicate"><i class="bi bi-copy me-1"></i>Duplicate</button>` : ''}
           <a class="btn btn-light" href="/api/campaigns/${id}/preview" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>View email</a>
-          ${c.sent ? html`<button class="btn btn-light" data-act="print"><i class="bi bi-printer me-1"></i>Print or save as PDF</button>` : ''}
+          ${c.sent ? html`<a class="btn btn-outline-primary" href="/api/reports/campaigns/${id}/report.pdf" download><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF report</a>
+            <button class="btn btn-light" data-act="print"><i class="bi bi-printer me-1"></i>Print</button>` : ''}
         </div></div>
       ${c.status === 'paused' && meta.pause_reason ? html`<div class="alert-item warning"><i class="bi bi-pause-circle-fill"></i><div><strong>Paused.</strong> ${meta.pause_reason}</div></div>` : ''}
       ${['sending', 'paused'].includes(c.status) ? html`<div class="card mb-3"><div class="card-body"><div class="d-flex justify-content-between small mb-1">
         <span>${c.status === 'sending' ? 'Sending… this page updates automatically' : 'Paused'}</span><span>${num(done)} of ${num(c.targeted)} processed · ${num(c.pending)} waiting</span></div>
         <div class="hbar" role="progressbar" aria-valuenow="${Math.round(progress)}" aria-valuemin="0" aria-valuemax="100"><span data-w="${progress}"></span></div></div></div>` : ''}
       ${c.sent ? html`<div class="card mb-3 report-summary"><div class="card-header">Summary</div><div class="card-body">
-        <div class="row g-3"><div class="col-lg-7">${summary(c, data).map((t) => html`<p class="mb-2">${t}</p>`)}</div>
-          <div class="col-lg-5">${healthList(healthChecks(c.rates))}</div></div></div></div>
+        <div class="row g-3"><div class="col-lg-7">${data.summary.map((t) => html`<p class="mb-2">${t}</p>`)}</div>
+          <div class="col-lg-5">${healthList(data.health)}</div></div></div></div>
       <div class="row g-3 mb-3">
         <div class="col-xl-6"><div class="card h-100"><div class="card-header">From sent to clicked <span class="small fw-normal text-muted-2">· click a bar for the people</span></div><div class="card-body">
           <div class="chart-box sm"><canvas id="funnel" role="img" aria-label="Recipients ${num(c.targeted)}, sent ${num(c.sent)}, delivered ${num(c.delivered)}, opened ${num(c.unique_opens)}, clicked ${num(c.unique_clicks)}"></canvas></div></div></div></div>
@@ -185,7 +161,7 @@ export async function render(el, ctx, [id]) {
     if (data.timeline.length) {
       const hours = [...new Set(data.timeline.map((t) => t.at))].sort();
       const series = (kind) => hours.map((h) => data.timeline.find((t) => t.at === h && t.kind === kind)?.n || 0);
-      charts.push(stackedBars($('#tl', el), hours.map((h) => new Date(h).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit' })), [
+      charts.push(stackedBars($('#tl', el), hours.map((h) => `${shortDay(h)} ${new Date(h).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false })}`), [
         { key: 'added', label: 'Sent', data: series('sent') },
         { key: 'opens', label: 'Opens', data: series('open') },
         { key: 'clicks', label: 'Clicks', data: series('click') },

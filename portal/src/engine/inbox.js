@@ -13,6 +13,12 @@
  *                their most recent campaign (last 30 days).
  *   3. store:    text, sanitised HTML (served sandboxed, remote images blocked
  *                by default) and attachments (≤ 10 MB each, download only).
+ *   4. act:      a clear unsubscribe request from the contact's own address is
+ *                honoured at once (Settings → Replies, on by default); anything
+ *                less certain is left for a person.
+ *
+ * Retention: conversations closed and quiet for longer than the retention
+ * period (Settings → Replies, months; 0 = keep) are deleted by the worker.
  *
  * Outgoing: answers are sent through the same SMTP server with In-Reply-To and
  * References, so they thread in the recipient's mail client, and their own
@@ -64,10 +70,23 @@ function newText(text) {
   return out.join('\n').trim();
 }
 
+const UNSUBSCRIBE = /\b(unsubscribe|un-subscribe|opt[\s-]?out|remove me|take me off|stop (sending|emailing|contacting)|do not (email|contact) me|don'?t (email|contact) me|no more emails)\b/i;
+// "Please don't unsubscribe me", "I didn't mean to opt out": the phrase is there, the request is not.
+const NEGATED = /\b(don'?t|do not|didn'?t|did not|never|not|no need to)\s+(?:(?:want|wish|mean|meant|need|ask|asking)\s+(?:to\s+)?|(?:please\s+)?)?(unsubscribe|un-subscribe|opt[\s-]?out|remove me|take me off)\b/gi;
+const cleanForMatch = (t) => String(t || '').replace(/[\u2018\u2019]/g, "'").replace(NEGATED, ' ');
+
 /** "Please remove me", "unsubscribe", "stop emailing me"… (only in the new text, never in the quoted email). */
 function isUnsubscribeRequest(text) {
-  const t = newText(text).slice(0, 1500);
-  return /\b(unsubscribe|un-subscribe|opt[\s-]?out|remove me|take me off|stop (sending|emailing|contacting)|do not (email|contact) me|don'?t (email|contact) me|no more emails)\b/i.test(t);
+  return UNSUBSCRIBE.test(cleanForMatch(newText(text).slice(0, 1500)));
+}
+
+/**
+ * Safe to act on without a person: short, or the subject itself asks. A long
+ * email that mentions "remove me" somewhere (e.g. from a CC list) waits for a person.
+ */
+const AUTO_MAX_CHARS = 600;
+function clearRequest(subject, text) {
+  return UNSUBSCRIBE.test(cleanForMatch(subject)) || newText(text).length <= AUTO_MAX_CHARS;
 }
 
 function classify(mail, text) {
@@ -172,12 +191,91 @@ async function ingestReply(pool, settings, raw, { source = 'replies mailbox' } =
             contact_id = COALESCE(contact_id, $3), campaign_id = COALESCE(campaign_id, $4),
             last_direction = 'in', last_message_at = GREATEST(last_message_at, $5), message_count = message_count + 1, updated_at = NOW()
           WHERE id = $1`, [conversationId, category, contact?.id || null, message?.campaign_id || null, receivedAt]);
-      return { status: 'stored', conversationId, category };
+      // 3. Act: a clear request, from the contact's own address (a forwarded or shared email never unsubscribes someone else).
+      let autoUnsubscribed = false;
+      if (category === 'unsubscribe_request' && s.inbox_auto_unsubscribe && contact && clearRequest(mail.subject, text)) {
+        const { rows: cr } = await db.query('SELECT email FROM portal.contacts WHERE id = $1', [contact.id]);
+        if (cr[0] && normalizeEmail(cr[0].email) === fromEmail) {
+          const { rows: cv } = await db.query('SELECT id, contact_id, campaign_id, email FROM portal.conversations WHERE id = $1', [conversationId]);
+          const conv = { ...cv[0], contact_id: cv[0].contact_id || contact.id };
+          await honourUnsubscribe(db, s, conv, { actorType: 'system', auto: true });
+          autoUnsubscribed = true;
+        }
+      }
+      return { status: 'stored', conversationId, category, autoUnsubscribed };
     });
   } catch (err) {
     if (err.code === '23505') return { status: 'duplicate' }; // the same email arrived twice at once
     throw err;
   }
+}
+
+/**
+ * Unsubscribes the contact behind a conversation, records why, adds a note and
+ * closes the conversation. Used by the "Unsubscribe" button and automatically
+ * on ingest. `db` must be a transaction client.
+ * @returns {Promise<{already: boolean, scope: 'all'|'lists'}>}
+ */
+async function honourUnsubscribe(db, s, conv, { actorType, actorId = null, actorName = '', auto = false, req = null }) {
+  // Required here, not at the top: contacts → sender → … must not load the Inbox engine first.
+  const { unsubscribeContact } = require('../modules/contacts/service');
+  const { audit } = require('../lib/audit');
+  let listIds = null;
+  if (!s.global_unsubscribe && conv.campaign_id) {
+    listIds = (await db.query('SELECT list_id FROM portal.campaign_lists WHERE campaign_id = $1 AND list_id IS NOT NULL', [conv.campaign_id])).rows.map((x) => x.list_id);
+  }
+  const global = s.global_unsubscribe || !listIds?.length;
+  // Already done (e.g. they also clicked the link): record nothing twice.
+  const { rows: st } = await db.query(
+    `SELECT EXISTS (SELECT 1 FROM portal.suppressions sp JOIN portal.contacts c ON c.email_hash = sp.email_hash
+                     WHERE c.id = $1 AND sp.lifted_at IS NULL) AS suppressed,
+            EXISTS (SELECT 1 FROM portal.list_members m WHERE m.contact_id = $1 AND m.status <> 'unsubscribed'
+                     AND ($2::int[] IS NULL OR m.list_id = ANY($2::int[]))) AS subscribed`, [conv.contact_id, global ? null : listIds]);
+  const already = global ? st[0].suppressed : !st[0].subscribed;
+  if (!already) {
+    await unsubscribeContact(db, {
+      contactId: conv.contact_id, campaignId: conv.campaign_id, listIds, global,
+      note: `Asked by email reply (conversation ${conv.id})${auto ? ', processed automatically' : ''}`, actorType, actorId, source: 'reply',
+    });
+  }
+  const scope = global ? 'all marketing' : 'the lists of this campaign';
+  const note = already
+    ? `${conv.email} was already unsubscribed (${scope}). Nothing more to do.`
+    : `${auto ? 'Unsubscribed automatically' : 'Unsubscribed'}: ${conv.email} (${scope}), as requested in this email.`;
+  await db.query(
+    `INSERT INTO portal.inbox_messages (conversation_id, direction, text_body, sent_by, from_name, source)
+     VALUES ($1, 'note', $2, $3, $4, $5)`, [conv.id, note, actorId, auto ? 'MailHarbor' : actorName, auto ? 'automatic' : 'portal']);
+  await db.query(`UPDATE portal.conversations SET status = 'closed', message_count = message_count + 1, updated_at = NOW() WHERE id = $1`, [conv.id]);
+  await audit(db, auto ? null : req, auto ? 'inbox.auto_unsubscribed' : 'inbox.unsubscribed',
+    { targetType: 'conversation', targetId: conv.id, details: { contact: conv.contact_id, already, scope: global ? 'all' : 'lists' } });
+  return { already, scope: global ? 'all' : 'lists' };
+}
+
+/**
+ * Retention: deletes conversations (with their messages and attachments) that
+ * are closed and have had no activity for `months`. Open conversations are kept,
+ * whatever their age: someone still has to deal with them.
+ * @returns {Promise<number>} conversations deleted
+ */
+async function purgeOldConversations(pool, months) {
+  if (!months) return 0;
+  let total = 0;
+  for (;;) {
+    // In batches, so a first run over years of replies never holds one huge transaction.
+    const { rowCount } = await pool.query(
+      `DELETE FROM portal.conversations WHERE id IN (
+         SELECT id FROM portal.conversations
+          WHERE status = 'closed' AND last_message_at < NOW() - make_interval(months => $1::int) AND updated_at < NOW() - make_interval(months => $1::int)
+          LIMIT 500)`, [months]);
+    total += rowCount;
+    if (rowCount < 500) break;
+  }
+  if (total) {
+    await pool.query(
+      `INSERT INTO portal.audit_log (action, target_type, details) VALUES ('inbox.retention_purged', 'conversation', $1)`,
+      [{ count: total, months }]);
+  }
+  return total;
 }
 
 /** "On 19 Nov 2026, Thandi wrote:" + the message, quoted. */
@@ -197,7 +295,7 @@ function quoteOf(m) {
  * Sends an answer in a conversation and records it.
  * @returns {Promise<{ok: boolean, error?: string, id: number}>}
  */
-async function sendReply(pool, settings, transport, { conversationId, user, body }) {
+async function sendReply(pool, settings, transport, { conversationId, user, body, attachments = [] }) {
   const { rows: cv } = await pool.query(
     `SELECT v.*, c.from_name AS c_from_name, c.from_email AS c_from_email, c.reply_to AS c_reply_to
        FROM portal.conversations v LEFT JOIN portal.campaigns c ON c.id = v.campaign_id WHERE v.id = $1`, [conversationId]);
@@ -218,6 +316,7 @@ async function sendReply(pool, settings, transport, { conversationId, user, body
   const references = [...new Set(chain.map((r) => r.rfc_message_id))].slice(-10).join(' ') || undefined;
   const q = quoteOf(lastIn[0]);
   const text = `${body}\n\n${q.text}`.trim();
+  const files = attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType }));
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1b2430">${escapeHtml(body).replace(/\n/g, '<br>')}${q.html}</div>`;
 
   let error = null;
@@ -231,23 +330,34 @@ async function sendReply(pool, settings, transport, { conversationId, user, body
       inReplyTo: inReplyTo || undefined,
       references,
       headers: { 'Auto-Submitted': 'no' },
+      attachments: files.length ? files : undefined,
       envelope: { from: s.bounce_address || fromEmail, to: conv.email },
     });
   } catch (err) {
     error = String(err.response || err.message).slice(0, 500);
   }
-  const { rows } = await pool.query(
-    `INSERT INTO portal.inbox_messages (conversation_id, direction, rfc_message_id, in_reply_to, references_hdr, from_email, from_name, to_email,
-                                        subject, text_body, html_body, sent_by, send_status, error, source)
-     VALUES ($1, 'out', $2, $3, $4, $5, $6, $7, $8, $9, NULL, $10, $11, $12, 'portal') RETURNING id`,
-    [conversationId, rfcId, inReplyTo, references || null, fromEmail, user.name || '', conv.email, subject, body, user.id,
-      error ? 'failed' : 'sent', error]);
-  if (!error) {
-    await pool.query(
-      `UPDATE portal.conversations SET last_direction = 'out', last_message_at = NOW(), message_count = message_count + 1,
-              unread = FALSE, updated_at = NOW() WHERE id = $1`, [conversationId]);
-  }
-  return { ok: !error, error, id: rows[0].id };
+  // The answer and its files are kept with the conversation (also when sending failed, so nothing is lost).
+  const id = await withTransaction(pool, async (db) => {
+    const { rows } = await db.query(
+      `INSERT INTO portal.inbox_messages (conversation_id, direction, rfc_message_id, in_reply_to, references_hdr, from_email, from_name, to_email,
+                                          subject, text_body, html_body, sent_by, send_status, error, source)
+       VALUES ($1, 'out', $2, $3, $4, $5, $6, $7, $8, $9, NULL, $10, $11, $12, 'portal') RETURNING id`,
+      [conversationId, rfcId, inReplyTo, references || null, fromEmail, user.name || '', conv.email, subject, body, user.id,
+        error ? 'failed' : 'sent', error]);
+    for (const a of files) {
+      await db.query(
+        `INSERT INTO portal.inbox_attachments (inbox_message_id, filename, content_type, size, data) VALUES ($1, $2, $3, $4, $5)`,
+        [rows[0].id, a.filename, a.contentType, a.content.length, a.content]);
+    }
+    if (!error) {
+      await db.query(
+        `UPDATE portal.conversations SET last_direction = 'out', last_message_at = NOW(), message_count = message_count + 1,
+                unread = FALSE, updated_at = NOW() WHERE id = $1`, [conversationId]);
+    }
+    return rows[0].id;
+  });
+  return { ok: !error, error, id };
 }
 
-module.exports = { ingestReply, sendReply, classify, newText, isAutoReply, isUnsubscribeRequest, referencedIds };
+module.exports = { ingestReply, sendReply, honourUnsubscribe, purgeOldConversations, classify, newText, isAutoReply, isUnsubscribeRequest,
+  clearRequest, referencedIds };

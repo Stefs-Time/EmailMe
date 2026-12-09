@@ -1113,6 +1113,8 @@ t('inbox: replies are classified, threaded to the campaign and contact, read saf
   const raw = (opts) => new MailComposer({ date: new Date(), ...opts }).compile().build();
   const handle = (buf) => handleMessage({ pool, settings, logger: { warn() {}, error() {} } }, buf, { kind: 'replies', ref: 'test' });
 
+  // This test covers the manual path; automatic processing has its own test below.
+  assert.equal((await http('admin', 'PUT', '/api/settings', { inbox_auto_unsubscribe: false })).status, 200);
   const l = await http('admin', 'POST', '/api/lists', { name: 'Inbox list', optin: 'single' });
   for (const [email, name] of [['ib-amy@ok.example', 'Amy'], ['ib-bob@ok.example', 'Bob']]) {
     await http('admin', 'POST', '/api/contacts', { email, firstName: name, listIds: [l.data.id], consent: { method: 'web_form' } });
@@ -1234,6 +1236,132 @@ t('inbox: replies are classified, threaded to the campaign and contact, read saf
   const er = await http('admin', 'POST', `/api/contacts/${amyId}/erase`, { confirm: 'ERASE' });
   assert.equal(er.status, 200, JSON.stringify(er));
   assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.conversations WHERE email = 'ib-amy@ok.example'`)).rows[0].n, 0, 'erasure removes the conversation');
+});
+
+t('inbox: clear unsubscribe requests are processed automatically, answers carry attachments, old conversations expire', async () => {
+  const MailComposer = require('nodemailer/lib/mail-composer');
+  const { handleMessage } = require('../../src/engine/mailbox');
+  const { isUnsubscribeRequest, purgeOldConversations } = require('../../src/engine/inbox');
+  const raw = (opts) => new MailComposer({ date: new Date(), ...opts }).compile().build();
+  const handle = (buf) => handleMessage({ pool, settings, logger: { warn() {}, error() {} } }, buf, { kind: 'replies', ref: 'test' });
+  assert.equal((await http('admin', 'PUT', '/api/settings', { inbox_auto_unsubscribe: true })).status, 200);
+
+  // The classifier: negations and quoted text are not requests.
+  assert.equal(isUnsubscribeRequest('Please unsubscribe me.'), true);
+  assert.equal(isUnsubscribeRequest('Stop emailing me'), true);
+  assert.equal(isUnsubscribeRequest("Please don't unsubscribe me, I love these!"), false);
+  assert.equal(isUnsubscribeRequest('I didn’t mean to opt out. Can you add me back?'), false);
+  assert.equal(isUnsubscribeRequest('Thanks!\n\nOn Tue, Acme wrote:\n> unsubscribe here'), false);
+
+  const l = await http('admin', 'POST', '/api/lists', { name: 'Auto inbox list', optin: 'single' });
+  for (const [email, name] of [['au-cat@ok.example', 'Cat'], ['au-dan@ok.example', 'Dan'], ['au-eve@ok.example', 'Eve']]) {
+    await http('admin', 'POST', '/api/contacts', { email, firstName: name, listIds: [l.data.id], consent: { method: 'web_form' } });
+  }
+  const campId = await newCampaign('Auto inbox campaign', [l.data.id]);
+  sink.messages.length = 0;
+  assert.equal((await http('admin', 'POST', `/api/campaigns/${campId}/send`)).status, 200);
+  await drain();
+  const sent = (email) => sinkTo(email)[0].parsed.messageId;
+
+  // 1. A short, clear request from the contact's own address: unsubscribed at once, noted, closed, audited.
+  await handle(await raw({ from: 'au-cat@ok.example', to: 'news@acme.example', subject: 'Re: Auto inbox campaign', inReplyTo: sent('au-cat@ok.example'),
+    text: 'Please unsubscribe me.\n\nOn Tue, Acme wrote:\n> Hello Cat' }));
+  const cat = (await pool.query(`SELECT * FROM portal.conversations WHERE email = 'au-cat@ok.example'`)).rows[0];
+  assert.equal(cat.category, 'unsubscribe_request');
+  assert.equal(cat.status, 'closed', 'handled: nothing left for a person');
+  assert.equal((await contact('au-cat@ok.example')).status, 'unsubscribed');
+  const catThread = (await http('admin', 'GET', `/api/inbox/${cat.id}`)).data;
+  const note = catThread.messages.find((m) => m.direction === 'note');
+  assert.equal(note.source, 'automatic');
+  assert.match(note.text_body, /^Unsubscribed automatically: au-cat@ok\.example \(all marketing\)/);
+  assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.audit_log WHERE action = 'inbox.auto_unsubscribed' AND target_id = $1`, [String(cat.id)])).rows[0].n, 1);
+  const ev = (await pool.query(`SELECT actor_type, details FROM portal.recipient_events WHERE contact_id = $1 AND event_type = 'unsubscribed'`, [cat.contact_id])).rows[0];
+  assert.equal(ev.actor_type, 'system');
+  assert.equal(ev.details.source, 'reply');
+  assert.match(ev.details.note, /processed automatically/);
+  // Asking again changes nothing and is noted as already done.
+  await handle(await raw({ from: 'au-cat@ok.example', to: 'news@acme.example', subject: 'Re: Auto inbox campaign', text: 'Unsubscribe.' }));
+  const catAgain = (await http('admin', 'GET', `/api/inbox/${cat.id}`)).data;
+  assert.match(catAgain.messages.filter((m) => m.direction === 'note').pop().text_body, /already unsubscribed/);
+  assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.recipient_events WHERE contact_id = $1 AND event_type = 'unsubscribed'`, [cat.contact_id])).rows[0].n, 1);
+
+  // 2. From another address (a forward, a shared mailbox): flagged for a person, nobody unsubscribed.
+  await handle(await raw({ from: 'boss@else.example', to: 'news@acme.example', subject: 'Re: Auto inbox campaign', inReplyTo: sent('au-dan@ok.example'),
+    text: 'Remove me please.' }));
+  const fwd = (await pool.query(`SELECT * FROM portal.conversations WHERE email = 'boss@else.example'`)).rows[0];
+  assert.equal(fwd.category, 'unsubscribe_request');
+  assert.equal(fwd.status, 'open');
+  assert.equal((await contact('au-dan@ok.example')).status, 'active', 'never unsubscribes someone else');
+
+  // 3. A long email that mentions it in passing: flagged, not actioned.
+  await handle(await raw({ from: 'au-eve@ok.example', to: 'news@acme.example', subject: 'Re: Auto inbox campaign', inReplyTo: sent('au-eve@ok.example'),
+    text: `${'We are reorganising our team and I would like to tell you about it. '.repeat(12)}Also, remove me from the CC list of the other thread.` }));
+  const eve = (await pool.query(`SELECT * FROM portal.conversations WHERE email = 'au-eve@ok.example'`)).rows[0];
+  assert.equal(eve.category, 'unsubscribe_request');
+  assert.equal(eve.status, 'open');
+  assert.equal((await contact('au-eve@ok.example')).status, 'active');
+
+  // 4. Switched off: flagged only.
+  assert.equal((await http('admin', 'PUT', '/api/settings', { inbox_auto_unsubscribe: false })).status, 200);
+  await handle(await raw({ from: 'au-dan@ok.example', to: 'news@acme.example', subject: 'Re: Auto inbox campaign', inReplyTo: sent('au-dan@ok.example'), text: 'Unsubscribe me' }));
+  const dan = (await pool.query(`SELECT * FROM portal.conversations WHERE email = 'au-dan@ok.example'`)).rows[0];
+  assert.equal(dan.status, 'open');
+  assert.equal((await contact('au-dan@ok.example')).status, 'active');
+  assert.equal((await http('admin', 'PUT', '/api/settings', { inbox_auto_unsubscribe: true })).status, 200);
+
+  // Answers with attachments: sent with the email and kept in the conversation.
+  const form = (body, files, close = false) => {
+    const f = new FormData();
+    f.set('body', body);
+    f.set('close', String(close));
+    for (const [name, content, type] of files) f.append('files', new Blob([content], { type }), name);
+    return f;
+  };
+  sink.messages.length = 0;
+  const rep = await http('admin', 'POST', `/api/inbox/${eve.id}/reply`,
+    form('Hi Eve, the price list is attached.', [['Price list 2027.pdf', '%PDF-1.4 prices', 'application/pdf'], ['notes.txt', 'hello', 'text/plain']], true));
+  assert.equal(rep.status, 201, JSON.stringify(rep));
+  const out = sinkTo('au-eve@ok.example')[0];
+  assert.deepEqual(out.parsed.attachments.map((a) => a.filename).sort(), ['Price list 2027.pdf', 'notes.txt']);
+  assert.equal(out.parsed.attachments.find((a) => a.filename === 'notes.txt').content.toString(), 'hello');
+  const eveThread = (await http('admin', 'GET', `/api/inbox/${eve.id}`)).data;
+  assert.equal(eveThread.status, 'closed', 'close=true from a form');
+  const outMsg = eveThread.messages.find((m) => m.direction === 'out');
+  assert.deepEqual(outMsg.attachments.map((a) => a.filename).sort(), ['Price list 2027.pdf', 'notes.txt']);
+  const dl = await http('admin', 'GET', `/api/inbox/attachments/${outMsg.attachments.find((a) => a.filename === 'notes.txt').id}`, undefined, { raw: true });
+  assert.equal(await dl.text(), 'hello');
+  // Only files: allowed. Programs: refused. Too many / too large: refused. Viewers: refused.
+  assert.equal((await http('admin', 'POST', `/api/inbox/${eve.id}/reply`, form('', [['a.txt', 'x', 'text/plain']]))).status, 201);
+  const exe = await http('admin', 'POST', `/api/inbox/${eve.id}/reply`, form('See attached', [['setup.EXE', 'MZ', 'application/octet-stream']]));
+  assert.equal(exe.status, 400);
+  assert.match(exe.error.message, /program or script/);
+  const many = await http('admin', 'POST', `/api/inbox/${eve.id}/reply`, form('x', Array.from({ length: 11 }, (_, i) => [`f${i}.txt`, 'x', 'text/plain'])));
+  assert.equal(many.status, 400);
+  const big = await http('admin', 'POST', `/api/inbox/${eve.id}/reply`, form('x', [['big.bin', Buffer.alloc(10 * 1024 * 1024 + 1), 'application/octet-stream']]));
+  assert.equal(big.status, 400);
+  assert.match(big.error.message, /10 MB/);
+  const together = await http('admin', 'POST', `/api/inbox/${eve.id}/reply`,
+    form('x', [['a.bin', Buffer.alloc(8 * 1024 * 1024), 'application/octet-stream'], ['b.bin', Buffer.alloc(8 * 1024 * 1024), 'application/octet-stream'],
+      ['c.bin', Buffer.alloc(8 * 1024 * 1024), 'application/octet-stream']]));
+  assert.equal(together.status, 400);
+  assert.match(together.error.message, /20 MB together/);
+  assert.equal((await http('viewer', 'POST', `/api/inbox/${eve.id}/reply`, form('x', [['a.txt', 'x', 'text/plain']]))).status, 403);
+
+  // Retention: closed and quiet for longer than the period → deleted; open ones are kept whatever their age.
+  assert.equal((await http('admin', 'PUT', '/api/settings', { inbox_retention_months: 121 })).status, 422);
+  assert.equal((await http('admin', 'PUT', '/api/settings', { inbox_retention_months: 12 })).status, 200);
+  await pool.query(`UPDATE portal.conversations SET last_message_at = NOW() - INTERVAL '13 months', updated_at = NOW() - INTERVAL '13 months'
+                     WHERE id = ANY($1::int[])`, [[cat.id, fwd.id]]);
+  assert.equal(await purgeOldConversations(pool, 0), 0, '0 = keep forever');
+  worker.lastHousekeeping = 0;
+  await worker.upkeep();
+  const left = (await pool.query('SELECT id FROM portal.conversations WHERE id = ANY($1::int[])', [[cat.id, fwd.id, eve.id]])).rows.map((r) => r.id).sort();
+  assert.deepEqual(left, [fwd.id, eve.id].sort(), 'the old closed one is gone; the old open one and the recent one stay');
+  assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.inbox_messages WHERE conversation_id = $1`, [cat.id])).rows[0].n, 0);
+  const purgedAudit = (await pool.query(`SELECT details FROM portal.audit_log WHERE action = 'inbox.retention_purged' ORDER BY id DESC LIMIT 1`)).rows[0];
+  assert.equal(purgedAudit.details.count, 1);
+  assert.equal((await contact('au-cat@ok.example')).status, 'unsubscribed', 'the unsubscribe itself is kept');
+  await http('admin', 'PUT', '/api/settings', { inbox_retention_months: 0 });
 });
 
 t('mail server in Settings: the customer manages it; password encrypted and never returned; sending switches over', async () => {

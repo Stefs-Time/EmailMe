@@ -126,6 +126,17 @@ export async function render(el, ctx, [tabArg]) {
       <div class="alert alert-info small mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Every email in this folder is collected: replies appear in the Inbox, linked to the contact and the campaign
         they answer; out-of-office messages are filed separately; delivery reports are recorded as bounces. Use a mailbox dedicated to campaign replies
         (for example <span class="mono">replies@</span>), not someone's personal inbox.</div>
+    </div></div>
+    <div class="card mb-3"><div class="card-header">Handling replies</div><div class="card-body">
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="r-auto" name="inbox_auto_unsubscribe" ${check(s.inbox_auto_unsubscribe)}>
+        <label class="form-check-label" for="r-auto">Process unsubscribe requests automatically</label></div>
+      <div class="form-text mb-3">When someone answers a campaign with a clear request such as “please unsubscribe me” from their own address, they are unsubscribed at once
+        (${s.global_unsubscribe ? 'from all marketing' : 'from the lists of that campaign'}), the reason is recorded on the contact, and the conversation is closed with a note.
+        Long emails, requests from another address and anything unclear stay under <em>Unsubscribe requests</em> for a person to decide.</div>
+      <label class="form-label" for="r-ret">Delete closed conversations after (months, 0 = keep)</label>
+      <input class="form-control mw-200" id="r-ret" name="inbox_retention_months" type="number" min="0" max="120" value="${s.inbox_retention_months}">
+      <div class="form-text">Closed conversations with no activity for this long are deleted with their messages and attachments, once an hour. Open conversations are never deleted.
+        POPIA asks you to keep personal information only as long as you need it: 12 or 24 months suits most organisations. The unsubscribe and consent records on the contact are kept.</div>
     </div></div>`,
     bounces: html`<div class="card mb-3"><div class="card-header">Where bounces go</div><div class="card-body"><div class="row g-3">
       <div class="col-md-6"><label class="form-label">Bounce address (Return-Path)</label><input class="form-control" name="bounce_address" type="email" value="${s.bounce_address}" placeholder="bounces@yourdomain.co.za">
@@ -164,8 +175,8 @@ export async function render(el, ctx, [tabArg]) {
     const v = (n) => f.elements[n];
     const body = {};
     for (const k of ['org_name', 'org_address', 'public_url', 'from_name', 'from_email', 'reply_to', 'bounce_address', 'utm_source', 'utm_medium', 'utm_domains']) if (v(k) && !v(k).disabled) body[k] = v(k).value.trim();
-    for (const k of ['send_rate_per_second', 'send_max_per_hour', 'soft_bounce_limit', 'backup_stale_hours', 'email_logo_width']) if (v(k)) body[k] = Number(v(k).value);
-    for (const k of ['track_opens', 'track_clicks', 'global_unsubscribe', 'utm_enabled', 'email_show_preferences']) if (v(k)) body[k] = v(k).checked;
+    for (const k of ['send_rate_per_second', 'send_max_per_hour', 'soft_bounce_limit', 'backup_stale_hours', 'email_logo_width', 'inbox_retention_months']) if (v(k)) body[k] = Number(v(k).value);
+    for (const k of ['track_opens', 'track_clicks', 'global_unsubscribe', 'utm_enabled', 'email_show_preferences', 'inbox_auto_unsubscribe']) if (v(k)) body[k] = v(k).checked;
     for (const k of ['email_logo_url', 'email_header_align', 'email_brand_color', 'email_heading_color', 'email_background', 'email_font', 'email_footer_text']) if (v(k)) body[k] = v(k).value.trim();
     if (v('smtp_host')) {
       body.smtp = { host: v('smtp_host').value.trim(), port: Number(v('smtp_port').value), security: v('smtp_security').value, user: v('smtp_user').value.trim() };

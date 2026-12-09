@@ -20,6 +20,11 @@ function splitQuoted(text) {
   if (i <= 0) return [String(text || '').trim(), ''];
   return [lines.slice(0, i).join('\n').trim(), lines.slice(i).join('\n').trim()];
 }
+// The same limits as the server, checked here first so nobody waits for an upload that will be refused.
+const MAX_FILES = 10;
+const MAX_FILE = 10 * 1024 * 1024;
+const MAX_TOTAL = 20 * 1024 * 1024;
+const BLOCKED = /\.(exe|com|bat|cmd|scr|pif|msi|msp|msc|vb|vbs|vbe|js|jse|mjs|wsf|wsh|ws|ps1|psm1|psd1|jar|hta|cpl|lnk|reg|dll|sys|scf|inf|app|dmg|pkg|sh|iso|img|vhd|vhdx)$/i;
 const size = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export async function render(el, ctx) {
@@ -119,7 +124,8 @@ export async function render(el, ctx) {
         <button type="button" class="btn btn-sm btn-danger" id="unsubscribe">Unsubscribe ${t.email}</button></div>` : ''}
       <div class="card-body inbox-thread" id="messages">${t.messages.map((m) => {
         if (m.direction === 'note') {
-          return html`<div class="inbox-msg note"><div class="small fw-semibold"><i class="bi bi-sticky me-1"></i>Internal note · ${m.from_name || m.sent_by_name || ''} · ${datetime(m.created_at)}</div>
+          const automatic = m.source === 'automatic';
+          return html`<div class="inbox-msg note"><div class="small fw-semibold">${automatic ? html`<i class="bi bi-lightning-charge me-1"></i>Processed automatically` : html`<i class="bi bi-sticky me-1"></i>Internal note · ${m.from_name || m.sent_by_name || ''}`} · ${datetime(m.created_at)}</div>
             <div class="inbox-text">${m.text_body}</div></div>`;
         }
         const [main, quoted] = m.direction === 'in' ? splitQuoted(m.text_body) : [m.text_body, ''];
@@ -145,11 +151,31 @@ export async function render(el, ctx) {
           <button type="button" class="nav-link" data-mode="note" role="tab" aria-selected="false"><i class="bi bi-sticky me-1"></i>Internal note</button></div>
         <label class="visually-hidden" for="compose">Your reply</label>
         <textarea class="form-control" id="compose" rows="7" maxlength="20000">${`Hi ${first || 'there'},\n\n${signature}`}</textarea>
+        <div id="attach-row" class="mt-2">
+          <label class="btn btn-sm btn-light border mb-0" for="reply-files"><i class="bi bi-paperclip me-1"></i>Attach files</label>
+          <input type="file" id="reply-files" class="visually-hidden" multiple aria-describedby="attach-help">
+          <span class="small text-muted-2 ms-1" id="attach-help">Up to ${MAX_FILES} files, 10 MB each, 20 MB together. Programs and scripts can't be sent.</span>
+          <div class="d-flex gap-2 flex-wrap mt-2" id="attached" aria-live="polite"></div></div>
         <div class="d-flex gap-2 mt-2 align-items-center flex-wrap" id="compose-actions"></div>
       </div>` : ''}`);
 
     let mode = 'reply';
+    const chosen = [];
     const compose = $('#compose', box);
+    const showChosen = () => mount($('#attached', box), html`${chosen.map((f, i) => html`<span class="badge text-bg-light border fw-normal d-inline-flex align-items-center gap-1">
+      <i class="bi bi-paperclip"></i><span class="text-truncate mw-200">${f.name}</span><span class="text-muted-2">${size(f.size)}</span>
+      <button type="button" class="btn-close ms-1" data-unattach="${i}" aria-label="Remove ${f.name}"></button></span>`)}`);
+    $('#reply-files', box)?.addEventListener('change', (e) => {
+      for (const f of e.target.files) {
+        if (BLOCKED.test(f.name)) { toast(`"${f.name}" is a program or script and can't be attached. Zip it or share a link instead.`, 'warning'); continue; }
+        if (f.size > MAX_FILE) { toast(`"${f.name}" is over 10 MB`, 'warning'); continue; }
+        if (chosen.length >= MAX_FILES) { toast(`Attach up to ${MAX_FILES} files`, 'warning'); break; }
+        if (chosen.reduce((n, x) => n + x.size, 0) + f.size > MAX_TOTAL) { toast('Attachments can be up to 20 MB together', 'warning'); break; }
+        chosen.push(f);
+      }
+      e.target.value = '';
+      showChosen();
+    });
     const actions = () => mount($('#compose-actions', box), mode === 'reply'
       ? html`<button type="button" class="btn btn-primary" id="send"><i class="bi bi-send me-1"></i>Send reply</button>
         <button type="button" class="btn btn-outline-primary" id="send-close">Send and close</button>
@@ -163,11 +189,18 @@ export async function render(el, ctx) {
     }
     const send = async (close) => {
       const body = compose.value.trim();
-      if (!body) { toast('Write a reply first', 'warning'); return; }
+      if (!body && !chosen.length) { toast('Write a reply first', 'warning'); return; }
       $$('#compose-actions button', box).forEach((b) => { b.disabled = true; });
       try {
-        await post(`/inbox/${id}/reply`, { body, close });
-        toast(close ? 'Reply sent and conversation closed' : 'Reply sent');
+        if (chosen.length) {
+          const form = new FormData();
+          form.set('body', body);
+          form.set('close', String(close));
+          for (const f of chosen) form.append('files', f, f.name);
+          await api('POST', `/inbox/${id}/reply`, undefined, { form });
+        } else await post(`/inbox/${id}/reply`, { body, close });
+        const n = chosen.length;
+        toast(`${close ? 'Reply sent and conversation closed' : 'Reply sent'}${n ? ` with ${n} attachment${n === 1 ? '' : 's'}` : ''}`);
         await Promise.all([loadThread(id), loadList(), refreshCounts()]);
       } catch (err) { errorToast(err); await loadThread(id); }
     };
@@ -175,11 +208,13 @@ export async function render(el, ctx) {
       const b = e.target.closest('button');
       if (!b) return;
       try {
+        if (b.dataset.unattach) { chosen.splice(Number(b.dataset.unattach), 1); showChosen(); return; }
         if (b.id === 'back') { state.c = null; syncQuery(); $('#list-col', el).classList.remove('d-none'); $('#thread-col', el).classList.add('d-none', 'd-lg-block'); return; }
         if (b.dataset.mode) {
           mode = b.dataset.mode;
           $$('[data-mode]', box).forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', String(x === b)); });
           compose.value = mode === 'note' ? '' : `Hi ${first || 'there'},\n\n${signature}`;
+          $('#attach-row', box).classList.toggle('d-none', mode === 'note');
           actions(); compose.focus();
           return;
         }

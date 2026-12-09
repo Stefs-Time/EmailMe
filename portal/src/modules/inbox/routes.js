@@ -6,7 +6,7 @@
  *   GET    /api/inbox                       conversations (view, q, campaign, contact, page)
  *   GET    /api/inbox/counts                numbers for the menu badge and the view tabs
  *   GET    /api/inbox/:id                   one conversation with its messages (marks it read)
- *   POST   /api/inbox/:id/reply             answer by email                    (inbox:reply)
+ *   POST   /api/inbox/:id/reply             answer by email, JSON or multipart with files (inbox:reply)
  *   POST   /api/inbox/:id/notes             internal note, never emailed       (inbox:reply)
  *   PATCH  /api/inbox/:id                   status, assignee, unread           (inbox:reply)
  *   POST   /api/inbox/:id/unsubscribe       honour an unsubscribe request      (contacts:write)
@@ -14,20 +14,45 @@
  *   GET    /api/inbox/attachments/:id       download an attachment (never displayed inline)
  */
 const express = require('express');
+const multer = require('multer');
 const { z } = require('zod');
-const { parse, notFound, conflict, upstream, idParam: id } = require('../../lib/errors');
+const { parse, notFound, conflict, upstream, badRequest, validation, idParam: id } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { audit } = require('../../lib/audit');
 const { withTransaction } = require('../../db/pool');
-const { sendReply } = require('../../engine/inbox');
-const { unsubscribeContact } = require('../contacts/service');
+const { sendReply, honourUnsubscribe } = require('../../engine/inbox');
 
 const VIEWS = ['open', 'mine', 'unassigned', 'unsubscribe', 'auto', 'closed', 'all'];
 const like = (s) => `%${s.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 
+// Files attached to answers: sent with the email and kept with the conversation.
+const REPLY_FILES = 10;
+const REPLY_FILE_MAX = 10 * 1024 * 1024;
+const REPLY_TOTAL_MAX = 20 * 1024 * 1024; // most mail servers refuse messages over ~25 MB once encoded
+// Programs and scripts: mail servers and recipients' filters reject them, and they have no place in an answer.
+const BLOCKED_FILES = /\.(exe|com|bat|cmd|scr|pif|msi|msp|msc|vb|vbs|vbe|js|jse|mjs|wsf|wsh|ws|ps1|psm1|psd1|jar|hta|cpl|lnk|reg|dll|sys|scf|inf|app|dmg|pkg|sh|iso|img|vhd|vhdx)$/i;
+const safeFilename = (n) => String(n || 'attachment').normalize('NFC').replace(/\p{Cc}/gu, '_').replace(/["\\/<>:|?*]/g, '_').trim().slice(0, 200) || 'attachment';
+const asBool = z.union([z.boolean(), z.enum(['true', 'false', '1', '0', 'on']).transform((v) => v === 'true' || v === '1' || v === 'on')]);
+
 function inboxRoutes({ pool, settings, transport }) {
   const r = express.Router();
   r.use(requirePermission('inbox:read'));
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    defParamCharset: 'utf8',
+    limits: { fileSize: REPLY_FILE_MAX, files: REPLY_FILES, fields: 4, fieldSize: 200 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      const bad = BLOCKED_FILES.test(file.originalname || '');
+      cb(bad ? badRequest(`"${safeFilename(file.originalname)}" is a program or script and cannot be attached. Zip it or share a link instead.`) : null, !bad);
+    },
+  });
+  const files = (req, res, next) => upload.array('files', REPLY_FILES)(req, res, (err) => {
+    if (err?.code === 'LIMIT_FILE_SIZE') return next(badRequest('Each attachment can be up to 10 MB'));
+    if (err?.code === 'LIMIT_FILE_COUNT') return next(badRequest(`Attach up to ${REPLY_FILES} files`));
+    if (err?.code === 'LIMIT_UNEXPECTED_FILE') return next(badRequest('Unexpected file field'));
+    if (err?.code && String(err.code).startsWith('LIMIT_')) return next(badRequest('The reply is too large'));
+    return next(err);
+  });
 
   // Lazy: only the chosen view binds its parameters (unused bound parameters are a PostgreSQL error).
   const VIEW_SQL = {
@@ -126,15 +151,19 @@ function inboxRoutes({ pool, settings, transport }) {
     res.json({ success: true, data: { ...conv, unread: false, messages, lists, users } });
   });
 
-  r.post('/:id/reply', requirePermission('inbox:reply'), async (req, res) => {
+  r.post('/:id/reply', requirePermission('inbox:reply'), files, async (req, res) => {
     const convId = parse(id, req.params.id);
     const body = parse(z.object({
-      body: z.string().trim().min(1, 'Write a reply').max(20000),
-      close: z.boolean().default(false),
-    }), req.body);
+      body: z.string().trim().max(20000).default(''),
+      close: asBool.default(false),
+    }), req.body || {});
+    const attached = (req.files || []).map((f) => ({ filename: safeFilename(f.originalname),
+      contentType: /^[\w.+-]+\/[\w.+-]+$/.test(f.mimetype || '') ? f.mimetype.slice(0, 100) : 'application/octet-stream', content: f.buffer }));
+    if (!body.body && !attached.length) throw validation('Write a reply', [{ field: 'body', message: 'Write a reply' }]);
+    if (attached.reduce((n, a) => n + a.content.length, 0) > REPLY_TOTAL_MAX) throw badRequest('Attachments can be up to 20 MB together');
     await loadConversation(convId);
-    const out = await sendReply(pool, settings, transport, { conversationId: convId, user: req.user, body: body.body });
-    await audit(pool, req, 'inbox.replied', { targetType: 'conversation', targetId: convId, details: { ok: out.ok } });
+    const out = await sendReply(pool, settings, transport, { conversationId: convId, user: req.user, body: body.body, attachments: attached });
+    await audit(pool, req, 'inbox.replied', { targetType: 'conversation', targetId: convId, details: { ok: out.ok, attachments: attached.length } });
     if (!out.ok) throw upstream(`Your mail server did not accept the reply: ${out.error}. It is saved in the conversation as not sent.`);
     if (body.close) await pool.query(`UPDATE portal.conversations SET status = 'closed', updated_at = NOW() WHERE id = $1`, [convId]);
     res.status(201).json({ success: true, data: { id: out.id } });
@@ -180,22 +209,8 @@ function inboxRoutes({ pool, settings, transport }) {
     const conv = await loadConversation(convId);
     if (!conv.contact_id) throw conflict('This person is not a contact, so there is nothing to unsubscribe. Suppress the address under Suppression list if needed.');
     const s = await settings.all();
-    await withTransaction(pool, async (db) => {
-      let listIds = null;
-      if (!s.global_unsubscribe && conv.campaign_id) {
-        listIds = (await db.query('SELECT list_id FROM portal.campaign_lists WHERE campaign_id = $1 AND list_id IS NOT NULL', [conv.campaign_id])).rows.map((x) => x.list_id);
-      }
-      await unsubscribeContact(db, {
-        contactId: conv.contact_id, campaignId: conv.campaign_id, listIds, global: s.global_unsubscribe || !listIds?.length,
-        note: `Asked by email reply (conversation ${convId})`, actorType: 'user', actorId: req.user.id, source: 'reply',
-      });
-      await db.query(
-        `INSERT INTO portal.inbox_messages (conversation_id, direction, text_body, sent_by, from_name, source)
-         VALUES ($1, 'note', $2, $3, $4, 'portal')`,
-        [convId, `Unsubscribed ${conv.email} as requested${s.global_unsubscribe ? ' (all marketing)' : ' (the lists of this campaign)'}.`, req.user.id, req.user.name || '']);
-      await db.query(`UPDATE portal.conversations SET status = 'closed', message_count = message_count + 1, updated_at = NOW() WHERE id = $1`, [convId]);
-      await audit(db, req, 'inbox.unsubscribed', { targetType: 'conversation', targetId: convId, details: { contact: conv.contact_id } });
-    });
+    await withTransaction(pool, (db) => honourUnsubscribe(db, s, conv,
+      { actorType: 'user', actorId: req.user.id, actorName: req.user.name || '', req }));
     res.json({ success: true, data: await loadConversation(convId) });
   });
 

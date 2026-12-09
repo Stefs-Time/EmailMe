@@ -50,6 +50,9 @@ const SCHEMA = z.object({
   bounce_mailbox: mailbox.default({}),
   // Replies to campaigns (the Reply-To address's mailbox), read into the Inbox.
   replies_mailbox: mailbox.default({}),
+  // Inbox: honour clear "unsubscribe me" replies automatically; delete closed conversations after N months (0 = keep).
+  inbox_auto_unsubscribe: z.boolean().default(true),
+  inbox_retention_months: z.coerce.number().int().min(0).max(120).default(0),
   smtp: smtp.default({}),
   webhook_token: z.string().default(''),
   backup_stale_hours: z.coerce.number().min(0).max(744).default(0),

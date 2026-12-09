@@ -12,6 +12,7 @@
  */
 const { Sender, startCampaign } = require('./sender');
 const { pollMailbox } = require('./mailbox');
+const { purgeOldConversations } = require('./inbox');
 const { raiseAlert, resolveAlert } = require('../lib/audit');
 
 const LOCK_MAILBOX = 74219041;
@@ -128,6 +129,10 @@ class Worker {
         `UPDATE portal.imports SET rows_purged_at = NOW()
           WHERE rows_purged_at IS NULL AND created_at < NOW() - INTERVAL '30 days' RETURNING id`);
       if (rows.length) await this.pool.query('DELETE FROM portal.import_rows WHERE import_id = ANY($1::uuid[])', [rows.map((r) => r.id)]);
+      // Inbox retention (Settings → Replies): closed conversations quiet for longer than the period.
+      const s = await this.settings.all();
+      const purged = await purgeOldConversations(this.pool, s.inbox_retention_months);
+      if (purged) this.log?.info({ purged, months: s.inbox_retention_months }, 'old conversations deleted');
     }
   }
 

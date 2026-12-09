@@ -3,6 +3,7 @@ import { html, mount, $, num, pct, datetime, loading, campStatus, toast, errorTo
 import { stackedBars, lineChart, hbar, groupedBars, shortDay } from '../charts.js';
 import { RATE_ROWS, diffBadge, healthList } from '../metrics.js';
 import { bounceBadge } from './dashboard.js';
+import { readableTags } from '../tags.js';
 
 const TIMING = [['1h', 'Within 1 hour', '< 1 h'], ['6h', '1 to 6 hours', '1–6 h'], ['24h', '6 to 24 hours', '6–24 h'], ['3d', '1 to 3 days', '1–3 days'],
   ['7d', '3 to 7 days', '3–7 days'], ['later', 'After 7 days', '> 7 days']];
@@ -76,7 +77,7 @@ export async function render(el, ctx, [id]) {
     charts = [];
     mount(el, html`<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="#/campaigns">Campaigns</a></li><li class="breadcrumb-item active">${c.name}</li></ol></nav>
       <div class="page-head"><div><h1 class="d-flex gap-2 align-items-center flex-wrap">${c.name} ${campStatus(c.status)}</h1>
-        <p>“${c.subject}” · ${c.lists.join(', ') || '–'} · ${c.status === 'scheduled' ? `scheduled for ${datetime(c.send_at)}` : c.started_at ? `started ${datetime(c.started_at)}` : ''}${c.finished_at ? ` · finished ${datetime(c.finished_at)}` : ''}</p></div>
+        <p>“${readableTags(c.subject)}” · ${c.lists.join(', ') || '–'} · ${c.status === 'scheduled' ? `scheduled for ${datetime(c.send_at)}` : c.started_at ? `started ${datetime(c.started_at)}` : ''}${c.finished_at ? ` · finished ${datetime(c.finished_at)}` : ''}</p></div>
         <div class="d-flex gap-2 flex-wrap no-print">
           ${canSend && c.status === 'sending' ? html`<button class="btn btn-outline-primary" data-act="pause"><i class="bi bi-pause-fill me-1"></i>Pause</button>` : ''}
           ${canSend && c.status === 'paused' ? html`<button class="btn btn-teal" data-act="resume"><i class="bi bi-play-fill me-1"></i>Resume</button>` : ''}
@@ -134,12 +135,12 @@ export async function render(el, ctx, [id]) {
         <div class="card-body small text-muted-2 py-2">A provider with a much higher bounce rate or a much lower open rate than the rest may be filtering your mail.</div></div>` : ''}
       <div class="card mt-3"><div class="card-header d-flex justify-content-between">Bounced recipients ${data.bounces.length ? html`<a class="small fw-normal" href="#/details?kind=bounces&campaign=${id}">View all</a>` : ''}</div>
         ${data.bounces.length ? html`<div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th>Contact</th><th>Type</th><th>Reason</th><th>Action</th><th>When</th></tr></thead><tbody>
-          ${data.bounces.slice(0, 10).map((b) => html`<tr class="row-link" data-href="#/contacts/${b.contact_id}"><td class="cell-email">${b.email || '[deleted]'}</td><td>${bounceBadge(b.classification)}</td>
+          ${data.bounces.slice(0, 10).map((b) => html`<tr class="${b.contact_id ? 'row-link' : ''}" data-href="${b.contact_id ? `#/contacts/${b.contact_id}` : ''}"><td class="cell-email">${b.email || html`<span class="text-muted-2">[erased]</span>`}</td><td>${bounceBadge(b.classification)}</td>
             <td class="small">${b.reason}${b.enhanced_code ? html` <span class="mono">${b.enhanced_code}</span>` : ''}<div class="text-muted-2">via ${b.source}</div></td>
             <td class="small">${String(b.action_taken).replace(/_/g, ' ')}</td><td class="small text-nowrap">${datetime(b.bounced_at)}</td></tr>`)}</tbody></table></div>`
           : html`<div class="card-body text-muted-2">No bounces.</div>`}</div>
       ${data.failures.length ? html`<div class="card mt-3"><div class="card-header d-flex justify-content-between">Not delivered or skipped <a class="small fw-normal" href="${detail(c.failed ? 'failed' : 'skipped')}">View all</a></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Recipient</th><th>Status</th><th>Detail</th><th>When</th></tr></thead><tbody>
-        ${data.failures.map((f) => html`<tr><td class="cell-email">${f.email || '[deleted]'}</td><td class="text-capitalize">${f.status}</td><td class="small">${f.error || ''}</td><td class="small text-nowrap">${datetime(f.updated_at)}</td></tr>`)}</tbody></table></div></div>` : ''}`);
+        ${data.failures.map((f) => html`<tr><td class="cell-email">${f.email || html`<span class="text-muted-2">[erased]</span>`}</td><td class="text-capitalize">${f.status}</td><td class="small">${f.error || ''}</td><td class="small text-nowrap">${datetime(f.updated_at)}</td></tr>`)}</tbody></table></div></div>` : ''}`);
 
     const go = (href) => { location.hash = href; };
     if (c.sent) {
@@ -174,7 +175,7 @@ export async function render(el, ctx, [id]) {
 
   el.addEventListener('click', async (e) => {
     const row = e.target.closest('[data-href]');
-    if (row) { location.hash = row.dataset.href; return; }
+    if (row?.dataset.href) { location.hash = row.dataset.href; return; }
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;

@@ -344,12 +344,10 @@ The Docker image was built and smoke-tested for this release (non-root user, mig
 - No A/B testing, automations or drip sequences.
 - Inbox:
   - answers are plain text, without attachments;
-  - inline (`cid:`) images in replies are listed as attachments, not shown in place;
   - one replies mailbox per instance, read on an interval (default 5 minutes);
   - replies without reply headers are linked by sender to their latest campaign within 30 days (shown as such);
   - conversations are kept until the contact is erased (no retention period yet).
 - Unsubscribe requests sent by email are flagged, not actioned automatically.
-- The "ask only once" rule for permission requests is shown as guidance, not enforced.
 - `portal.templates` is kept, unused, for the rollback window of the upgrade (see CHANGELOG).
 
 ## Documentation

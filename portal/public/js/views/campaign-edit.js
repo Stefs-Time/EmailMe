@@ -3,7 +3,7 @@
 import { get, put, post, del } from '../api.js';
 import { html, raw, mount, $, $$, num, loading, toast, errorToast, formModal, confirmModal } from '../ui.js';
 import { createBuilder } from '../builder.js';
-import { tagBar, enableTagChips } from '../tags.js';
+import { tagBar, enableTagChips, readableTags } from '../tags.js';
 import { pickSample, getSample } from '../samples.js';
 
 /** Mirrors the server's default utm_campaign (slug of the campaign name). */
@@ -170,12 +170,12 @@ export async function render(el, ctx, [id]) {
       $('#ready', el).insertAdjacentHTML('beforeend', String(html`<div class="card-body border-top small" id="consent-note">
         <div class="fw-semibold mb-1"><i class="bi bi-person-check me-1 text-teal"></i>This email asks for permission</div>
         <ul class="mb-0 ps-3">
-          <li>POPIA lets you ask someone who isn't a customer <strong>only once</strong>. Don't resend it to people who didn't answer.</li>
+          <li>POPIA lets you ask someone who isn't a customer <strong>only once</strong>, so MailHarbor leaves out everyone an earlier permission request reached${info.already_asked ? html` (<strong>${num(info.already_asked)}</strong> on these lists)` : ''}.</li>
           <li>"Yes" is recorded on the contact as consent (with the campaign, time and IP address) and counted in the report as <em>Gave permission</em>.</li>
           <li>Afterwards, email only people who said yes: create a segment with <em>Consent method</em> = <em>Permission email</em>.</li>
         </ul></div>`));
     }
-    mount($('#estimate', el), html`<i class="bi bi-people me-1"></i><strong>${num(info.eligible)}</strong> contact(s) will receive this campaign <span class="text-muted-2">(suppressed, unsubscribed, unconfirmed and held contacts are excluded)</span>`);
+    mount($('#estimate', el), html`<i class="bi bi-people me-1"></i><strong>${num(info.eligible)}</strong> contact(s) will receive this campaign <span class="text-muted-2">(suppressed, unsubscribed, unconfirmed and held contacts are excluded${info.already_asked ? html`, and ${num(info.already_asked)} already asked for permission` : ''})</span>`);
   }
 
   form.addEventListener('input', (e) => { if (!e.target.matches('[data-list]') && !e.target.closest('#builder')) changed(); });
@@ -246,7 +246,7 @@ export async function render(el, ctx, [id]) {
     const info = (await get(`/campaigns/${id}`)).data;
     if (info.problems.length) { toast(info.problems[0], 'warning'); return; }
     const ok = await confirmModal({ title: 'Send this campaign now?', confirmLabel: `Send to ${num(info.eligible)} recipient(s)`,
-      message: `"${info.subject}" will be sent to ${num(info.eligible)} recipient(s) on ${info.lists.map((l) => l.name).join(', ')}. You can pause it while it is sending, but sent emails cannot be recalled.` });
+      message: `"${readableTags(info.subject)}" will be sent to ${num(info.eligible)} recipient(s) on ${info.lists.map((l) => l.name).join(', ')}. You can pause it while it is sending, but sent emails cannot be recalled.` });
     if (!ok) return;
     try {
       const r = await post(`/campaigns/${id}/send`);

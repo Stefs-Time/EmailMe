@@ -2,7 +2,7 @@
 
 const express = require('express');
 const { z } = require('zod');
-const { parse, notFound, validation, conflict } = require('../../lib/errors');
+const { parse, notFound, validation, conflict, idParam } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { withTransaction } = require('../../db/pool');
 const { audit, recipientEvent } = require('../../lib/audit');
@@ -70,7 +70,7 @@ function suppressionRoutes({ pool }) {
    * Erased (anonymised) records cannot be lifted.
    */
   r.post('/:id/lift', requirePermission('suppression:lift'), async (req, res) => {
-    const id = parse(z.coerce.number().int().positive(), req.params.id);
+    const id = parse(idParam, req.params.id);
     const body = parse(z.object({
       reason: z.string().trim().min(10, 'Explain why (at least 10 characters)').max(1000),
       consent: consentSchema.extend({ evidence: z.string().trim().min(5, 'Describe the evidence of the new permission').max(1000) }),

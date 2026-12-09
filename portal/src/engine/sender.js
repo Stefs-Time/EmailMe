@@ -15,7 +15,7 @@ const { renderMessage, emailParts, escapeHtml } = require('./render');
 const { addUtm, utmParamsFor } = require('./utm');
 const { classifySendError } = require('./mailer');
 const { processBounce } = require('./bounces');
-const { NOT_SUPPRESSED, stillEligible, segmentClause } = require('./audience');
+const { NOT_SUPPRESSED, NOT_ASKED_BEFORE, asksPermission, stillEligible, segmentClause } = require('./audience');
 const { raiseAlert, resolveAlert, recipientEvent } = require('../lib/audit');
 
 const RETRY_MINUTES = [5, 30, 120];
@@ -53,19 +53,20 @@ async function startCampaign(pool, campaignId, settings = null) {
     // Recipients are frozen now: list members (consent), minus suppressions, narrowed by the segment if any.
     const params = [campaignId];
     const seg = segmentClause(c.seg_rules, params);
+    // Freeze what is sent: the content and the email design as they are now.
+    const parts = emailParts(c, s || {});
+    const once = asksPermission(parts.content) ? ` AND ${NOT_ASKED_BEFORE('c')}` : '';
     const ins = await client.query(
       `INSERT INTO portal.messages (kind, campaign_id, contact_id, email)
        SELECT DISTINCT ON (c.id) 'campaign', $1, c.id, c.email
          FROM portal.contacts c
          JOIN portal.list_members m ON m.contact_id = c.id AND m.status = 'subscribed'
          JOIN portal.campaign_lists cl ON cl.list_id = m.list_id AND cl.campaign_id = $1
-        WHERE ${NOT_SUPPRESSED('c')}${seg}
+        WHERE ${NOT_SUPPRESSED('c')}${seg}${once}
         ORDER BY c.id
        ON CONFLICT DO NOTHING`, params);
     if (c.segment_id) await client.query('UPDATE portal.campaigns SET segment_name = $2 WHERE id = $1', [campaignId, c.seg_name]);
     const utm = s ? utmParamsFor(c, s) : null;
-    // Freeze what is sent: the content and the email design as they are now.
-    const parts = emailParts(c, s || {});
     for (const url of extractLinks(addUtm(parts.content, utm, publicUrl))) {
       await client.query(
         `INSERT INTO portal.links (campaign_id, url) VALUES ($1, $2) ON CONFLICT (campaign_id, url) DO NOTHING`, [campaignId, url]);

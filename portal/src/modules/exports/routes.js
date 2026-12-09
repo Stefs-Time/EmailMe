@@ -127,7 +127,7 @@ function exportRoutes({ pool }) {
            LEFT JOIN portal.campaigns c ON c.id = b.campaign_id
           WHERE ($1::timestamptz IS NULL OR b.bounced_at >= $1) AND ($2::timestamptz IS NULL OR b.bounced_at < $2)
             AND b.id > $3 ORDER BY b.id LIMIT $4`, [q.from || null, q.to || null],
-        (b) => [b.id, b.email || '[deleted]', b.campaign, b.classification, b.smtp_code, b.enhanced_code,
+        (b) => [b.id, b.email || '[erased]', b.campaign, b.classification, b.smtp_code, b.enhanced_code,
           b.reason, b.action_taken, b.source, b.bounced_at]));
   });
 

@@ -33,8 +33,25 @@ versions may change behaviour.
 - **Accessibility:** the account menu button had no name on phones; the menu button reports whether the menu is
   open; *Suppress* buttons met the contrast minimum.
 
+- **Personalised subjects** show as readable placeholders in campaign lists, reports, the dashboard and the PDF
+  (*"[First name], this month's specials"* instead of `{{ first_name | "Hi" }}`).
+- **Permission requests are sent only once per person** (POPIA s69): a campaign with the *Give permission* link leaves
+  out everyone an earlier permission request reached, and the editor shows how many.
+- **Images embedded in Inbox replies** are shown in place (for replies collected from now on), and listed as
+  "shown in the email".
+- **Unfinished imports** can be cancelled from Import history; after 30 days, when their uploaded rows are deleted,
+  they show as cancelled instead of offering *Continue*.
+- The dashboard's configuration warnings update as soon as Settings are saved or setup completes, instead of up to a
+  minute later.
+- **Audience & deliverability** shows "No contacts yet" / "No bounces" instead of empty charts; months read "Jan 26".
+- Erased contacts show as *[erased]* everywhere, without a link to a contact page that no longer exists.
+- An invalid id in an API address returns "Not a valid id".
+
 ### Changed
 - The audit log shows the user's email, or the campaign, list or contact name (with a link), instead of a bare id.
+
+### Removed
+- `GET /api/campaigns/:id/estimate`: unused; the editor reads the recipient count from the campaign.
 
 ## 0.9.0: soft release for testing (23 Nov 2026)
 

@@ -712,6 +712,33 @@ t('permission request: introduction sample asks for consent; "Yes" records evide
     { field: 'consent', op: 'is', value: 'permission_email' }, { field: 'status', op: 'is', value: 'eligible' }] } });
   assert.equal(pv.status, 200, JSON.stringify(pv));
   assert.deepEqual(pv.data.sample.map((x) => x.email), ['pr-yes@ok.example']);
+
+  // POPIA s69: ask only once. A second permission request skips everyone the first one reached.
+  assert.equal((await http('admin', 'POST', '/api/contacts', { email: 'pr-new@ok.example', firstName: 'Nia', listIds: [l.data.id],
+    consent: { method: 'other', evidence: 'Business card, Expo 2026' } })).status, 201);
+  const c2 = await http('admin', 'POST', '/api/campaigns', { name: 'Intro again', sample: 'permission-request' });
+  assert.equal((await http('admin', 'PUT', `/api/campaigns/${c2.data.id}`, {
+    name: 'Intro again', subject: 'May we keep in touch?', preheader: '', from_name: 'Acme', from_email: 'news@acme.example', reply_to: '',
+    editor: 'builder', body_json: c2.data.body_json, body_text: '', track_opens: false, track_clicks: true, list_ids: [l.data.id],
+  })).status, 200);
+  const g2 = (await http('admin', 'GET', `/api/campaigns/${c2.data.id}`)).data;
+  assert.equal(g2.permission_request, true);
+  assert.equal(g2.already_asked, 2, 'pr-yes and pr-quiet were asked (pr-out is suppressed anyway)');
+  assert.equal(g2.eligible, 1);
+  sink.messages.length = 0;
+  assert.equal((await http('admin', 'POST', `/api/campaigns/${c2.data.id}/send`)).status, 200);
+  await drain();
+  assert.deepEqual(sink.messages.flatMap((m) => m.envelope.rcptTo.map((x) => x.address)).sort(), ['pr-new@ok.example']);
+
+  // Once everyone has been asked, readiness says so instead of offering to send.
+  const c3 = await http('admin', 'POST', '/api/campaigns', { name: 'Intro third time', sample: 'permission-request' });
+  await http('admin', 'PUT', `/api/campaigns/${c3.data.id}`, {
+    name: 'Intro third time', subject: 'May we keep in touch?', preheader: '', from_name: 'Acme', from_email: 'news@acme.example', reply_to: '',
+    editor: 'builder', body_json: c3.data.body_json, body_text: '', track_opens: false, track_clicks: true, list_ids: [l.data.id],
+  });
+  const g3 = (await http('admin', 'GET', `/api/campaigns/${c3.data.id}`)).data;
+  assert.equal(g3.eligible, 0);
+  assert.ok(g3.problems.some((x) => /already been asked for permission/.test(x)), JSON.stringify(g3.problems));
 });
 
 t('upgrade from templates: started campaigns keep their template; the default template becomes the email design; old drafts become builder documents', async () => {
@@ -1103,8 +1130,9 @@ t('inbox: replies are classified, threaded to the campaign and contact, read saf
     from: 'Amy Adams <ib-amy@ok.example>', to: 'news@acme.example', subject: 'Re: Inbox campaign', inReplyTo: sentToAmy.parsed.messageId,
     references: sentToAmy.parsed.messageId,
     text: 'Thanks! What are your prices for 50 units?\n\nOn Tue, Acme wrote:\n> Hello Amy, unsubscribe here',
-    html: '<p>Thanks! What are your prices?</p><script>alert(1)</script><img src="https://tracker.example/p.gif">',
-    attachments: [{ filename: 'order.pdf', content: Buffer.from('%PDF-1.4 test') }],
+    html: '<p>Thanks! What are your prices?</p><script>alert(1)</script><img src="https://tracker.example/p.gif"><img src="cid:sketch@amy" alt="Sketch">',
+    attachments: [{ filename: 'order.pdf', content: Buffer.from('%PDF-1.4 test') },
+      { filename: 'sketch.png', contentType: 'image/png', cid: 'sketch@amy', content: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }],
   });
   assert.equal(await handle(amyReply), 'reply');
   assert.equal(await handle(amyReply), 'reply', 'the same email again is recognised');
@@ -1149,12 +1177,18 @@ t('inbox: replies are classified, threaded to the campaign and contact, read saf
   assert.equal((await http('viewer', 'GET', '/api/inbox?view=auto')).data.some((c) => c.email === 'ib-bob@ok.example'), false, 'Bob is no longer just an auto-reply');
   const thread = await http('viewer', 'GET', `/api/inbox/${amyConv.id}`);
   assert.equal(thread.data.campaign, 'Inbox campaign');
-  assert.equal(thread.data.messages[0].attachments[0].filename, 'order.pdf');
+  const orderPdf = thread.data.messages[0].attachments.find((a) => a.filename === 'order.pdf');
+  assert.ok(orderPdf);
+  assert.equal(orderPdf.inline, false);
+  assert.equal(thread.data.messages[0].attachments.find((a) => a.filename === 'sketch.png').inline, true);
   assert.equal((await pool.query('SELECT unread FROM portal.conversations WHERE id = $1', [amyConv.id])).rows[0].unread, false, 'opened = read');
   const h = await http('viewer', 'GET', `/api/inbox/messages/${thread.data.messages[0].id}/html`, undefined, { raw: true });
   assert.match(h.headers.get('content-security-policy'), /sandbox.*img-src data:/, 'remote images blocked by default');
-  assert.doesNotMatch(await h.text(), /<script/);
-  const att = await http('viewer', 'GET', `/api/inbox/attachments/${thread.data.messages[0].attachments[0].id}`, undefined, { raw: true });
+  const original = await h.text();
+  assert.doesNotMatch(original, /<script/);
+  assert.match(original, /<img src="data:image\/png;base64,iVBORw0KGgo[^"]+" alt="Sketch"/, 'an image embedded in the email (cid:) is shown in place');
+  assert.doesNotMatch(original, /tracker\.example/, 'remote images are not even attempted');
+  const att = await http('viewer', 'GET', `/api/inbox/attachments/${orderPdf.id}`, undefined, { raw: true });
   assert.match(att.headers.get('content-disposition'), /^attachment; filename="order.pdf"/);
   assert.equal(att.headers.get('content-type'), 'application/octet-stream');
 

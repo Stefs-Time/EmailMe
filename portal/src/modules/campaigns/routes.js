@@ -6,7 +6,7 @@
  */
 const express = require('express');
 const { z } = require('zod');
-const { parse, notFound, conflict, validation, badRequest } = require('../../lib/errors');
+const { parse, notFound, conflict, validation, badRequest, idParam: id } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { withTransaction } = require('../../db/pool');
 const { audit } = require('../../lib/audit');
@@ -15,10 +15,9 @@ const { renderDocument, documentSchema, starterDocument, documentFromHtml } = re
 const { themeFrom } = require('../../engine/layout');
 const { listSamples, getSample, SAMPLE_IDS } = require('../../engine/samples');
 const { startCampaign } = require('../../engine/sender');
-const { countEligible } = require('../../engine/audience');
+const { audienceCounts, asksPermission } = require('../../engine/audience');
 const { isValidEmail, normalizeEmail } = require('../../lib/email');
 
-const id = z.coerce.number().int().positive();
 const EDITABLE = ['draft', 'scheduled'];
 
 const campaignBody = z.object({
@@ -103,13 +102,15 @@ async function readinessProblems(pool, settings, c, transport) {
   }
   if (!(await settings.publicUrl())) problems.push('Set the public URL (Settings → General) so unsubscribe links work.');
   if (!s.org_address) problems.push('Add your organisation\'s postal address (Settings → General); it is shown in every email footer.');
-  if (c.lists.length && !(await countEligible(pool, c.lists.map((l) => l.id), c.segment_rules))) {
-    problems.push(c.segment_id ? 'Nobody on the selected lists matches the segment.' : 'The selected lists have no eligible recipients.');
+  const audience = c.lists.length ? await audienceCounts(pool, c.lists.map((l) => l.id), c.segment_rules, { permissionRequest: asksPermission(c.body_html) }) : null;
+  if (audience && !audience.eligible) {
+    problems.push(audience.alreadyAsked ? 'Everyone on the selected lists has already been asked for permission (POPIA allows asking only once).'
+      : c.segment_id ? 'Nobody on the selected lists matches the segment.' : 'The selected lists have no eligible recipients.');
   }
   return problems;
 }
 
-function campaignRoutes({ pool, settings, worker, transport }) {
+function campaignRoutes({ pool, settings, transport }) {
   const r = express.Router();
 
   r.get('/', requirePermission('contacts:read'), async (req, res) => {
@@ -147,13 +148,14 @@ function campaignRoutes({ pool, settings, worker, transport }) {
 
   r.get('/:id', requirePermission('contacts:read'), async (req, res) => {
     const c = await loadCampaign(pool, parse(id, req.params.id));
-    const eligible = await countEligible(pool, c.lists.map((l) => l.id), c.segment_rules);
+    const permissionRequest = asksPermission(c.body_html);
+    const { eligible, alreadyAsked } = await audienceCounts(pool, c.lists.map((l) => l.id), c.segment_rules, { permissionRequest });
     const problems = EDITABLE.includes(c.status) ? await readinessProblems(pool, settings, c, transport) : [];
     const s = await settings.all();
     // What the editor needs to show the email as it will look: brand colours and the default sender.
     const defaults = { design: themeFrom(s), from_name: s.from_name || s.org_name, from_email: s.from_email, reply_to: s.reply_to,
       replies_collected: Boolean(s.replies_mailbox.enabled) };
-    res.json({ success: true, data: { ...c, eligible, problems, defaults } });
+    res.json({ success: true, data: { ...c, eligible, already_asked: alreadyAsked, permission_request: permissionRequest, problems, defaults } });
   });
 
   r.post('/', requirePermission('campaigns:write'), async (req, res) => {
@@ -309,19 +311,6 @@ function campaignRoutes({ pool, settings, worker, transport }) {
   r.post('/:id/resume', requirePermission('campaigns:send'), transition('resumed', ['paused'], 'sending', 'pause_reason = NULL,'));
   r.post('/:id/cancel', requirePermission('campaigns:send'), transition('cancelled', ['sending', 'paused', 'scheduled'], 'cancelled'));
 
-  r.get('/:id/estimate', requirePermission('contacts:read'), async (req, res) => {
-    const q = parse(z.object({ list_ids: z.string().default(''), segment_id: z.coerce.number().int().positive().optional() }), req.query);
-    const listIds = q.list_ids.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    let rules = null;
-    if (q.segment_id) {
-      const { rows } = await pool.query('SELECT rules FROM portal.segments WHERE id = $1', [q.segment_id]);
-      if (!rows[0]) throw notFound('Segment not found');
-      rules = rows[0].rules;
-    }
-    res.json({ success: true, data: { eligible: await countEligible(pool, listIds, rules) } });
-  });
-
-  void worker;
   return r;
 }
 

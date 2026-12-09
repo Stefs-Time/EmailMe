@@ -18,6 +18,12 @@ export const TAGS = [
 export const tagText = (key, fallback) => `{{ ${key}${fallback ? ` | "${fallback}"` : ''} }}`;
 const prettify = (k) => k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 
+// Same pattern as the server's renderer (src/engine/render.js TAG_RE).
+const TAG_RE = /\{\{\s*([a-zA-Z_][\w.]*)\s*(?:\|\s*"([^"]*)"\s*)?\}\}/g;
+const LABELS = Object.fromEntries(TAGS.map((t) => [t.key, t.label]));
+/** For lists and reports: "{{ first_name | "Hi" }}, news" → "[First name], news". */
+export const readableTags = (text) => String(text ?? '').replace(TAG_RE, (_m, key) => `[${LABELS[key] || prettify(key.replace(/^attribs\./, ''))}]`);
+
 /**
  * A row of chips. `custom` is a list of imported column names (contact attributes).
  * @param {{ custom?: string[], label?: string, compact?: boolean }} opts

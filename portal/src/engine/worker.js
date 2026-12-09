@@ -120,6 +120,10 @@ class Worker {
     await this.checkConfig();
     if (Date.now() - this.lastHousekeeping > 3600000) {
       this.lastHousekeeping = Date.now();
+      // Unfinished imports lose their rows below, so they can no longer be continued: show them as cancelled.
+      await this.pool.query(
+        `UPDATE portal.imports SET status = 'cancelled', updated_at = NOW()
+          WHERE status IN ('uploaded', 'previewed') AND created_at < NOW() - INTERVAL '30 days'`);
       const { rows } = await this.pool.query(
         `UPDATE portal.imports SET rows_purged_at = NOW()
           WHERE rows_purged_at IS NULL AND created_at < NOW() - INTERVAL '30 days' RETURNING id`);

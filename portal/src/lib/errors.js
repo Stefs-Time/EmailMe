@@ -19,15 +19,17 @@ const conflict = (msg, details) => new AppError(409, 'CONFLICT', msg, details);
 const upstream = (msg, details) => new AppError(502, 'UPSTREAM_ERROR', msg, details);
 
 /** Parses `data` with a zod schema, throwing a 422 with field details on failure. */
+/** A numeric id in a URL path (/api/campaigns/:id). */
+const idParam = require('zod').z.coerce.number({ error: 'Not a valid id' }).int('Not a valid id').positive('Not a valid id');
+
 function parse(schema, data) {
   const r = schema.safeParse(data);
   if (!r.success) {
-    throw validation(
-      'Some fields are invalid',
-      r.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
-    );
+    const details = r.error.issues.map((i) => ({ field: i.path.join('.'), message: i.message }));
+    // A single value (e.g. an id in the URL) has no field name: its own message says more than "some fields".
+    throw validation(details.length === 1 && !details[0].field ? details[0].message : 'Some fields are invalid', details);
   }
   return r.data;
 }
 
-module.exports = { AppError, badRequest, validation, unauthorized, forbidden, notFound, conflict, upstream, parse };
+module.exports = { AppError, badRequest, validation, unauthorized, forbidden, notFound, conflict, upstream, parse, idParam };

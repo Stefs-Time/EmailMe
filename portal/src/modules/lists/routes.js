@@ -2,12 +2,11 @@
 
 const express = require('express');
 const { z } = require('zod');
-const { parse, notFound, conflict } = require('../../lib/errors');
+const { parse, notFound, conflict, idParam: id } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { audit } = require('../../lib/audit');
 const { NOT_SUPPRESSED } = require('../../engine/audience');
 
-const id = z.coerce.number().int().positive();
 const listBody = z.object({
   name: z.string().trim().min(1).max(200),
   optin: z.enum(['single', 'double']).default('single'),

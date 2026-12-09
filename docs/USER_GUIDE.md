@@ -151,10 +151,18 @@ Go to **Campaigns → New campaign** and pick a starting design:
 | Event invitation | Date, time, venue and an RSVP button |
 | Welcome new subscribers | Saying hello and setting expectations |
 
+**Asking new contacts for permission.** For people who aren't customers yet and haven't agreed to your emails (for
+example, business cards from an event), use *Introduction & permission request*. POPIA (s69) allows you to ask them
+**once**, so MailHarbor leaves out everyone an earlier permission request already reached; the editor shows how many.
+*Yes, you may contact me* records consent on the contact (method *Said yes to a permission email*, with the campaign,
+time and IP address); *No thanks* unsubscribes them for good. People who don't answer have **not** given consent: send
+later campaigns only to a segment with *Consent method* = *Permission email*.
+
 The editor has three steps:
 
 1. **Audience.** Tick the lists, and optionally narrow them to a saved segment. The count shows **how many people will
-   receive it**, already excluding suppressed, unconfirmed and held contacts.
+   receive it**, already excluding suppressed, unconfirmed and held contacts (and, for a permission request, people
+   already asked).
 2. **Email.**
    - **Subject** and **Preview text** (the grey text next to the subject in the inbox).
    - **Campaign name**: internal, used in reports.

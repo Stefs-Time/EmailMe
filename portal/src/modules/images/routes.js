@@ -11,12 +11,11 @@
 const express = require('express');
 const multer = require('multer');
 const { z } = require('zod');
-const { parse, notFound, conflict, badRequest } = require('../../lib/errors');
+const { parse, notFound, conflict, badRequest, idParam: id } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { audit } = require('../../lib/audit');
 const { saveImage, imagePath, cleanName, MAX_UPLOAD_BYTES } = require('./service');
 
-const id = z.coerce.number().int().positive();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function imageRoutes({ pool, settings, logger }) {

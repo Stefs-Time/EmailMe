@@ -2,14 +2,13 @@
 
 const express = require('express');
 const { z } = require('zod');
-const { parse, notFound } = require('../../lib/errors');
+const { parse, notFound, idParam } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { readOnly } = require('../../db/pool');
 const repo = require('./repo');
 const service = require('./service');
 const { consentSchema, CONSENT_METHODS } = require('./consent');
 
-const idParam = z.coerce.number().int().positive();
 const idList = z.array(z.coerce.number().int().positive()).min(1).max(5000);
 const listIds = z.array(z.coerce.number().int().positive()).max(100);
 const note = z.string().trim().max(1000).default('');

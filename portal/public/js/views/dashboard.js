@@ -1,6 +1,7 @@
 import { get, post } from '../api.js';
 import { html, mount, $, num, pct, ago, campStatus, loading, STATUS_INFO, toast, errorToast, raw } from '../ui.js';
 import { lineChart, shortDay } from '../charts.js';
+import { readableTags } from '../tags.js';
 
 const KPIS = [
   ['active', 'Active', 'Eligible for campaigns'],
@@ -67,7 +68,7 @@ export async function render(el, ctx) {
         ${d.recentBounces.length ? html`<div class="table-responsive"><table class="table table-sm table-hover">
           <thead><tr><th>Contact</th><th>Type</th><th>When</th></tr></thead><tbody>
           ${d.recentBounces.map((b) => html`<tr class="${b.contact_id ? 'row-link' : ''}" data-href="${b.contact_id ? `#/contacts/${b.contact_id}` : ''}">
-            <td><div class="cell-email">${b.email || '[deleted]'}</div><div class="small text-muted-2">${b.reason}</div></td>
+            <td><div class="cell-email">${b.email || html`<span class="text-muted-2">[erased]</span>`}</div><div class="small text-muted-2">${b.reason}</div></td>
             <td>${bounceBadge(b.classification)}</td><td class="small text-nowrap">${ago(b.bounced_at)}</td></tr>`)}
           </tbody></table></div>` : html`<div class="empty"><i class="bi bi-emoji-smile"></i>No bounces recorded yet.</div>`}
       </div></div>
@@ -77,7 +78,7 @@ export async function render(el, ctx) {
       ${d.recentCampaigns.length ? html`<div class="table-responsive"><table class="table table-hover">
         <thead><tr><th>Campaign</th><th>Status</th><th class="num">Sent</th><th class="num">Bounce %</th><th class="num">Open %</th><th class="num">Click %</th><th class="num">Unsubs</th></tr></thead><tbody>
         ${d.recentCampaigns.map((c) => html`<tr class="row-link" data-href="#/campaigns/${c.id}">
-          <td><div class="fw-semibold">${c.name}</div><div class="small text-muted-2">${c.subject}</div></td><td>${campStatus(c.status)}</td>
+          <td><div class="fw-semibold">${c.name}</div><div class="small text-muted-2">${readableTags(c.subject)}</div></td><td>${campStatus(c.status)}</td>
           <td class="num">${num(c.sent)}</td><td class="num">${pct(c.rates.bounce)}</td><td class="num">${pct(c.rates.open)}</td>
           <td class="num">${pct(c.rates.click)}</td><td class="num">${num(c.unsubscribes)}</td></tr>`)}
         </tbody></table></div>` : html`<div class="empty"><i class="bi bi-envelope"></i>No campaigns yet. <a href="#/guides/campaigns">How to send your first campaign</a></div>`}

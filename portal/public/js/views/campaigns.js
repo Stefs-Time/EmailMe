@@ -1,6 +1,7 @@
 import { get, post, qs, download } from '../api.js';
 import { html, mount, $, num, pct, datetime, loading, empty, pager, campStatus, options, errorToast } from '../ui.js';
 import { pickSample } from '../samples.js';
+import { readableTags } from '../tags.js';
 
 export async function render(el, ctx) {
   const state = { q: '', status: '', page: 1 };
@@ -42,7 +43,7 @@ export async function render(el, ctx) {
         <th class="num">Opened</th><th class="num">Clicked</th><th class="num">Unsubs</th><th class="num">Complaints</th></tr></thead><tbody>
       ${r.data.map((c) => html`<tr class="row-link" data-href="${['draft'].includes(c.status) && canWrite ? `#/campaigns/${c.id}/edit` : `#/campaigns/${c.id}`}">
         <td><a class="fw-semibold text-decoration-none" href="${['draft'].includes(c.status) && canWrite ? `#/campaigns/${c.id}/edit` : `#/campaigns/${c.id}`}">${c.name}</a>
-          <div class="small text-muted-2">${c.subject || 'No subject yet'} · ${c.lists.join(', ') || 'No lists'}</div>
+          <div class="small text-muted-2">${c.subject ? readableTags(c.subject) : 'No subject yet'} · ${c.lists.join(', ') || 'No lists'}</div>
           <div class="small text-muted-2">${c.status === 'scheduled' ? `Scheduled for ${datetime(c.send_at)}` : c.started_at ? `Started ${datetime(c.started_at)}` : `Created ${datetime(c.created_at)}`}</div></td>
         <td>${campStatus(c.status)}${c.status === 'sending' || c.status === 'paused' ? html`<div class="small text-muted-2">${num(c.sent)} / ${num(c.targeted)}</div>` : ''}</td>
         <td class="num">${c.targeted ? num(c.targeted) : '–'}</td><td class="num">${c.targeted ? num(c.sent) : '–'}</td>

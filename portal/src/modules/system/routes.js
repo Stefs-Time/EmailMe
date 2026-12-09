@@ -3,7 +3,7 @@
 const dns = require('node:dns').promises;
 const express = require('express');
 const { z } = require('zod');
-const { parse, notFound } = require('../../lib/errors');
+const { parse, notFound, idParam } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { audit } = require('../../lib/audit');
 const { getState } = require('../../engine/worker');
@@ -144,7 +144,7 @@ function systemRoutes({ pool, settings, transport, worker }) {
   });
 
   r.post('/alerts/:id/resolve', requirePermission('system:read'), async (req, res) => {
-    const id = parse(z.coerce.number().int().positive(), req.params.id);
+    const id = parse(idParam, req.params.id);
     const { rowCount } = await pool.query('UPDATE portal.alerts SET resolved_at = NOW() WHERE id = $1 AND resolved_at IS NULL', [id]);
     if (!rowCount) throw notFound('Alert not found or already resolved');
     await audit(pool, req, 'alert.resolved', { targetType: 'alert', targetId: id });

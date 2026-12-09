@@ -32,12 +32,9 @@ New? Start with [Getting started](GETTING_STARTED.md). Full guides: [user guide]
 
 ## Known limitations in this version
 
-- **Answers from the Inbox** are plain text and can't include attachments yet. Images embedded inside a reply are not
-  shown (attachments are).
+- **Answers from the Inbox** are plain text and can't include attachments yet.
 - **Unsubscribe requests by email** are flagged for you, not acted on automatically. Check *Inbox → Unsubscribe
   requests* daily: POPIA requires you to honour them.
-- **Permission requests:** POPIA lets you ask someone who isn't a customer for permission only once. MailHarbor shows
-  a reminder but doesn't yet stop you sending the request twice.
 - **Conversations are kept** until the contact is erased; there is no automatic retention period yet.
 - **Replies arrive every few minutes** (the mailbox is checked on a schedule), not instantly.
 - **Opens are approximate:** some email apps open images automatically, others block them. Clicks are more reliable.

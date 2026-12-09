@@ -45,6 +45,7 @@ There have been four rounds:
 Method: viewer, manager and admin each opened **37 screens** at 1366 px and at 390 px (148 + 74 visits per width),
 recording page errors, console and CSP errors, API errors ≥ 400 (expected refusals separated out), horizontal page
 overflow and axe-core WCAG 2 A/AA; full-page screenshots of every admin screen at both widths were reviewed by eye.
+A fresh instance (empty database, first-run setup in the browser) was crawled the same way for empty states.
 Workflow walkthrough (admin, desktop and phone): create list → add contact → new campaign from a sample, autosave,
 reload → send test → delete draft → release a held contact in the Review queue → download the campaign PDF →
 Campaign performance period and small-campaign toggle → Inbox internal note → export CSV → add a user → save Settings
@@ -61,7 +62,14 @@ Campaign performance period and small-campaign toggle → Inbox internal note �
 | R4-7 | Accessibility | Low | *Suppress* (outline danger) was 4.18:1 on the grey row background. | Darker red (#b02a37) | Fixed |
 | R4-8 | Accessibility | Low | The phone menu button did not say whether the menu was open. | `aria-controls` + `aria-expanded` kept in step | Fixed |
 | R4-9 | Audit log | Low | Targets showed as `user e5fad4ff-…` UUIDs. | Shows the user's email or the campaign, list or contact name, with a link; deleted items keep the id | Fixed, tested |
-| R4-10 | Reports | Low | Subjects with personalisation show the raw tag (`Own server for {{ first_name }}`) in lists, reports and the PDF. | Not changed: it is the stored subject. See recommendation 6 | Open |
+| R4-10 | Reports | Low | Subjects with personalisation show the raw tag (`Own server for {{ first_name }}`) in lists, reports and the PDF. | Shown as `[First name]` on staff screens and in the PDF; CSV keeps the stored subject | Fixed, tested |
+| R4-11 | POPIA | Medium | "Ask only once" for permission requests was advice only: a second request reached the same people. | Permission requests skip everyone an earlier one reached; editor and readiness show the count | Fixed, tested |
+| R4-12 | Inbox | Low | Images embedded in replies (cid:) were stripped on storage and only listed as attachments. | Content-ID stored (migration 009), shown in place; labelled "shown in the email" | Fixed, tested (new replies only) |
+| R4-13 | Imports | Low | Abandoned imports could not be cancelled from Import history and kept offering *Continue* after their rows were purged (30 days). | Cancel button; purge marks them cancelled | Fixed |
+| R4-14 | Dashboard | Low | Configuration warnings (e.g. "public URL is not set") stayed up to a minute after setup or a fix in Settings. | Re-checked immediately after setup and every settings save | Fixed, verified |
+| R4-15 | Reports | Low | New instance: Audience & deliverability showed empty chart frames and "Show all 0"; months as "26-01". | Empty-state messages; "Jan 26" | Fixed |
+| R4-16 | Consistency | Low | Erased contacts appeared as "[deleted]" on some screens, linking to a missing contact page; the user guide's "see below" for permission requests pointed nowhere; an invalid id returned zod's raw message. | "[erased]" without a link; guide section added; "Not a valid id" | Fixed |
+| R4-17 | Code | Low | Unused `/api/campaigns/:id/estimate` endpoint; the id schema copied into 6 modules. | Removed; one shared `idParam` | Done |
 
 ## 3. Round 2 findings and fixes
 
@@ -340,7 +348,5 @@ bounce-action defaults, listmonk API user, listmonk Railway image).
    that this matches how staff will work.
 5. **Very large databases** (≫ 100k contacts): measure contact search and report times. Consider a materialised
    status table only if they slow down.
-6. **Personalised subjects in reports:** show `{{ first_name }}` as a readable placeholder (for example *[First
-   name]*) in campaign lists, reports and the PDF. Cosmetic; recipients always see their own name.
-7. **After deploying this build:** anyone who had MailHarbor open during the previous deploy may need one reload
+6. **After deploying this build:** anyone who had MailHarbor open during the previous deploy may need one reload
    (Ctrl+Shift+R / Cmd+Shift+R). From this build on, updates are picked up automatically.

@@ -74,7 +74,10 @@ On every save the server:
   remove me…" in the new (unquoted) text → `unsubscribe_request`. Duplicates are prevented by a unique index on the
   inbound Message-ID.
 - HTML is sanitised on storage and served only from `/api/inbox/messages/:id/html` with a sandbox CSP; remote `img`
-  sources are stripped unless `?images=1`. Attachments ≤ 10 MB are stored (`bytea`) and served as downloads.
+  sources are stripped unless `?images=1`. Attachments ≤ 10 MB are stored (`bytea`) and served as downloads. Images
+  embedded in the email itself (`src="cid:…"`; Content-ID stored since migration 009) are PNG/JPEG/GIF/WebP
+  attachments ≤ 2 MB, put back in place as `data:` URIs when the HTML is served; they are not remote content, so they
+  show even while remote images are blocked.
 - Answers go out directly through the SMTP transport with In-Reply-To/References and are stored as `direction = 'out'`
   with their send status; notes are `direction = 'note'`. Erasure deletes a contact's conversations; data exports
   include them.
@@ -175,7 +178,14 @@ Each contact has one status, derived in SQL (`contacts/repo.js`) in this priorit
 Eligibility for a campaign (`engine/audience.js`) requires all of the following:
 - a `subscribed` membership in one of the campaign's lists;
 - no active suppression for the contact's email hash;
-- no open review item.
+- no open review item;
+- for a **permission request** (content containing `{{ consent_url }}`, `asksPermission`): no earlier permission
+  request queued or sent to the contact (`NOT_ASKED_BEFORE`, POPIA s69 "ask once"). Drafts don't count: only
+  campaigns that started. `audienceCounts` returns the count and how many were left out (`already_asked`), so the
+  editor and readiness show the same number `startCampaign` uses.
+
+Staff screens and reports show personalisation tags in subjects as placeholders (`readableTags`, e.g.
+`[First name]`); CSV exports keep the stored subject.
 
 ## Suppression guarantees (scope §4)
 

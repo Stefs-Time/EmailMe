@@ -130,7 +130,7 @@ export async function render(el, ctx) {
           <div class="inbox-text">${main || html`<span class="text-muted-2">(no text)</span>`}</div>
           ${quoted ? html`<details class="mt-2 small"><summary class="text-muted-2">Show quoted text</summary><div class="inbox-text text-muted-2 mt-1">${quoted}</div></details>` : ''}
           ${m.attachments.length ? html`<div class="d-flex gap-2 flex-wrap mt-2">${m.attachments.map((a) => (a.stored
-            ? html`<a class="btn btn-sm btn-light border" href="/api/inbox/attachments/${a.id}" download><i class="bi bi-paperclip me-1"></i>${a.filename} <span class="text-muted-2">${size(a.size)}</span></a>`
+            ? html`<a class="btn btn-sm btn-light border" href="/api/inbox/attachments/${a.id}" download><i class="bi bi-paperclip me-1"></i>${a.filename} <span class="text-muted-2">${size(a.size)}${a.inline ? ' · shown in the email' : ''}</span></a>`
             : html`<span class="btn btn-sm btn-light border disabled" title="Over 10 MB: open it in the mailbox"><i class="bi bi-paperclip me-1"></i>${a.filename} (too large to keep)</span>`))}</div>` : ''}
           ${m.has_html ? html`<button type="button" class="btn btn-link btn-sm px-0 mt-1" data-original="${m.id}"><i class="bi bi-file-richtext me-1"></i>Show original formatting</button>
             <div class="d-none" data-frame="${m.id}"><div class="small text-muted-2 mb-1">Remote images are blocked to protect your privacy. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-images="${m.id}">Load images</button></div>

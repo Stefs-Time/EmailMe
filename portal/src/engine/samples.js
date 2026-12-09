@@ -108,7 +108,7 @@ const SAMPLES = [
       spacer(8),
       text('<p>Not interested? <a href="{{ unsubscribe_url }}">No thanks, don\'t contact me again</a>. If you don\'t answer, we won\'t send you marketing emails.</p><p>We received your details from [source: e.g. your business card at [event], or your company\'s website]. Questions about your information? Reply to this email.</p>', { align: 'center', size: 13, color: '#5f6b7a' }),
     ],
-    tip: 'POPIA (s69) lets you ask someone who isn\'t a customer for permission only once. "Yes" is recorded on the contact as consent (method: Said yes to a permission email), with the campaign, time and IP address, and counted in the report. "No thanks" unsubscribes them for good. Afterwards, send marketing only to people who said yes: build a segment with Consent method = Permission email.',
+    tip: 'POPIA (s69) lets you ask someone who isn\'t a customer for permission only once, so MailHarbor leaves out anyone an earlier permission request reached. "Yes" is recorded on the contact as consent (method: Said yes to a permission email), with the campaign, time and IP address, and counted in the report. "No thanks" unsubscribes them for good. Afterwards, send marketing only to people who said yes: build a segment with Consent method = Permission email.',
   },
   {
     id: 'find-out-more',

@@ -37,6 +37,8 @@ function settingsRoutes({ pool, settings, transport, config, worker }) {
     if (config.isProd && req.body?.smtp?.security === 'none') throw badRequest('Your mail server must use TLS or STARTTLS.');
     const changed = await settings.update(req.body || {}, req.user.id);
     await audit(pool, req, 'settings.updated', { details: { changed } });
+    // Clear (or raise) the dashboard's configuration alerts now, not at the next worker pass a minute later.
+    await worker?.checkConfig?.().catch(() => {});
     res.json({ success: true, data: { ...(await settings.forUi()), mail_server: await transport.describe() } });
   });
 
@@ -145,7 +147,7 @@ function settingsRoutes({ pool, settings, transport, config, worker }) {
  * code printed in the server log (deploy logs on Railway), so a stranger who
  * finds the URL first cannot claim the installation.
  */
-function setupRoutes({ pool, settings, logger, config }) {
+function setupRoutes({ pool, settings, logger, config, worker }) {
   const r = express.Router();
   const limiter = rateLimit({ windowMs: 15 * 60000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
 
@@ -187,6 +189,7 @@ function setupRoutes({ pool, settings, logger, config }) {
     req.session.pwdStamp = new Date(u.password_changed_at).getTime();
     req.user = { id: u.id, email: u.email, name: u.name, role: u.role };
     await audit(pool, req, 'setup.completed', { targetType: 'user', targetId: u.id });
+    await worker?.checkConfig?.().catch(() => {});
     res.status(201).json({ success: true, data: { user: { ...req.user, permissions: permissionsFor('admin') }, csrfToken: ensureCsrfToken(req) } });
   });
 

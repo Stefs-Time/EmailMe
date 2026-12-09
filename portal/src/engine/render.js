@@ -23,6 +23,16 @@ const { renderLayout } = require('./layout');
 
 const TAG_RE = /\{\{\s*([a-zA-Z_][\w.]*)\s*(?:\|\s*"([^"]*)"\s*)?\}\}/g;
 
+// Same names as the editor's personalisation chips (public/js/tags.js).
+const TAG_LABELS = { first_name: 'First name', full_name: 'Full name', last_name: 'Last name', company: 'Company', email: 'Email', org_name: 'Your organisation' };
+/** For staff screens and reports: "{{ first_name | "Hi" }}, news" → "[First name], news". Never used in emails. */
+function readableTags(text) {
+  return String(text ?? '').replace(TAG_RE, (_m, key) => {
+    const k = key.replace(/^attribs\./, '');
+    return `[${TAG_LABELS[key] || k.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())}]`;
+  });
+}
+
 const SANITIZE = {
   allowedTags: [
     'html', 'head', 'body', 'meta', 'title', 'style', 'center', 'div', 'span', 'p', 'br', 'hr', 'a', 'img',
@@ -46,14 +56,17 @@ const SANITIZE = {
 };
 
 /** Removes scripts, event handlers, iframes, forms and javascript: URLs. */
-function sanitize(html) {
+// Received emails (Inbox) may reference their own embedded images as cid:…; campaign content never does.
+const SANITIZE_RECEIVED = { ...SANITIZE, allowedSchemesByTag: { img: ['http', 'https', 'data', 'cid'] } };
+
+function sanitize(html, { received = false } = {}) {
   // Protect {{ tags }} in href/src, which the URL scheme filter would drop.
   const keep = [];
   const protectedHtml = String(html || '').replace(/(href|src)="(\{\{[^"]*\}\})"/g, (m, attr, tag) => {
     keep.push(tag);
     return `${attr}="https://mh-tag.invalid/${keep.length - 1}"`;
   });
-  const clean = sanitizeHtml(protectedHtml, SANITIZE).replace(/https:\/\/mh-tag\.invalid\/(\d+)/g, (m, i) => keep[Number(i)]);
+  const clean = sanitizeHtml(protectedHtml, received ? SANITIZE_RECEIVED : SANITIZE).replace(/https:\/\/mh-tag\.invalid\/(\d+)/g, (m, i) => keep[Number(i)]);
   // sanitize-html drops the doctype; without it some email clients render in quirks mode.
   return /^\s*<!doctype html>/i.test(String(html || '')) ? `<!doctype html>\n${clean.replace(/^\s+/, '')}` : clean;
 }
@@ -221,4 +234,4 @@ function renderMessage({ campaign, contact, token, settings, publicUrl, links, i
   };
 }
 
-module.exports = { renderMessage, emailParts, isStarted, sanitize, substitute, htmlToText, escapeHtml, trackLinks, LEGACY_TEMPLATE, TAG_RE };
+module.exports = { renderMessage, emailParts, isStarted, sanitize, substitute, htmlToText, escapeHtml, trackLinks, LEGACY_TEMPLATE, TAG_RE, readableTags };

@@ -3,6 +3,7 @@ import { get, download } from '../api.js';
 import { html, mount, $, num, pct, date, loading, empty } from '../ui.js';
 import { lineChart, stackedBars, shortDay } from '../charts.js';
 import { RATE_ROWS, healthList } from '../metrics.js';
+import { readableTags } from '../tags.js';
 
 const SMALL = 50; // sends below this are hidden by default: a few recipients give extreme rates
 const PERIODS = [[30, '30 days'], [90, '90 days'], [365, '12 months'], [0, 'All time']];
@@ -43,7 +44,7 @@ export async function render(el, ctx) {
     return html`<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0 perf-table"><thead><tr>
       ${COLUMNS.map(([k, l]) => html`<th class="${k === 'name' ? '' : 'num'}" aria-sort="${k === state.sort ? (state.dir > 0 ? 'ascending' : 'descending') : 'none'}">
         <button class="sort-btn" data-sort="${k}">${l}${k === state.sort ? html` <i class="bi bi-caret-${state.dir > 0 ? 'up' : 'down'}-fill" aria-hidden="true"></i>` : ''}</button></th>`)}</tr></thead><tbody>
-      ${rows.map((c) => html`<tr><td><a class="fw-semibold text-decoration-none" href="#/campaigns/${c.id}">${c.name}</a><div class="small text-muted-2 text-truncate subject-cell">${c.subject}</div></td>
+      ${rows.map((c) => html`<tr><td><a class="fw-semibold text-decoration-none" href="#/campaigns/${c.id}">${c.name}</a><div class="small text-muted-2 text-truncate subject-cell">${readableTags(c.subject)}</div></td>
         <td class="num text-nowrap">${date(c.started_at)}</td>
         <td class="num">${cellLink(c, c.sent, 'sent')}</td>
         <td class="num">${cellLink(c, c.delivered, 'delivered', c.rates.delivered)}</td>

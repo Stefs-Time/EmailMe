@@ -9,6 +9,7 @@
  */
 const PDFDocument = require('pdfkit');
 const { num, pct } = require('./insights');
+const { readableTags } = require('../../engine/render');
 
 const C = {
   navy: '#16365f', navy2: '#1f4e8c', teal: '#0f8f82', ink: '#1b2430', muted: '#5f6b7a', line: '#e2e7ee', bg: '#f4f6f9',
@@ -134,7 +135,7 @@ function renderCampaignPdf(data, { orgName = 'MailHarbor', generatedBy = '' } = 
   doc.text(clean(c.name), PAGE.m, y, { width: W });
   y += nameH + 3;
   font(false, 9.5, C.muted);
-  const meta = [`Subject: ${c.subject || '–'}`, `Lists: ${(c.lists || []).join(', ') || '–'}`,
+  const meta = [`Subject: ${c.subject ? readableTags(c.subject) : '–'}`, `Lists: ${(c.lists || []).join(', ') || '–'}`,
     `Status: ${c.status}  ·  Started ${when(c.started_at)}${c.finished_at ? `  ·  Finished ${when(c.finished_at)}` : ''}`];
   for (const line of meta) { const t = clean(line); const h = doc.heightOfString(t, { width: W }); doc.text(t, PAGE.m, y, { width: W }); y += h + 1; }
   y += 8;

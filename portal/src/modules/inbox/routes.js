@@ -15,14 +15,13 @@
  */
 const express = require('express');
 const { z } = require('zod');
-const { parse, notFound, conflict, upstream } = require('../../lib/errors');
+const { parse, notFound, conflict, upstream, idParam: id } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { audit } = require('../../lib/audit');
 const { withTransaction } = require('../../db/pool');
 const { sendReply } = require('../../engine/inbox');
 const { unsubscribeContact } = require('../contacts/service');
 
-const id = z.coerce.number().int().positive();
 const VIEWS = ['open', 'mine', 'unassigned', 'unsubscribe', 'auto', 'closed', 'all'];
 const like = (s) => `%${s.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
 
@@ -111,7 +110,7 @@ function inboxRoutes({ pool, settings, transport }) {
       `SELECT m.id, m.direction, m.from_email, m.from_name, m.to_email, m.subject, m.text_body, (m.html_body IS NOT NULL) AS has_html,
               m.matched_by, m.send_status, m.error, m.source, m.created_at, m.sent_by, u.name AS sent_by_name,
               COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('id', a.id, 'filename', a.filename, 'content_type', a.content_type,
-                                                          'size', a.size, 'stored', a.data IS NOT NULL) ORDER BY a.id)
+                                                          'size', a.size, 'stored', a.data IS NOT NULL, 'inline', a.content_id IS NOT NULL) ORDER BY a.id)
                           FROM portal.inbox_attachments a WHERE a.inbox_message_id = m.id), '[]') AS attachments
          FROM portal.inbox_messages m LEFT JOIN portal.users u ON u.id = m.sent_by
         WHERE m.conversation_id = $1 ORDER BY m.created_at, m.id`, [convId]);
@@ -200,6 +199,20 @@ function inboxRoutes({ pool, settings, transport }) {
     res.json({ success: true, data: await loadConversation(convId) });
   });
 
+  const INLINE_TYPES = /^image\/(png|jpeg|gif|webp)$/i;
+  const INLINE_MAX = 2 * 1024 * 1024;
+  async function inlineCidImages(msgId, html) {
+    if (!/\bcid:/i.test(html)) return html;
+    const { rows } = await pool.query(
+      `SELECT content_id, content_type, data FROM portal.inbox_attachments
+        WHERE inbox_message_id = $1 AND content_id IS NOT NULL AND data IS NOT NULL AND size <= $2`, [msgId, INLINE_MAX]);
+    const byCid = new Map(rows.filter((a) => INLINE_TYPES.test(a.content_type)).map((a) => [a.content_id.toLowerCase(), a]));
+    return html.replace(/(\ssrc=)("|')cid:([^"']+)\2/gi, (m, attr, q, cid) => {
+      const a = byCid.get(cid.trim().toLowerCase());
+      return a ? `${attr}${q}data:${a.content_type.toLowerCase()};base64,${a.data.toString('base64')}${q}` : m;
+    });
+  }
+
   r.get('/messages/:id/html', async (req, res) => {
     const msgId = parse(id, req.params.id);
     const { rows } = await pool.query(`SELECT html_body FROM portal.inbox_messages WHERE id = $1`, [msgId]);
@@ -208,7 +221,9 @@ function inboxRoutes({ pool, settings, transport }) {
     // HTML (so nothing is even attempted) and blocked by the CSP as a second line.
     const images = req.query.images === '1';
     const img = images ? 'img-src https: http: data:' : 'img-src data:';
-    const body = images ? rows[0].html_body : rows[0].html_body.replace(/<img\b[^>]*>/gi,
+    // Images embedded in the email itself (cid:) are its own attachments, not remote content: always shown in place.
+    const html = await inlineCidImages(msgId, rows[0].html_body);
+    const body = images ? html : html.replace(/<img\b[^>]*>/gi,
       (tag) => tag.replace(/\s(src|srcset)=("|')(?!data:)[^"']*\2/gi, ' data-blocked-$1=""'));
     res.setHeader('Content-Security-Policy', `sandbox allow-popups allow-popups-to-escape-sandbox; default-src 'none'; ${img}; style-src 'unsafe-inline'; font-src data:`);
     res.setHeader('Cache-Control', 'no-store');

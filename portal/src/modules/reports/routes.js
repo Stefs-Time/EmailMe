@@ -2,7 +2,7 @@
 
 const express = require('express');
 const { z } = require('zod');
-const { parse, notFound } = require('../../lib/errors');
+const { parse, notFound, idParam } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { streamCsv } = require('../../lib/csv');
 const { getState } = require('../../engine/worker');
@@ -232,7 +232,7 @@ function reportRoutes({ pool, settings, config }) {
   }
 
   r.get('/campaigns/:id', async (req, res) => {
-    const id = parse(z.coerce.number().int().positive(), req.params.id);
+    const id = parse(idParam, req.params.id);
     const data = await campaignReport(id);
     if (!data) throw notFound('Campaign not found');
     res.json({ success: true, data });
@@ -240,7 +240,7 @@ function reportRoutes({ pool, settings, config }) {
 
   /** The campaign report as a PDF to download, print or forward. Totals only: no email addresses. */
   r.get('/campaigns/:id/report.pdf', async (req, res) => {
-    const id = parse(z.coerce.number().int().positive(), req.params.id);
+    const id = parse(idParam, req.params.id);
     const data = await campaignReport(id);
     if (!data) throw notFound('Campaign not found');
     const s = await settings.all();

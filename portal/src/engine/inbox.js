@@ -92,7 +92,7 @@ async function ingestReply(pool, settings, raw, { source = 'replies mailbox' } =
     return { status: 'ignored', reason: 'own address' };
   }
   const rfcId = mail.messageId ? `<${String(mail.messageId).replace(/^<|>$/g, '')}>` : null;
-  const html = mail.html ? sanitize(String(mail.html)).slice(0, MAX_HTML) : null;
+  const html = mail.html ? sanitize(String(mail.html), { received: true }).slice(0, MAX_HTML) : null;
   const text = (mail.text || (mail.html ? htmlToText(String(mail.html)) : '')).slice(0, MAX_TEXT);
   const category = classify(mail, text);
   const refs = referencedIds(mail);
@@ -157,9 +157,10 @@ async function ingestReply(pool, settings, raw, { source = 'replies mailbox' } =
       for (const a of (mail.attachments || []).slice(0, MAX_ATTACHMENTS)) {
         const size = a.size || a.content?.length || 0;
         await db.query(
-          `INSERT INTO portal.inbox_attachments (inbox_message_id, filename, content_type, size, data) VALUES ($1, $2, $3, $4, $5)`,
+          `INSERT INTO portal.inbox_attachments (inbox_message_id, filename, content_type, size, data, content_id) VALUES ($1, $2, $3, $4, $5, $6)`,
           [ins.rows[0].id, String(a.filename || 'attachment').replace(/[\r\n"\\/]/g, '_').slice(0, 200),
-            String(a.contentType || 'application/octet-stream').slice(0, 100), size, size <= MAX_ATTACHMENT ? a.content : null]);
+            String(a.contentType || 'application/octet-stream').slice(0, 100), size, size <= MAX_ATTACHMENT ? a.content : null,
+            a.cid ? String(a.cid).replace(/^<|>$/g, '').slice(0, 300) : null]);
       }
       // A real reply reopens the conversation; an auto-reply never does. Unsubscribe requests stand out.
       await db.query(

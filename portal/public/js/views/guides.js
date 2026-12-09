@@ -111,7 +111,7 @@ const G = {
       <strong>Introduction &amp; permission request</strong> sample. POPIA (s69) allows you to ask them <strong>once</strong>. Everyone who clicks
       <em>Yes, you may contact me</em> gets a consent record (method <em>Said yes to a permission email</em>); <em>No thanks</em> unsubscribes them for good.
       People who don't answer have <strong>not</strong> given consent: send later campaigns only to a <a href="#/segments">segment</a> with
-      <em>Consent method</em> = <em>Permission email</em>, and don't send the request to them again.</p>
+      <em>Consent method</em> = <em>Permission email</em>. MailHarbor never sends a second permission request to someone an earlier one reached.</p>
     <p><a href="#/usage">Mail usage</a> shows how many emails go through your SMTP server per day, this month and in the last hour.</p>
     <h3>While it sends</h3>
     <p>The campaign page updates every few seconds. You can <strong>pause</strong>, <strong>resume</strong> or <strong>cancel</strong>. If your email server

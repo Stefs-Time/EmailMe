@@ -11,15 +11,13 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { z } = require('zod');
-const { parse, notFound, validation } = require('../../lib/errors');
+const { parse, notFound, validation, idParam: id } = require('../../lib/errors');
 const { requirePermission } = require('../../middleware/auth');
 const { audit } = require('../../lib/audit');
 const { escapeHtml } = require('../../engine/render');
 const { isValidEmail, normalizeEmail } = require('../../lib/email');
 const { formBody, settingsSchema, renderToken, checkToken, signUp } = require('./service');
 
-const id = z.coerce.number().int().positive();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function formRoutes({ pool, settings }) {

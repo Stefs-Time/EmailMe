@@ -144,3 +144,18 @@ test('builder: platform-managed link destinations', () => {
   assert.match(m.html, /href="https:\/\/mh\.example\/s\/stay\/tok"/);
   assert.match(m.html, /href="https:\/\/mh\.example\/t\/c\/tok\/9"/, 'web addresses are still click-tracked');
 });
+
+test('reports show personalisation tags as readable placeholders, not {{ tags }}', () => {
+  const { readableTags } = require('../../src/engine/render');
+  assert.equal(readableTags('{{ first_name | "Hi" }}, this month\'s specials'), '[First name], this month\'s specials');
+  assert.equal(readableTags('News for {{attribs.home_city}} from {{ org_name }}'), 'News for [Home city] from [Your organisation]');
+  assert.equal(readableTags('No tags here'), 'No tags here');
+  assert.equal(readableTags(null), '');
+});
+
+test('a permission request is recognised by its "Give permission" link', () => {
+  const { asksPermission } = require('../../src/engine/audience');
+  assert.equal(asksPermission('<a href="{{ consent_url }}">Yes</a>'), true);
+  assert.equal(asksPermission('<a href="{{consent_url}}">Yes</a>'), true);
+  assert.equal(asksPermission('<a href="{{ unsubscribe_url }}">Unsubscribe</a>'), false);
+});

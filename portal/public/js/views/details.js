@@ -4,7 +4,7 @@ import { get } from '../api.js';
 import { html, mount, $, num, datetime, loading, errorBox, pager, label, CONSENT_LABELS } from '../ui.js';
 
 const OUTCOME_TITLE = {
-  all: 'All recipients', sent: 'Sent', failed: 'Failed to send', skipped: 'Not sent (skipped or cancelled)', pending: 'Still queued',
+  all: 'All recipients', sent: 'Sent', delivered: 'Delivered', failed: 'Failed to send', skipped: 'Not sent (skipped or cancelled)', pending: 'Still queued',
   bounced: 'Delivery failures (bounced)', hard: 'Hard bounces', soft: 'Soft bounces', review: 'Held for review', complaint: 'Complaints',
   opened: 'Opened', not_opened: 'Sent but not opened', clicked: 'Clicked', unsubscribed: 'Unsubscribed', consented: 'Gave permission',
   stayed: 'Stayed subscribed', preferences: 'Changed preferences',
@@ -20,7 +20,8 @@ function titleFor(q, meta) {
   const period = q.get('day') ? ` on ${q.get('day')}` : days ? ` · last ${days} days` : '';
   if (kind === 'recipients') {
     const t = OUTCOME_TITLE[q.get('outcome') || 'all'] || 'Recipients';
-    return meta.link ? `${t}: ${meta.link.url}` : t;
+    const at = q.get('domain') ? ` at ${q.get('domain')}` : '';
+    return meta.link ? `${t}${at}: ${meta.link.url}` : t + at;
   }
   if (kind === 'bounces') {
     const parts = [BOUNCE_TITLE[q.get('classification')] || 'Bounces'];

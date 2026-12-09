@@ -83,6 +83,15 @@ On every save the server:
 `recipients` (per campaign, by outcome or clicked link), `bounces`, `events` (recipient actions) and `messages`. Filters
 are whitelisted and bound; `format=csv` needs `exports:read`.
 
+**Campaign reports** (`modules/reports/routes.js`). `GET /api/reports/campaigns/:id` returns the campaign metrics
+(`CAMPAIGN_METRICS`, shaped by `shapeCampaign`: delivered, rates incl. click-to-open) plus links, an hourly timeline,
+results by recipient domain (top 10), each recipient's first open/click per hour (`firsts`), time-to-first-response
+buckets (`timing`) and `benchmark`: the summed totals and weighted rates of the 10 campaigns started before it
+(`sumCampaigns`). Domain bounces use the same attribution as the recipient details, so every table number matches
+the detail page it opens. `GET /api/reports/performance?days=&min_sent=` lists campaigns that started in the period
+(max 200), with totals over exactly the campaigns returned; `min_sent` leaves out small sends only when at least one
+campaign reaches it. Device and mail-client breakdowns are not available: user agents are not stored.
+
 The browser's own rendering is never stored or sent. The canvas styles elements through the CSSOM, because the app's
 CSP blocks inline style attributes. Switching a design to the HTML editor uses the server-rendered HTML. Switching
 back wraps it as one HTML block.

@@ -242,7 +242,27 @@ Open the campaign, or go to **Reports**:
 who clicked, or a link's *People* count to see who clicked that link. Each list shows delivery status, opens, clicks,
 bounces and what the person did, links to the contact, and can be downloaded as CSV (managers and administrators).
 
-The report also lists the **top links** and a timeline.
+Above the numbers, each campaign report has:
+- a **Summary** in plain language: how many were delivered, opened and clicked, how this campaign compares with your
+  previous ones, the most clicked link and how quickly people responded, with **deliverability checks** for the bounce
+  and complaint rates;
+- **From sent to clicked**: recipients → sent → delivered → opened → clicked, as bars (click a bar for the people);
+- **Compared with your previous campaigns**: each rate next to the average of your previous 10 campaigns, with the
+  difference in percentage points (green is better, red is worse);
+- **Opens and clicks over time** (a running total of people) and **How soon people responded** after delivery;
+- **Activity by hour**, the **links clicked** with each link's share of the people who clicked, and **Results by email
+  provider** (Gmail, Outlook, your customers' own domains…). A provider with a much higher bounce rate or much lower
+  open rate than the rest may be filtering your mail.
+
+*Delivered* is emails sent minus delivery failures. *Click-to-open* is the share of people who opened and then clicked:
+it shows how well the content worked, separately from the subject line. **Print or save as PDF** prints the report
+without the menus.
+
+**Campaign performance** (menu → Insights) compares campaigns over 30 days, 90 days, 12 months or all time: totals and
+weighted averages, a summary of your best and worst campaigns, a chart of open, click and bounce rates per campaign, a
+chart of emails per campaign, and a table you can sort by any column. Every number opens its recipients. Campaigns sent
+to fewer than 50 people (such as tests) are left out by default because a handful of recipients gives misleading
+rates; **Include them** shows them.
 
 **Mail usage** (menu → Insights) shows everything MailHarbor sends through your SMTP server:
 - emails sent today, this month and in the last hour, compared with your hourly limit;

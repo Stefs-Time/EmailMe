@@ -3,6 +3,17 @@
 All notable changes to MailHarbor. Versions follow [semantic versioning](https://semver.org/); before 1.0, minor
 versions may change behaviour.
 
+## Unreleased
+
+### Added
+- **Detailed campaign reports:** a plain-language summary with bounce and complaint checks; a sent → delivered →
+  opened → clicked chart; comparison with the previous 10 campaigns; opens and clicks over time; how soon people
+  responded; results by email provider; each link's share of clickers; delivered and click-to-open rates; print or
+  save as PDF.
+- **Campaign performance** (Insights): every campaign in a period side by side, with totals, weighted averages, rate
+  and volume charts, and a sortable table. Small sends (under 50 emails) are left out by default.
+- Report details can filter recipients by email domain and show *Delivered* recipients.
+
 ## 0.9.0: soft release for testing (23 Nov 2026)
 
 First version released to test customers. It replaces the internal development builds.

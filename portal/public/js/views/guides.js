@@ -177,7 +177,14 @@ const G = {
       <tr><td><strong>Complaints</strong></td><td>Spam reports. Keep this below 0.1%.</td></tr>
       <tr><td><strong>Unsubscribes</strong></td><td>People who unsubscribed using this campaign's link (exact).</td></tr>
       <tr><td><strong>Opens</strong></td><td><em>Indicative only.</em> Apple Mail Privacy Protection and security scanners inflate opens; image blocking hides them.</td></tr>
-      <tr><td><strong>Clicks</strong></td><td>The most reliable engagement signal.</td></tr></tbody></table>
+      <tr><td><strong>Clicks</strong></td><td>The most reliable engagement signal.</td></tr>
+      <tr><td><strong>Delivered</strong></td><td>Emails sent minus delivery failures.</td></tr>
+      <tr><td><strong>Click-to-open</strong></td><td>Clicks as a share of opens: how well the content worked once someone opened it.</td></tr></tbody></table>
+    <h3>Summary, comparison and charts</h3><p>Each campaign report starts with a plain-language summary and deliverability checks, then compares every rate
+    with your previous 10 campaigns (green is better, red is worse). Charts show the path from sent to clicked, opens and clicks over time, and how soon
+    people responded. <strong>Results by email provider</strong> shows whether one provider (for example Outlook) is bouncing or filtering your mail.</p>
+    <h3>Campaign performance</h3><p>Insights → Campaign performance puts all campaigns from a period side by side, with averages weighted by emails sent
+    and a table you can sort by any column. Campaigns sent to fewer than 50 people are left out by default, because a few recipients give misleading rates.</p>
     <h3>Every number opens its details</h3><p>Click any number (on a campaign report, the dashboard, Mail usage or Audience &amp; bounces) to see
     the people or emails behind it: who bounced and why, who clicked a particular link, which emails went out on a given day. Each list links to the
     contact, can be searched, and can be downloaded as CSV by managers and administrators.</p>

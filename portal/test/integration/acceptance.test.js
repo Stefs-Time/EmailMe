@@ -802,6 +802,44 @@ t('report details: every number opens exactly the recipients or events behind it
   assert.equal(ms.meta.total, 4);
   assert.equal((await http('viewer', 'GET', `/api/reports/details?kind=messages&campaign=${id}&state=sent&since=${encodeURIComponent(new Date(Date.now() + 60000).toISOString())}`)).meta.total, 0);
 
+  // Detailed report: delivered, click-to-open, results by domain, response timing, comparison baseline
+  const full = (await http('viewer', 'GET', `/api/reports/campaigns/${id}`)).data;
+  assert.equal(full.campaign.delivered, 3, '4 sent minus 1 hard bounce');
+  assert.equal(full.campaign.rates.delivered, 75);
+  assert.equal(full.campaign.rates.ctor, 50, '1 clicker of 2 openers');
+  assert.equal((await detail('outcome=delivered')).meta.total, full.campaign.delivered);
+  const dom = full.domains.find((d) => d.domain === 'ok.example');
+  assert.deepEqual([dom.sent, dom.bounced, dom.opened, dom.clicked], [4, 1, 2, 1]);
+  assert.equal(dom.rates.open, 50);
+  assert.equal((await detail('outcome=opened&domain=ok.example')).meta.total, dom.opened, 'domain numbers open their recipients');
+  assert.equal((await detail('outcome=bounced&domain=ok.example')).meta.total, dom.bounced);
+  assert.equal((await detail('outcome=opened&domain=other.example')).meta.total, 0);
+  const firsts = (kind, rows) => rows.filter((x) => x.kind === kind).reduce((n, x) => n + x.n, 0);
+  assert.equal(firsts('open', full.timing), full.campaign.unique_opens);
+  assert.equal(firsts('click', full.timing), full.campaign.unique_clicks);
+  assert.equal(firsts('open', full.firsts), full.campaign.unique_opens);
+  assert.ok(full.timing.every((x) => x.bucket === '1h'), 'all opened within the hour');
+  assert.ok(full.benchmark && full.benchmark.campaigns >= 1 && full.benchmark.campaigns <= 10, 'earlier campaigns form the baseline');
+  assert.ok(full.benchmark.sent > 0 && full.benchmark.rates.open !== undefined);
+
+  // Campaign performance across campaigns
+  const perf = await http('viewer', 'GET', '/api/reports/performance?days=0');
+  assert.equal(perf.status, 200);
+  const mine = perf.data.campaigns.find((x) => x.id === id);
+  assert.equal(mine.delivered, 3);
+  assert.equal(perf.data.totals.campaigns, perf.data.campaigns.length);
+  assert.equal(perf.data.totals.sent, perf.data.campaigns.reduce((n, x) => n + x.sent, 0));
+  assert.ok(perf.data.campaigns.every((x) => x.sent > 0), 'only campaigns that sent');
+  const times = perf.data.campaigns.map((x) => new Date(x.started_at).getTime());
+  assert.deepEqual(times, [...times].sort((x, y) => x - y), 'oldest first');
+  assert.equal((await http('viewer', 'GET', '/api/reports/performance?days=-1')).status, 422);
+  const big = await http('viewer', 'GET', '/api/reports/performance?days=0&min_sent=4');
+  assert.ok(big.data.campaigns.every((x) => x.sent >= 4), 'small sends left out');
+  assert.equal(big.meta.hidden, perf.data.campaigns.length - big.data.campaigns.length);
+  assert.equal(big.data.totals.sent, big.data.campaigns.reduce((n, x) => n + x.sent, 0), 'totals match what is shown');
+  const none = await http('viewer', 'GET', '/api/reports/performance?days=0&min_sent=999999');
+  assert.equal(none.data.campaigns.length, perf.data.campaigns.length, 'filter ignored when nothing reaches it');
+
   // Validation, permissions and CSV
   assert.equal((await http('viewer', 'GET', '/api/reports/details?kind=recipients')).status, 422, 'campaign required');
   assert.equal((await http('viewer', 'GET', '/api/reports/details?kind=nope')).status, 422);

@@ -3,7 +3,7 @@
 /**
  * Report details: the people and events behind every number in the reports.
  *
- *   GET /api/reports/details?kind=recipients&campaign=12&outcome=clicked[&link=3]
+ *   GET /api/reports/details?kind=recipients&campaign=12&outcome=clicked[&link=3&domain=gmail.com]
  *   GET /api/reports/details?kind=bounces&days=30[&classification=hard&domain=gmail.com&code=5.1.1&campaign=12]
  *   GET /api/reports/details?kind=events&type=unsubscribed&days=30[&campaign=12]
  *   GET /api/reports/details?kind=messages&days=30[&day=2026-11-18 | since=<ISO time>&message_kind=campaign&state=failed]
@@ -17,7 +17,7 @@ const { parse, notFound, forbidden, validation } = require('../../lib/errors');
 const { can } = require('../../middleware/auth');
 const { streamCsv } = require('../../lib/csv');
 
-const OUTCOMES = ['all', 'sent', 'failed', 'skipped', 'pending', 'bounced', 'hard', 'soft', 'review', 'complaint',
+const OUTCOMES = ['all', 'sent', 'delivered', 'failed', 'skipped', 'pending', 'bounced', 'hard', 'soft', 'review', 'complaint',
   'opened', 'not_opened', 'clicked', 'unsubscribed', 'consented', 'stayed', 'preferences'];
 const EVENT_OF = { unsubscribed: 'unsubscribed', consented: 'consent_given', stayed: 'stayed_subscribed', preferences: 'preferences_updated' };
 const EVENT_TYPES = ['unsubscribed', 'stayed_subscribed', 'preferences_updated', 'optin_confirmed', 'consent_given'];
@@ -56,6 +56,7 @@ function querySpec(q, p) {
     const tracked = (kind) => `EXISTS (SELECT 1 FROM portal.tracking_events t WHERE t.message_id = m.id AND t.kind = '${kind}'${kind === 'click' && q.link ? ` AND t.link_id = ${p(q.link)}` : ''})`;
     switch (q.outcome) {
       case 'sent': where.push(`m.status = 'sent'`); break;
+      case 'delivered': where.push(`m.status = 'sent'`, `NOT ${bounce(['hard', 'soft', 'review'])}`); break;
       case 'failed': where.push(`m.status IN ('failed', 'unknown')`); break;
       case 'skipped': where.push(`m.status IN ('skipped', 'cancelled')`); break;
       case 'pending': where.push(`m.status IN ('queued', 'sending')`); break;
@@ -70,6 +71,7 @@ function querySpec(q, p) {
         break;
       default: break;
     }
+    if (q.domain) where.push(`split_part(LOWER(m.email), '@', 2) = ${p(q.domain)}`);
     if (q.q) where.push(`COALESCE(c.email, m.email) ILIKE ${p(like(q.q))}`);
     return {
       from: `portal.messages m LEFT JOIN portal.contacts c ON c.id = m.contact_id`,

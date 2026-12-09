@@ -386,3 +386,31 @@ a.num-link { color: inherit; font-weight: 600; text-decoration: none; }
 .inbox-original { width: 100%; height: 420px; border: 1px solid #e3e8ef; border-radius: .4rem; background: #fff; }
 .min-w-0 { min-width: 0; }
 @media (max-width: 991.98px) { .inbox-list, .inbox-thread { max-height: none; } }
+
+/* Campaign reports: comparisons, health checks, sortable tables, printing */
+.diff { font-weight: 600; white-space: nowrap; position: relative; } /* keeps its visually-hidden text inside scrolling tables */
+.diff.good { color: #0b7a6e; }
+.diff.bad { color: #b42318; }
+.health-list { list-style: none; padding: 0; margin: 0; }
+.health-list li { display: flex; gap: .5rem; align-items: flex-start; padding: .45rem .6rem; border-radius: .5rem; margin-bottom: .4rem; font-size: .875rem; }
+.health-list li i { margin-top: .1rem; }
+.health-list li.good { background: #e8f6f3; color: #0b5d55; }
+.health-list li.warn { background: #fdf3dc; color: #6b4d00; }
+.health-list li.bad { background: #fde8e7; color: #8f1f1a; }
+.sort-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; white-space: nowrap; }
+.sort-btn:focus-visible { outline: 2px solid var(--mh-navy-2); outline-offset: 2px; border-radius: 2px; }
+.perf-table .total-row td { font-weight: 700; border-top: 2px solid var(--mh-border); background: #f7f9fc; }
+.link-cell { max-width: 190px; }
+.col-share { width: 24%; min-width: 90px; }
+.subject-cell { max-width: 280px; }
+.small-note { font-size: .875rem; color: var(--mh-muted); background: #f4f6f9; border-radius: .5rem; padding: .5rem .75rem; }
+@media print {
+  .sidebar, .sidebar-backdrop, .topbar, .no-print, .breadcrumb, .toast-stack, .skip-link { display: none !important; }
+  .app-shell { display: block; }
+  .content { padding: 0; max-width: none; }
+  .card { break-inside: avoid; box-shadow: none !important; }
+  .chart-box { height: 220px; }
+  a.num-link, a.kpi-link { color: inherit; text-decoration: none; }
+  body { background: #fff !important; }
+}
+.perf-table td.num { white-space: nowrap; }

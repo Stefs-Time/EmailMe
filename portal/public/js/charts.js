@@ -9,6 +9,8 @@ export const SERIES = {
   review: '#2f6fb5',
   opens: '#2f6fb5',
   clicks: '#0f8f82',
+  delivered: '#0f8f82',
+  unsubs: '#b8860b',
   bounces: '#c4302b',
   campaign: '#2f6fb5',
   optin: '#0f8f82',
@@ -43,17 +45,41 @@ function clickable(o, onPick) {
   o.onHover = (evt, elements) => { if (evt.native?.target) evt.native.target.style.cursor = elements.length ? 'pointer' : ''; };
 }
 
-export function lineChart(canvas, labels, series) {
+/**
+ * Line chart. Options: onPick(index) makes points open their details; percent formats the y axis
+ * and tooltips as percentages; points shows a marker on every value (for few, separate items).
+ */
+export function lineChart(canvas, labels, series, { onPick = null, percent = false, points = false } = {}) {
+  const o = base();
+  clickable(o, onPick);
+  if (percent) {
+    o.scales.y.ticks = { ...o.scales.y.ticks, precision: undefined, callback: (v) => `${v}%` };
+    o.plugins.tooltip.callbacks = { label: (c) => `${c.dataset.label}: ${c.parsed.y === null ? '–' : `${c.parsed.y.toFixed(1)}%`}` };
+  }
   return new Chart(canvas, {
     type: 'line',
     data: {
       labels,
       datasets: series.map((s) => ({
         label: s.label, data: s.data, borderColor: SERIES[s.key], backgroundColor: SERIES[s.key],
-        borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.25,
+        borderWidth: 2, pointRadius: points ? 3 : 0, pointHoverRadius: 5, tension: 0.25, spanGaps: true,
       })),
     },
-    options: base(),
+    options: o,
+  });
+}
+
+/** Side-by-side bars per label (one bar per series). */
+export function groupedBars(canvas, labels, series, onPick = null) {
+  const o = base();
+  clickable(o, onPick);
+  return new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: series.map((s) => ({ label: s.label, data: s.data, backgroundColor: SERIES[s.key], borderRadius: 3, maxBarThickness: 26 })),
+    },
+    options: o,
   });
 }
 

@@ -54,15 +54,34 @@ SELECT c.id, c.name, c.subject, c.status, c.created_at, c.send_at, c.started_at,
       FROM portal.recipient_events
      WHERE campaign_id = c.id AND event_type IN ('unsubscribed', 'stayed_subscribed', 'preferences_updated', 'consent_given')) u ON TRUE`;
 
+const ratio = (n, d) => (d > 0 ? Math.round((n / d) * 1000) / 10 : null);
+
+/** Adds delivery_failures, delivered and rates (percent of sent; click-to-open is percent of unique opens). */
 function shapeCampaign(c) {
   const failures = c.hard_bounces + c.soft_bounces + c.review_bounces;
-  const pct = (n) => (c.sent > 0 ? Math.round((n / c.sent) * 1000) / 10 : null);
+  const pct = (n) => ratio(n, c.sent);
+  const delivered = Math.max(c.sent - failures, 0);
   return {
-    ...c, delivery_failures: failures,
-    rates: { bounce: pct(failures), open: pct(c.unique_opens), click: pct(c.unique_clicks),
+    ...c, delivery_failures: failures, delivered,
+    rates: { bounce: pct(failures), delivered: pct(delivered), open: pct(c.unique_opens), click: pct(c.unique_clicks),
+      ctor: c.unique_opens > 0 ? Math.min(100, ratio(c.unique_clicks, c.unique_opens)) : null,
       unsubscribe: pct(c.unsubscribes), complaint: pct(c.complaints) },
   };
 }
+
+const SUMMED = ['targeted', 'sent', 'failed', 'skipped', 'pending', 'hard_bounces', 'soft_bounces', 'review_bounces', 'complaints',
+  'opens', 'unique_opens', 'clicks', 'unique_clicks', 'unsubscribes', 'replies'];
+
+/** Totals and weighted rates over several campaigns (rates = sum of events / sum of emails sent). */
+function sumCampaigns(list) {
+  const t = Object.fromEntries(SUMMED.map((k) => [k, list.reduce((a, c) => a + Number(c[k] || 0), 0)]));
+  const { rates, delivery_failures: deliveryFailures, delivered } = shapeCampaign(t);
+  return { campaigns: list.length, ...t, delivery_failures: deliveryFailures, delivered, rates };
+}
+
+// Bounce attribution used by the recipient details (#/details), so table numbers and detail pages agree.
+const BOUNCED = (cls) => `EXISTS (SELECT 1 FROM portal.bounce_events b WHERE b.campaign_id = m.campaign_id
+  AND (b.message_id = m.id OR (b.message_id IS NULL AND b.contact_id = m.contact_id)) AND b.classification IN (${cls}))`;
 
 function reportRoutes({ pool, settings, config }) {
   const r = express.Router();
@@ -157,8 +176,67 @@ function reportRoutes({ pool, settings, config }) {
       SELECT m.contact_id, m.email, m.status, m.error, m.updated_at FROM portal.messages m
        WHERE m.campaign_id = $1 AND m.kind = 'campaign' AND m.status IN ('failed', 'skipped', 'unknown')
        ORDER BY m.updated_at DESC LIMIT 200`, [id]);
+    const [domains, firsts, timing, previous] = await Promise.all([
+      // Results by recipient email domain (top 10 by volume)
+      pool.query(`
+        WITH t AS (SELECT message_id, BOOL_OR(kind = 'open') AS opened, BOOL_OR(kind = 'click') AS clicked
+                     FROM portal.tracking_events WHERE campaign_id = $1 AND message_id IS NOT NULL GROUP BY message_id)
+        SELECT split_part(LOWER(m.email), '@', 2) AS domain,
+               COUNT(*) FILTER (WHERE m.status = 'sent')::int AS sent,
+               COUNT(*) FILTER (WHERE ${BOUNCED("'hard', 'soft', 'review'")})::int AS bounced,
+               COUNT(*) FILTER (WHERE t.opened)::int AS opened,
+               COUNT(*) FILTER (WHERE t.clicked)::int AS clicked
+          FROM portal.messages m LEFT JOIN t ON t.message_id = m.id
+         WHERE m.campaign_id = $1 AND m.kind = 'campaign' AND m.email IS NOT NULL
+         GROUP BY 1 HAVING COUNT(*) FILTER (WHERE m.status = 'sent') > 0 ORDER BY 2 DESC, 1 LIMIT 10`, [id]),
+      // Each recipient's first open and first click, per hour: drives the cumulative engagement chart
+      pool.query(`
+        SELECT date_trunc('hour', f) AS at, kind, COUNT(*)::int AS n
+          FROM (SELECT kind, MIN(created_at) AS f FROM portal.tracking_events
+                 WHERE campaign_id = $1 AND message_id IS NOT NULL GROUP BY message_id, kind) x
+         GROUP BY 1, 2 ORDER BY 1 LIMIT 5000`, [id]),
+      // How long after delivery people first opened or clicked
+      pool.query(`
+        SELECT kind, CASE WHEN d < INTERVAL '1 hour' THEN '1h' WHEN d < INTERVAL '6 hours' THEN '6h'
+                          WHEN d < INTERVAL '24 hours' THEN '24h' WHEN d < INTERVAL '3 days' THEN '3d'
+                          WHEN d < INTERVAL '7 days' THEN '7d' ELSE 'later' END AS bucket, COUNT(*)::int AS n
+          FROM (SELECT t.kind, MIN(t.created_at) - m.sent_at AS d FROM portal.tracking_events t
+                  JOIN portal.messages m ON m.id = t.message_id
+                 WHERE t.campaign_id = $1 AND m.sent_at IS NOT NULL GROUP BY t.message_id, t.kind, m.sent_at) x
+         GROUP BY 1, 2`, [id]),
+      // The 10 campaigns started before this one: the comparison baseline
+      pool.query(`${CAMPAIGN_METRICS} WHERE c.id IN (
+          SELECT id FROM portal.campaigns WHERE id <> $1 AND started_at IS NOT NULL AND started_at < COALESCE($2, NOW())
+           ORDER BY started_at DESC LIMIT 10)`, [id, rows[0].started_at]),
+    ]);
+    const prior = previous.rows.filter((c) => c.sent > 0);
     res.json({ success: true, data: { campaign: shapeCampaign(rows[0]), links: links.rows, timeline: timeline.rows,
-      bounces: bounces.rows, failures: failures.rows } });
+      bounces: bounces.rows, failures: failures.rows,
+      domains: domains.rows.map((d) => ({ ...d, rates: { bounce: ratio(d.bounced, d.sent), open: ratio(d.opened, d.sent), click: ratio(d.clicked, d.sent) } })),
+      firsts: firsts.rows, timing: timing.rows,
+      benchmark: prior.length ? sumCampaigns(prior) : null } });
+  });
+
+  /**
+   * Campaign performance over a period: every campaign that started sending in it, with totals and
+   * weighted rates. days=0 means all time. At most 200 campaigns (the newest).
+   * min_sent leaves out small sends (tests, a handful of recipients) whose rates would distort the
+   * averages and charts; it applies only when at least one campaign reaches it. `hidden` counts them.
+   */
+  r.get('/performance', async (req, res) => {
+    const q = parse(z.object({ days: z.coerce.number().int().min(0).max(3650).default(90),
+      min_sent: z.coerce.number().int().min(0).max(1000000).default(0) }), req.query);
+    const LIMIT = 200;
+    const { rows } = await pool.query(`${CAMPAIGN_METRICS} WHERE c.id IN (
+        SELECT id FROM portal.campaigns WHERE started_at IS NOT NULL
+           AND ($1 = 0 OR started_at > NOW() - $1 * INTERVAL '1 day')
+         ORDER BY started_at DESC LIMIT ${LIMIT})
+      ORDER BY c.started_at`, [q.days]);
+    const all = rows.map(shapeCampaign).filter((c) => c.sent > 0);
+    const large = all.filter((c) => c.sent >= q.min_sent);
+    const list = large.length ? large : all;
+    res.json({ success: true, data: { days: q.days, campaigns: list, totals: sumCampaigns(list) },
+      meta: { truncated: rows.length >= LIMIT, hidden: all.length - list.length, min_sent: q.min_sent } });
   });
 
   r.get('/audience', async (_req, res) => {
@@ -245,4 +323,4 @@ function reportRoutes({ pool, settings, config }) {
   return r;
 }
 
-module.exports = { reportRoutes, shapeCampaign, CAMPAIGN_METRICS };
+module.exports = { reportRoutes, shapeCampaign, sumCampaigns, CAMPAIGN_METRICS };

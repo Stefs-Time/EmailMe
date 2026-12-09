@@ -6,6 +6,19 @@ versions may change behaviour.
 ## Unreleased
 
 ### Added
+- **A/B tests of the subject line:** send two subjects to a test group (10–50 % of the audience), then send the one
+  with more opens or clicks to everyone else after 1 hour to 3 days, or choose the winner yourself. *Everyone* (100 %)
+  splits the whole audience without a winner send. The campaign page, the PDF report and the campaign export show both
+  subjects, each one's results and the winner.
+- **Automations (email series):** a series of up to 20 emails sent to everyone who joins a list, each after a wait you
+  set (for example welcome now, tips after 2 days, an offer after a week). Start, pause and edit; each email has its
+  own report. Automation emails are kept out of campaign lists and totals. New *Automations* screen.
+- **Attachments in Inbox answers:** up to 10 files, 10 MB each and 20 MB together; programs and scripts are refused.
+- **Automatic handling of emailed unsubscribe requests** (Settings → Replies, on by default): a clear, short request
+  from the contact's own address unsubscribes them straight away, closes the conversation and leaves a note marked
+  *Processed automatically*. Unclear requests stay in *Unsubscribe requests* for a person.
+- **Retention period for conversations** (Settings → Replies): closed conversations without activity for the chosen
+  number of months are deleted automatically, hourly, and each run is recorded in the audit log. Off (keep) by default.
 - **Detailed campaign reports:** a plain-language summary with bounce and complaint checks; a sent → delivered →
   opened → clicked chart; comparison with the previous 10 campaigns; opens and clicks over time; how soon people
   responded; results by email provider; each link's share of clickers; delivered and click-to-open rates; print or
@@ -52,6 +65,13 @@ versions may change behaviour.
 
 ### Removed
 - `GET /api/campaigns/:id/estimate`: unused; the editor reads the recipient count from the campaign.
+
+### Upgrade notes (operators)
+- Migration `010_ab_tests_automations` runs automatically on start. It only adds columns, tables and an index; take a
+  backup first as usual. New dependency: `multer` (file uploads for Inbox answers).
+- Automatic unsubscribe handling is **on** after the upgrade. Tell customers, and switch it off in Settings → Replies
+  for any customer that wants to confirm each request by hand.
+- Conversation retention is off (0 = keep) until a customer sets it.
 
 ## 0.9.0: soft release for testing (23 Nov 2026)
 

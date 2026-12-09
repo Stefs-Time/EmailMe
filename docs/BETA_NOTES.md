@@ -11,9 +11,13 @@ organisations first so that we can find what still needs work before the general
   for your website, consent records for POPIA, and a suppression list that nothing can bypass.
 - **Campaigns** in three steps: choose the audience, write the email in the drag-and-drop builder (or start from one of
   nine sample designs), review and send. Your logo, colours and footer are added to every email from
-  Settings → Email design.
+  Settings → Email design. **A/B test the subject line**: two subjects go to a small share of your list, and the one
+  that gets more opens (or clicks) goes to everyone else.
+- **Automations:** an email series that sends itself to everyone who joins a list, for example a welcome email
+  straight away and a follow-up three days later.
 - **Inbox:** replies to your campaigns arrive in MailHarbor, linked to the contact and the campaign. Read them, answer
-  them, add notes for your team, and act on unsubscribe requests.
+  them (with attachments), add notes for your team. Clear "please unsubscribe me" replies are processed
+  automatically; old closed conversations can be deleted after a retention period you choose.
 - **Reports:** every number opens the people behind it: who clicked, who bounced and why, who unsubscribed.
 - **Deliverability and compliance:** bounce handling, complaint handling, one-click unsubscribe, a preference centre,
   and System health with a go-live checklist.
@@ -26,19 +30,26 @@ New? Start with [Getting started](GETTING_STARTED.md). Full guides: [user guide]
 1. **Your first campaign end to end:** import a small list, send a test to yourself, send to a small group, then check
    the report. Click the numbers and check they match what you expect.
 2. **Replies:** reply to a campaign from your own mailbox, answer the reply from the Inbox, and check it arrives
-   threaded in your mail client. Try an out-of-office reply and a "please remove me" reply.
+   threaded in your mail client, with an attachment. Try an out-of-office reply and a "please remove me" reply
+   (it should be unsubscribed and closed by itself).
+5. **An automation:** create a two-email welcome series on a test list, start it, then add yourself to the list.
+6. **An A/B test:** on a list of a few hundred people, test two subject lines and check the result on the report.
 3. **Email design:** your logo and colours on a phone and on a computer, in Gmail and Outlook if you can.
 4. **Bounces:** include one address you know doesn't exist; it should show as *Hard bounced* within about ten minutes.
 
 ## Known limitations in this version
 
-- **Answers from the Inbox** are plain text and can't include attachments yet.
-- **Unsubscribe requests by email** are flagged for you, not acted on automatically. Check *Inbox → Unsubscribe
-  requests* daily: POPIA requires you to honour them.
-- **Conversations are kept** until the contact is erased; there is no automatic retention period yet.
+- **Answers from the Inbox** are plain text (with attachments up to 10 MB each, 20 MB together); no formatting yet.
+- **Unsubscribe requests by email** are processed automatically only when they are clear, short and come from the
+  contact's own address. Anything else (a forwarded email, a long message that mentions it, another sender) is
+  flagged under *Inbox → Unsubscribe requests*: check it daily, POPIA requires you to honour them.
 - **Replies arrive every few minutes** (the mailbox is checked on a schedule), not instantly.
-- **Opens are approximate:** some email apps open images automatically, others block them. Clicks are more reliable.
-- **No A/B tests, automations or drip sequences** yet (see the roadmap in the product overview).
+- **Opens are approximate:** some email apps open images automatically, others block them. Clicks are more reliable,
+  so choose *More clicks* for A/B tests of emails with a clear button.
+- **A/B tests** compare subject lines only (not content or send times), and need at least 10 recipients; below about
+  1 000 the difference is often chance.
+- **Automations** start only when someone joins a list. Other triggers (a date such as a birthday, a click, a
+  purchase) and branches ("if they opened…") are not available yet.
 - The campaign editor works on a phone but is designed for a computer.
 
 ## Reporting a problem

@@ -125,6 +125,8 @@ th.sorted { color: var(--mh-navy); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .cell-email { font-weight: 500; color: var(--mh-text); word-break: break-all; }
 .text-muted-2 { color: var(--mh-muted) !important; }
+/* Muted text on tinted table rows (e.g. the A/B winner) needs a darker grey to keep 4.5:1. */
+.table-success .text-muted-2, .table-warning .text-muted-2, .table-info .text-muted-2 { color: #46505c !important; }
 
 /* Filter bar */
 .filter-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }

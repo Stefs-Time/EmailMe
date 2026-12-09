@@ -33,6 +33,8 @@ Open **System health** in the app. Every item marked critical must be green:
 - [ ] **Settings → Sending:** your mail server (**Check connection**, then save), From name and address (on your sending domain), then **Send test email**
 - [ ] **Settings → Bounces:** bounce mailbox, then **Test connection**
 - [ ] **Settings → Replies:** Reply-To address and replies mailbox, then **Test connection**
+- [ ] **Settings → Replies:** decide whether clear unsubscribe requests are handled automatically (on by default) and
+  how long closed conversations are kept (your information officer can advise; 12–24 months suits most organisations)
 - [ ] DNS: SPF and DMARC green on System health; DKIM set up at your mail provider
 - [ ] **Users:** add colleagues with the lowest role they need, and keep at least two administrators
 
@@ -45,11 +47,13 @@ Open **System health** in the app. Every item marked critical must be green:
 3. Start on a small, engaged list. On a new domain, keep the sending speed low (2–5 emails per second) for the first
    few weeks.
 4. Watch **Reports** for bounces and complaints, and answer replies in the **Inbox**.
+5. Next: an **automation** to welcome new subscribers (Automations → New automation), and an **A/B test** of the
+   subject line on your larger sends. Both are explained under **Guides**.
 
 ## Help
 
 - In the app: **Guides** in the menu.
-- [User guide](USER_GUIDE.md): contacts, lists, campaigns, email design, reports.
+- [User guide](USER_GUIDE.md): contacts, lists, campaigns, A/B tests, automations, the Inbox, email design, reports.
 - [Administrator guide](ADMIN_GUIDE.md): settings, users, DNS, bounces, monitoring.
 - [Security & POPIA](SECURITY.md): how your data is protected.
 - Anything about hosting, your web address or lost access: contact MailHarbor support.

@@ -230,6 +230,27 @@ While a campaign is sending you can:
 If the mail server stops responding, MailHarbor **pauses the campaign automatically** and alerts the administrators.
 Nothing is lost: once the problem is fixed, press **Resume**.
 
+### A/B test the subject line
+Not sure which subject works better? Test two before sending to everyone.
+
+1. In the campaign editor, under the subject, open **A/B test the subject line** and switch on *Test a second subject
+   line first*.
+2. Write **Subject B**. Personalisation (for example the first name) works as in subject A.
+3. Choose:
+   - **Test on**: the share of the audience in the test, split evenly between A and B (10 % to 50 %). *Everyone* sends
+     A to one half and B to the other, with no winner send: useful to learn for next time.
+   - **Winner**: *More opens* or *More clicks*. Opens are approximate (some mail apps load images by themselves, others
+     block them); choose clicks when the email has a clear button.
+   - **Then send the winner after**: 1 hour to 3 days. Longer waits give a more reliable result.
+4. **Send test** now sends you both versions. Then **Send now** or **Schedule** as usual.
+
+What happens: the test group gets A or B at random. Everyone else waits. When the time is up, the subject with the
+higher open (or click) rate goes to them; a tie goes to A. On the campaign page you can follow the result and, if you
+don't want to wait, press **Choose A now** or **Choose B now** (managers and administrators).
+
+The campaign page, the PDF report and the campaign export show both subjects, how each did, and which one won. With
+small lists a difference is often chance: the test needs at least 10 recipients and works best from about 1 000.
+
 ### Read the results
 Open the campaign, or go to **Reports**:
 
@@ -326,6 +347,40 @@ Tell your administrator.
 The preview updates as you change things; press **Save settings** to apply. Drafts and future campaigns use the new
 design. Campaigns already sent keep the design they were sent with.
 
+## Automations: email series that send themselves
+
+An automation sends a series of emails to everyone who joins a list, for example a welcome email straight away, a
+"getting started" email three days later and an offer a week after that. Go to **Automations** (menu → Email).
+
+### Create one
+1. **New automation**: give it a name and choose the list that starts it.
+2. The first email is created for you. Press **Edit email**: it opens in the usual editor (subject, preview text,
+   sender, content, test). There is no audience to choose: the automation decides who gets it.
+3. **Add an email** for each next step and choose how long to wait (in days or hours). The first email waits after
+   someone joins; each later email waits after the previous one was **sent** to that person. *Change* next to a wait
+   adjusts it.
+4. Send yourself a test of each email, then press **Start automation**. If something is missing (a subject, a link, the
+   mail server), the page lists it.
+
+### Who gets it
+- Only people who join the list **after** you start the automation. People already on the list don't get it.
+- For a double opt-in list, "joins" means confirms.
+- Each person goes through the series **once**: leaving and rejoining the list doesn't start it again.
+- The series stops for anyone who unsubscribes, is suppressed, held for review or removed from the list; the usual
+  checks run before every email. Every email has the normal footer with unsubscribe and preference links.
+
+### Change it
+To edit an email, change a wait or add an email, press **Pause** first. While paused, nobody new starts and nothing is
+sent; press **Resume** to continue. Emails that fell due while paused are sent then, and people who joined meanwhile
+start the series. A new email added later only goes to people who reach it from then on: nobody gets a pile of
+catch-up emails. Emails already sent to people can't be removed (they're kept for reporting), and the starting list
+can't be changed after the first start: create a new automation instead.
+
+### Results
+Each email on the automation page shows how many people it was sent to, opened, clicked and unsubscribed, and how many
+are still to come. **Report** opens the full report for that email (the same as a campaign report, with its PDF).
+Automation emails are not listed under Campaigns or included in campaign performance totals.
+
 ## Inbox: replies to your campaigns
 
 When someone presses **Reply** on a campaign, their email arrives in the **Inbox** (menu → Email), linked to the
@@ -343,15 +398,27 @@ stay blocked until you press *Load images*. Attachments are listed for download.
 - Write in the box under the conversation. It starts with a greeting and your signature. **Send reply** emails the person
   from your sender address, threaded with their message in their mail client; **Send and close** also closes the
   conversation. If they answer again, it joins the same conversation and reopens it.
+- **Attach files** with the paperclip button: up to 10 files, 10 MB each and 20 MB together. Programs and scripts
+  (for example .exe or .js) can't be sent; zip them or share a link. The files are kept with the conversation.
 - **Internal note**: notes for your team, never emailed.
 - **Assign** a conversation to a colleague, **Close** it when done, or mark it unread again.
-- **Unsubscribe requests**: replies like "please remove me" are flagged in red. Press **Unsubscribe** to opt the person
-  out; it is recorded on the contact with the conversation as the reason, and the conversation closes. POPIA requires
-  you to honour these, so check this view daily.
+- **Unsubscribe requests**: a clear request such as "please unsubscribe me", from the contact's own address, is
+  **processed automatically**: the person is unsubscribed (from all marketing, or from the lists of that campaign if
+  your organisation uses per-list unsubscribes), the reason is recorded on the contact, and the conversation is closed
+  with a note *Processed automatically*. Everything less certain is flagged in red under *Unsubscribe requests*: a
+  long email that mentions it in passing, a request from another address (such as a forward), or when an
+  administrator has switched automatic processing off. Press **Unsubscribe** to opt the person out yourself; it is
+  recorded the same way. "Please don't unsubscribe me" is not treated as a request. POPIA requires you to honour
+  requests, so check this view daily.
 - A suppressed person can still be answered (for example a question), but don't use the reply to market to them.
 
 Each campaign report has a **Replies** number that opens that campaign's conversations, and each contact page lists the
 person's conversations. Replies are part of POPIA access requests (data export) and are deleted when a contact is erased.
+
+**How long conversations are kept** is set by an administrator (Settings → Replies). With a retention period, closed
+conversations with no activity for that many months are deleted, with their messages and attachments. Open
+conversations are never deleted, so close the ones you have finished. The unsubscribe and consent records on the
+contact are always kept.
 
 If the Inbox says replies aren't being collected, an administrator needs to connect the replies mailbox
 (Settings → Replies).

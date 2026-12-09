@@ -1,10 +1,13 @@
 # UI / UX / UAT audit
 
-**Latest run:** 9 Dec 2026 · **Build:** 0.9.0 + unreleased reporting work, branch `ccr-65691816-bwuwkk`
+**Latest run:** 9 Dec 2026 · **Build:** 0.9.0 + unreleased work (reports, A/B tests, automations, Inbox additions), branch `ccr-65691816-bwuwkk`
 **Stack under test:** PostgreSQL 16, local SMTP test server, Chromium (Playwright), axe-core 4.x (WCAG 2 A/AA)
 
-There have been four rounds:
-- **Round 4 (current, unreleased):** after detailed campaign reports, Campaign performance and the PDF report, and a
+There have been five rounds:
+- **Round 5 (current, unreleased):** after A/B subject tests, automations, attachments in Inbox answers, automatic
+  unsubscribe handling and conversation retention. Role crawl of 44 screens at 1366 px and 390 px, 11 walkthroughs of
+  the new screens (N1–N11) at both widths.
+- **Round 4 (unreleased):** after detailed campaign reports, Campaign performance and the PDF report, and a
   production error after a deploy ("does not provide an export named 'groupedBars'"). Role crawl of 37 screens at
   desktop (1366 px) and phone (390 px) width, 13 workflow walkthroughs, visual review of every screen.
 - **Round 3 (0.9.0):** after templates were replaced by Settings → Email design, the campaign editor was
@@ -39,6 +42,20 @@ There have been four rounds:
 | R3-9 | Inbox | Low | Message order followed the sender's `Date` header (whole seconds, sender clocks). | Ordered by arrival | Fixed, tested |
 | R3-10 | Reports | Low | Mail usage tiles and the audience "Suppressed" column didn't match the lists they could open (approximate status groups). | Counts use the same filters as the lists they open | Fixed, tested |
 | R3-11 | Code | Low | Dead code from the removed template builder and editors; unused imports; a duplicate object key. | Removed; ESLint added (dev only) and clean | Done |
+
+## 2b. Round 5 findings and fixes (unreleased)
+
+Method: as round 4, with 7 more screens in the crawl (Automations list and detail, an automation email's page and
+editor, an A/B campaign, the two new guides): viewer, manager and admin × 44 screens × 2 widths. Walkthroughs N1–N11
+(admin, 1366 px and 390 px): create an automation, edit its first email in the editor, add a second email after
+2 days, change its wait, try to start with unfinished emails, A/B settings in the campaign editor, A/B results and the
+PDF on a sent campaign, attach files to an Inbox answer, Settings → Replies (automatic unsubscribe, retention), the
+Automations menu item, delete a draft automation.
+
+| # | Area | Sev. | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| R5-1 | Accessibility | Low | On the A/B card the winner's row (green) showed its rates in grey at 4.18:1 (axe, 2 nodes, every role). | Darker grey for muted text on tinted table rows | Fixed: 0 violations |
+| R5-2 | Automations | Low | *Start* with unfinished emails repeated the same problems under every email and showed a long toast. | Problems shared by all emails shown once at the top; short toast pointing to the marked items | Fixed during build |
 
 ## 2a. Round 4 findings and fixes (unreleased)
 
@@ -273,6 +290,15 @@ Menus observed in the role crawl:
 - **Admin:** everything a manager has, plus Settings · Users · Audit log
 
 ## 5. Run log
+
+### 9 Dec 2026 (round 5)
+
+| Check | Result |
+|---|---|
+| Role crawl, 44 screens × 3 roles × 2 widths (1366 / 390 px) | 0 page errors, 0 CSP errors, 0 API errors, 0 axe violations (after R5-1), 0 horizontal overflow; viewer refused on 14 routes and manager on 8, as expected. The *Automations* menu item shows for every role; viewers see it read-only |
+| Walkthroughs N1–N11 | 11/11 pass at 1366 px and at 390 px, no console errors |
+| Automated suite | 64/64 pass (28 unit + 36 acceptance); ESLint clean |
+| Brochure and pricing PDFs | Rebuilt: overview 9 pages (new page 6 *Automate & engage*), pricing 5 + 4 pages, reseller 4 pages; page counts of the pricing and reseller PDFs unchanged (no overflow) |
 
 ### 9 Dec 2026 (round 4)
 

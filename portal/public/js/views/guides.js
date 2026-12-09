@@ -122,6 +122,40 @@ const G = {
     in <strong>Settings → Email design</strong>; headings, buttons and links follow those colours unless you pick a colour for a block.
     A campaign keeps the design it was sent with, even if the design changes later.</p>
     <div class="tip">Start a new or old list with a small batch. A high bounce rate in the first hour is a sign the list needs cleaning before you continue.</div>`)],
+  abtest: ['A/B testing subject lines', raw(`
+    <h2>Test two subject lines</h2>
+    <p>Not sure which subject works better? Let a part of the audience decide before everyone else gets the email.</p>
+    <ol>
+      <li>In the campaign editor, open <strong>A/B test the subject line</strong> under the subject and switch on <em>Test a second subject line first</em>.</li>
+      <li>Write <strong>Subject B</strong>. Personalisation works as in subject A.</li>
+      <li>Choose how many people are in the test (10 % to 50 %, split evenly between A and B), how the winner is picked
+        (<em>more opens</em> or <em>more clicks</em>) and how long to wait (1 hour to 3 days).</li>
+      <li><em>Send test</em> sends you both versions. Then send or schedule as usual.</li>
+    </ol>
+    <p>When the time is up, the subject with the higher rate goes to everyone else; a tie goes to A. On the campaign page you can follow the result
+    and press <em>Choose A now</em> or <em>Choose B now</em> if you don't want to wait. <em>Everyone</em> (100 %) sends A to half and B to the other half,
+    without a winner send: useful to learn for the next campaign.</p>
+    <div class="tip">Opens are approximate (some mail apps open images by themselves). If your email has a clear button, pick the winner by clicks.
+    With small lists a difference is often chance: the test needs at least 10 recipients and is most reliable from about 1 000.</div>`)],
+  automations: ['Automations: email series', raw(`
+    <h2>Email series that send themselves</h2>
+    <p>An <a href="#/automations">automation</a> sends a series of emails to everyone who joins a list: for example a welcome email straight away,
+    a tips email two days later and an offer a week after that.</p>
+    <ol>
+      <li><strong>Create:</strong> Automations → <em>New automation</em>. Give it a name and choose the list. The first email is created for you.</li>
+      <li><strong>Write the emails:</strong> open each email to write it, exactly like a campaign. Set the wait for each one: the first email's wait
+        counts from when the person joins; later emails count from when the previous email was sent. Add up to 20 emails.</li>
+      <li><strong>Start:</strong> press <em>Start automation</em>. MailHarbor checks every email first (subject, content, unsubscribe link) and marks anything left to do.</li>
+    </ol>
+    <h3>Who gets it</h3>
+    <p>People who join the list <strong>after</strong> you start the automation (or confirm, for double opt-in lists). People already on the list are not
+    enrolled; send them a normal campaign instead. Each person gets every email once. Anyone who unsubscribes, bounces or is suppressed gets nothing more.</p>
+    <h3>Changing it</h3>
+    <p>Press <em>Pause</em> to edit the emails or waits; nothing new is queued while it is paused, and people who joined meanwhile catch up when you
+    start it again. The list can't be changed after the first start. An automation can be deleted until it has sent its first email; after that, pause it.</p>
+    <h3>Results</h3>
+    <p>Each email has its own report (open it from the automation), with the same numbers as a campaign. Automation emails are kept out of the campaign
+    list and campaign totals, so they don't distort your campaign results.</p>`)],
   inbox: ['Inbox: replies', raw(`
     <h2>Replies to your campaigns</h2>
     <p>When someone presses Reply on a campaign, it arrives in the <a href="#/inbox">Inbox</a>, linked to the contact and the campaign they answered.
@@ -130,11 +164,17 @@ const G = {
       <li><strong>Read:</strong> the person's words come first; the quoted email is folded away. <em>Show original formatting</em> shows the email
         as sent, safely isolated, with remote images blocked until you load them. Attachments are listed for download.</li>
       <li><strong>Answer:</strong> write under the conversation and press <em>Send reply</em>. It goes from your sender address and threads with their
-        email in their mail client. If they answer again, it joins the same conversation.</li>
+        email in their mail client. If they answer again, it joins the same conversation. Press <em>Attach files</em> to add up to 10 files
+        (10 MB each, 20 MB together); programs and scripts can't be attached.</li>
       <li><strong>Organise:</strong> assign a conversation to a colleague, add an <em>internal note</em> (never emailed), and close it when done.</li>
-      <li><strong>Unsubscribe requests</strong> ("please remove me") are flagged in red. Press <em>Unsubscribe</em>: the opt-out is recorded on the
-        contact with the conversation as the reason. Check this view daily: POPIA requires you to honour these.</li>
+      <li><strong>Unsubscribe requests</strong> ("please remove me") are handled automatically when the request is clear and comes from the contact's
+        own address: the contact is unsubscribed, the conversation is closed and a note marked <em>Processed automatically</em> says so.
+        Requests MailHarbor isn't sure about (long emails, a different sender address, "I don't want to unsubscribe") are flagged in red under
+        <em>Unsubscribe requests</em>. Press <em>Unsubscribe</em>: the opt-out is recorded on the contact with the conversation as the reason.
+        Check this view daily: POPIA requires you to honour these.</li>
     </ol>
+    <p>An administrator can set how long closed conversations are kept (Settings → Replies). After that period they are deleted automatically;
+    open conversations are never deleted.</p>
     <div class="tip">Each campaign report has a <em>Replies</em> number, and each contact page lists the person's conversations.
     If the Inbox says replies aren't being collected, an administrator connects the replies mailbox in Settings → Replies.</div>`)],
   bounces: ['Bounces explained', raw(`
@@ -215,9 +255,10 @@ const G = {
   roles: ['Users & roles', raw(`
     <h2>Users and roles</h2>
     <table class="table table-sm"><thead><tr><th>Role</th><th>Can</th></tr></thead><tbody>
-      <tr><td><strong>Viewer</strong></td><td>See the dashboard, contacts, lists and reports. Cannot change anything or export personal data.</td></tr>
-      <tr><td><strong>Manager</strong></td><td>Everything a viewer can, plus add/edit contacts, manage lists, import, export, unsubscribe, suppress and resolve reviews.</td></tr>
-      <tr><td><strong>Administrator</strong></td><td>Everything, plus manage users, lift suppressions, erase contacts, view the audit log.</td></tr></tbody></table>
+      <tr><td><strong>Viewer</strong></td><td>See the dashboard, contacts, lists, campaigns, automations, reports and the Inbox. Cannot change anything, answer replies or export personal data.</td></tr>
+      <tr><td><strong>Manager</strong></td><td>Everything a viewer can, plus add/edit contacts, manage lists, import, export, write and send campaigns, choose A/B winners,
+        build, start and pause automations, answer replies (with attachments), unsubscribe, suppress and resolve reviews.</td></tr>
+      <tr><td><strong>Administrator</strong></td><td>Everything, plus Settings (including Inbox automatic unsubscribe and retention), manage users, lift suppressions, erase contacts, view the audit log.</td></tr></tbody></table>
     <p>Accounts lock for 15 minutes after 10 wrong passwords. Administrators reset passwords under <a href="#/users">Users</a>. An account marked <em>Managed by MailHarbor</em> is the support and recovery account; MailHarbor manages it.</p>`)],
 
   admin: ['For administrators', raw(`
@@ -227,7 +268,7 @@ const G = {
     monitors and backs up. You manage everything in the application from these screens. Emails go out through <strong>your own mail server</strong> (SMTP).</p>
     <ul><li><strong>Managed by MailHarbor</strong>: hosting, the database, daily backups, updates, monitoring and your web address.</li>
       <li><strong>Managed by you</strong> in <a href="#/settings">Settings</a>: organisation and postal address, email design (logo, colours, footer),
-      <strong>your mail server</strong> (Settings → Sending), sender and sending speed, replies and bounce mailboxes, webhook, Google Analytics tags and
+      <strong>your mail server</strong> (Settings → Sending), sender and sending speed, replies and bounce mailboxes (with automatic unsubscribe handling and how long conversations are kept), webhook, Google Analytics tags and
       compliance options. Under <a href="#/users">Users</a>: who has access. <a href="#/system">System health</a> shows whether everything works.</li></ul>
     <h3>Your mail server</h3>
     <p>Enter your provider's SMTP server, port, username and password under <a href="#/settings/sending">Settings → Sending</a>. <em>Check connection</em>

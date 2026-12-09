@@ -64,7 +64,8 @@ If a rollback is unavoidable:
 | Alerts | System health, logs | Any critical alert older than 1 hour |
 | Bounce and complaint rates | Campaign reports | Bounces > 5%, complaints > 0.1% |
 | Inbox mailbox | System health → *Replies mailbox connected* | Not green |
-| Unsubscribe requests waiting | Inbox → *Unsubscribe requests* | Older than 2 working days: remind the customer (POPIA) |
+| Unsubscribe requests waiting | Inbox → *Unsubscribe requests* (clear ones are processed automatically) | Older than 2 working days: remind the customer (POPIA) |
+| Automations | Automations screen | An active automation with people in it but no emails sent for 2 days |
 | Backups | System health → Backups | Older than 26 hours |
 | Errors | Logs, `level: 50` | Any new error message |
 
@@ -84,7 +85,8 @@ Record every report in the tracker with the version, instance, time and URL from
 - [ ] Every test customer has sent at least 2 real campaigns, with bounce and complaint rates within the limits above.
 - [ ] Replies reached the Inbox and answers threaded in the customers' real mail clients.
 - [ ] A restore has been tested on a customer-sized database.
-- [ ] Decisions taken on the open items in BETA_NOTES "Known limitations": attachments in answers, automatic handling
-  of unsubscribe requests, enforcing "ask once" for permission requests, conversation retention.
+- [ ] Attachments in answers, automatic unsubscribe handling, conversation retention, A/B tests and automations
+  (added during the beta) checked by at least two test customers; remaining items in BETA_NOTES "Known limitations"
+  decided.
 - [ ] Dropping the unused `portal.templates` table scheduled for a later migration (after the rollback window).
 - [ ] Version set to 1.0.0; CHANGELOG updated.

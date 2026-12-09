@@ -90,6 +90,26 @@ preferences and View in browser links. There are no per-campaign templates.
   reports are recorded as bounces. Use a mailbox dedicated to campaign replies, not someone's personal inbox.
 - Emails from people that reach the **bounce** mailbox are also put in the Inbox instead of being discarded.
 - Attachments up to 10 MB each are kept for download; larger ones are listed by name only.
+- **Answers with attachments:** managers can attach up to 10 files (10 MB each, 20 MB together) to an answer. Programs
+  and scripts (.exe, .bat, .js, .vbs and similar) are refused, because mail servers block them. Attachments are sent
+  through your mail server and kept with the conversation.
+- **Handle unsubscribe requests automatically** (on by default): when a reply clearly asks to be removed ("unsubscribe",
+  "opt out", "remove me", "stop sending"; English wording only) and comes from the contact's own address, MailHarbor
+  unsubscribes the contact straight away, using the unsubscribe scope under Compliance, closes the conversation and
+  adds a note saying so. It does not act when:
+  - the request is negated ("I don't want to unsubscribe");
+  - the email is long and the request is buried in it (more than about 600 characters of new text and no request in
+    the subject);
+  - the reply comes from a different address than the contact's (for example a forwarded email);
+  - no contact matches the sender.
+
+  Those stay under *Unsubscribe requests* for a person to check. Every automatic unsubscribe is in the audit log
+  (`inbox.auto_unsubscribed`). Switch it off if you want a person to confirm each one.
+- **Keep closed conversations for:** months (0 = keep them until deleted). Once an hour, conversations that are closed
+  and have had no activity for longer than that are deleted with their messages, notes and attachments. Open
+  conversations are never deleted. Each run is recorded in the audit log (`inbox.retention_purged`, with the number
+  deleted). Unsubscribes, suppressions and the contact remain; only the conversation goes. POPIA expects you to keep
+  personal information no longer than needed: 12–24 months suits most organisations.
 
 ### Sign-up forms on your website
 *Sign-up forms* gives each form a link and an embed code: an iframe pointing to `https://<your address>/f/<id>?embed=1`.
@@ -140,7 +160,7 @@ Then open **System health**. Everything marked critical must be green before the
 | Role | Can |
 |---|---|
 | Viewer | Read dashboards, contacts, lists, campaigns, reports. No exports |
-| Manager | Everything a viewer can, plus: contacts, lists, imports, exports, campaigns (write, test, send), images, suppress, review queue, System health |
+| Manager | Everything a viewer can, plus: contacts, lists, imports, exports, campaigns (write, test, send, choose the A/B winner), automations (build, start, pause), Inbox answers (with attachments), images, suppress, review queue, System health |
 | Administrator | Everything a manager can, plus: Settings, users, reactivation, erasure, list deletion, audit log |
 
 - Accounts lock for 15 minutes after 10 failed sign-ins. Administrators reset passwords under **Users → Edit**.
@@ -209,7 +229,10 @@ System health also shows:
 | Reactivate a suppressed contact | Suppression → find the address → *Lift* (admin; needs a reason and the new permission basis). The contact page links there |
 | POPIA access / erasure | Contact → *Data export* / *Erase* |
 | See who did what | Audit log (admin) |
-| Handle unsubscribe requests sent by email | Inbox → *Unsubscribe requests* → **Unsubscribe** (recorded on the contact) |
+| Handle unsubscribe requests sent by email | Clear requests are processed automatically (Settings → Replies). The rest: Inbox → *Unsubscribe requests* → **Unsubscribe** (recorded on the contact) |
+| Change how long conversations are kept | Settings → Replies → *Keep closed conversations for* |
+| Stop an email series | Automations → open it → **Pause** (nothing more is queued; already queued emails still go) |
+| Decide an A/B test early | Campaign → *A/B test* → **Choose A now** / **Choose B now** |
 | Rotate the webhook token | Settings → Bounces → *New token*; update the URL at your provider |
 | Change your mail server or its password | Settings → Sending → Your mail server |
 | Change your web address | Contact MailHarbor support |
@@ -222,5 +245,8 @@ System health also shows:
 | No bounces recorded | Bounce address set? Bounce mailbox green? Some providers rewrite the Return-Path, so use their webhook |
 | Many contacts in the review queue at one domain | Your domain or IP is being blocked there: check SPF/DKIM/DMARC, complaint rate and the provider's postmaster tools before releasing them |
 | Contacts imported but not on a list | Row report: suppressed, previously unsubscribed, or no consent basis |
+| An unsubscribe request was not processed automatically | Settings → Replies → automatic handling on? Long emails, negated wording, a different sender address or an unknown sender are left for a person on purpose |
+| An automation sends nothing | Is it active? Only people who join the list (or confirm) after it was started are enrolled; earlier members are not. The first email waits its delay after joining |
+| A/B campaign shows "waiting for the winner" | The rest of the audience is held until the test time is up. Choose a winner on the campaign page to send now |
 | Opens look unrealistically high | Apple Mail Privacy Protection and security scanners pre-load images. Rely on clicks |
 | Anything else | Contact MailHarbor support, with the time it happened and what you saw |

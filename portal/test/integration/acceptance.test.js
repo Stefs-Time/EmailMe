@@ -1427,6 +1427,9 @@ t('A/B test: a share gets subject A or B, the winner goes to everyone else; a us
   assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.audit_log WHERE action = 'campaign.ab_decided' AND target_id = $1`, [String(campId)])).rows[0].n, 1);
   const pdf = await http('admin', 'GET', `/api/reports/campaigns/${campId}/report.pdf`, undefined, { raw: true });
   assert.equal(pdf.status, 200);
+  const csv = await (await http('admin', 'GET', '/api/reports/campaigns.csv', undefined, { raw: true })).text();
+  assert.match(csv.split('\n')[0], /A\/B subject B,A\/B winner/);
+  assert.match(csv.split('\n').find((line) => line.startsWith(`${campId},`)), /,B\r?$/, 'the export names the winner');
 
   // Picking early: viewers cannot; a manager or admin can; only once.
   const camp2 = await newCampaign('AB early', [l.data.id]);

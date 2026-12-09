@@ -45,8 +45,13 @@ Added for 0.9.0 (beyond the original scope):
 | TC20 | Permission request | "Yes, you may contact me" records consent evidence once; suppressed people are never re-consented | **Automated ✔** | Consent record with campaign, time and IP; second click adds nothing; report and usage count it; segment on the consent method finds exactly those who said yes |
 | TC21 | Reply collected | A reply to a campaign appears in the Inbox, linked to the contact and campaign | **Automated ✔** (ingestion) / **Manual** (your replies mailbox) | Threaded by In-Reply-To; quoted "unsubscribe" text does not trigger a request; same email twice stored once; delivery reports still become bounces |
 | TC22 | Auto-reply and unsubscribe request | Out-of-office filed closed; "remove me" flagged; one click unsubscribes with the conversation as the reason | **Automated ✔** | Categories and states as described; contact unsubscribed; note added; conversation closed |
+| TC26 | Automatic unsubscribe from a reply | A short "please unsubscribe me" from the contact's own address unsubscribes them without anyone acting; unclear requests wait | **Automated ✔** | Contact unsubscribed, conversation closed, note *Processed automatically*, audit `inbox.auto_unsubscribed`; negated wording, a long email, another sender address and the setting switched off each leave the request open |
+| TC27 | Attachments in answers | An answer with files arrives with the files; programs and oversize files are refused | **Automated ✔** (test server) / **Manual** (real mail client) | Attachment received with its name and bytes and stored with the answer; `.exe` → 400; over 20 MB → 400; viewers 403 |
+| TC28 | Conversation retention | Closed, inactive conversations older than the period are deleted; open ones stay | **Automated ✔** | With 12 months: an old closed conversation and its messages are deleted, a recent one and an old open one stay; audit `inbox.retention_purged` with the count; 0 deletes nothing |
+| TC29 | A/B subject test | Test group split between A and B; the rest waits; the winner goes to everyone else | **Automated ✔** / **Manual** (real inboxes) | Variants assigned evenly; held recipients not sent; after the wait (or *Choose B now*) the rest receive subject B; report and CSV show the per-variant results and the winner; PDF generated; viewers cannot choose; 100 % puts everyone in the test |
+| TC30 | Automation | New list members receive the series in order, after the waits; earlier members and unsubscribed people do not | **Automated ✔** / **Manual** (real time) | Step 1 queued after its delay from joining, step 2 after its delay from step 1; members from before the start not enrolled; unsubscribed contact gets nothing more; can't start with unfinished emails; steps not in the campaign list; editing needs a pause; sent emails can't be removed |
 | TC23 | Answer a reply | The answer arrives threaded in the recipient's mail client; their next reply rejoins the conversation | **Automated ✔** (test server) / **Manual** (real mail client) | Subject "Re: …", In-Reply-To and References set, original quoted; viewers cannot answer (403) |
-| TC24 | Roles across every screen | Each role sees only its screens; no errors | **Automated ✔** (role crawl, see UAT_AUDIT round 3) | Viewer, manager and admin over 36 screens: refused routes refused, no page or API errors, no axe violations |
+| TC24 | Roles across every screen | Each role sees only its screens; no errors | **Automated ✔** (role crawl, see UAT_AUDIT round 5) | Viewer, manager and admin over 44 screens at desktop and phone width: refused routes refused, no page or API errors, no axe violations |
 | TC25 | Customer manages the mail server | The administrator sets their SMTP server in Settings → Sending; sending switches over; the password is never shown | **Automated ✔** (second test server) / **Manual** (your provider) | *Check connection* with wrong and right passwords; saved password encrypted and never returned; test email and a campaign go through the new server; clearing it returns to the default; internal addresses refused (SSRF unit test) |
 
 Additional automated checks:
@@ -144,7 +149,13 @@ Both are covered by the sign-off script below.
 13. **TC21–TC23:** a staff member replies to the campaign from step 4 from their own mail client. Within the replies
     mailbox interval it appears in the **Inbox**, linked to the campaign. Answer it from the Inbox; the answer arrives in
     their mail client in the same thread. They reply "please remove me": the conversation shows **Unsubscribe
-    request**; press **Unsubscribe** and confirm the contact shows *Unsubscribed*.
+    request**; press **Unsubscribe** and confirm the contact shows *Unsubscribed*. (With automatic handling on, a short
+    "please remove me" is processed by itself: the conversation closes with a *Processed automatically* note.)
+15. **TC27:** answer a reply with a PDF attached; it arrives with the attachment in the staff member's mail client.
+16. **TC29:** send a small campaign (≥ 10 staff addresses) with an A/B test at 50 % and a 1-hour wait, or press
+    *Choose A now*; both subjects arrive and the campaign page shows the result.
+17. **TC30:** create an automation on a test list with two emails (0 and 1 hour), start it, add a staff address to the
+    list; the first email arrives within a minute, the second after an hour.
 14. **TC19:** on the campaign report, click *Hard bounces* and *Unique clicks*: the lists show exactly the people from
     steps 5 and 9.
 

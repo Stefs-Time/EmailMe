@@ -37,9 +37,18 @@ instances, not from tenant IDs in a shared database.
 - **Inbox (replies):** replies to campaigns are collected from a replies mailbox (IMAP), classified (reply,
   auto-reply, unsubscribe request; delivery reports still become bounces) and threaded to the contact and campaign by
   our own Message-ID in their In-Reply-To/References, or by sender. Read safely (sanitised HTML in a sandbox, remote
-  images blocked, attachments download-only), answer by email with proper threading, add internal notes, assign, close,
-  and turn an unsubscribe request into a recorded unsubscribe in one click. Replies count on campaign reports and
-  contact pages.
+  images blocked, attachments download-only), answer by email with proper threading and attachments, add internal
+  notes, assign and close. Clear unsubscribe requests from the contact's own address are honoured automatically
+  (Settings → Replies; recorded on the contact, the conversation closed with a note); others become a recorded
+  unsubscribe in one click. Closed conversations can be deleted automatically after a retention period (months).
+  Replies count on campaign reports and contact pages.
+- **A/B tests (subject line):** a share of the audience (10–50 %, or everyone split in half) gets subject A or B at
+  random; after a wait (1 hour to 3 days) the subject with the higher unique open or click rate is sent to the rest.
+  Managers can choose the winner early. Results per subject on the campaign page, the PDF report and the CSV export.
+- **Automations:** an email series for everyone who joins a list (after confirming, for double opt-in lists). The first
+  email goes a set time after joining, each next one a set time after the previous one was sent. Emails are written
+  in the normal editor; each has its own report. The series stops for anyone who unsubscribes, is suppressed or leaves
+  the list, and runs once per person.
 - **Sign-up forms:**
   - **Pages:** each form has its own hosted page and embed code for your website, with your heading, fields, consent
     statement, button colour and thank-you message or page.
@@ -306,22 +315,26 @@ Back up the database, and you back up both.
 
 ## Testing status
 
-Verified in the build environment for 0.9.0 (23 Nov 2026):
+Verified in the build environment on 9 Dec 2026 (0.9.0 plus the unreleased changes in the CHANGELOG):
 - **Lint:** ESLint clean. **Dependencies:** `npm audit` reports 0 vulnerabilities (production and development).
-- **Unit tests (26):** configuration rules, mail-server address checks (SSRF), secret encryption, rendering and personalisation, the email layout and
+- **Unit tests (28):** configuration rules, mail-server address checks (SSRF), secret encryption, rendering and personalisation, the email layout and
   brand theme, DSN/ARF parsing, bounce rules and SMTP error classification, the builder renderer, UTM tagging, segment
   rule compilation, image compression.
-- **Integration tests (33)** against PostgreSQL 16 and a local SMTP server, through the real HTTP API and send path:
+- **Integration tests (36)** against PostgreSQL 16 and a local SMTP server, through the real HTTP API and send path:
   setup, security and roles, import, personalised sending, hard/soft/policy bounces, tracking, unsubscribe, complaints,
   suppression across re-imports, double opt-in, reactivation, POPIA erasure, SMTP outage → pause → resume, the builder,
   samples, platform pages, the permission request, image library, UTM tags, segments, sign-up forms, email design
   (including freezing at send), the upgrade from templates, report drill-downs, and the Inbox end to end (real RFC 822
-  replies, auto-replies, unsubscribe requests, threading of answers, permissions, erasure), and the customer-managed mail
-  server (encrypted password, check before saving, switching servers).
+  replies, auto-replies, unsubscribe requests, threading of answers, permissions, erasure), automatic unsubscribe
+  handling (negated, long and forwarded requests left alone), answers with attachments (blocked types, size limits),
+  conversation retention, A/B subject tests (variant split, held recipients, automatic and manual winner, report and
+  CSV), automations (enrolment only after start, waits, stop on unsubscribe, pause/edit/resume), and the
+  customer-managed mail server (encrypted password, check before saving, switching servers).
 - **Browser checks (Playwright, Chromium):**
-  - a role crawl of 36 screens as viewer, manager and admin (refused screens refused, no page or API errors, no axe
-    WCAG 2 A/AA violations);
-  - walkthroughs of the email design, the campaign editor, the report drill-downs and the Inbox on desktop and phone.
+  - a role crawl of 44 screens as viewer, manager and admin at desktop and phone width (refused screens refused, no
+    page or API errors, no axe WCAG 2 A/AA violations, no sideways scrolling);
+  - walkthroughs of the email design, the campaign editor, the report drill-downs, the Inbox (including attachments),
+    automations, A/B tests and Settings → Replies on desktop and phone.
 
   Details: [UAT_AUDIT.md](docs/internal/UAT_AUDIT.md) round 3.
 
@@ -341,13 +354,16 @@ The Docker image was built and smoke-tested for this release (non-root user, mig
 - No built-in DKIM signing. Use an SMTP provider that signs with DKIM for your domain.
 - Open tracking is approximate. Apple Mail Privacy Protection pre-loads images, and many clients block them. Treat clicks
   as the reliable engagement signal.
-- No A/B testing, automations or drip sequences.
+- A/B tests compare subject lines only (not content, sender or send time); the winner is chosen by unique open or
+  click rate without a significance test (the UI warns when the test group is small).
+- Automations have one trigger (joining a list), a linear series of up to 20 emails with delays in hours or days, and
+  no branches. A person goes through a series once.
 - Inbox:
-  - answers are plain text, without attachments;
+  - answers are plain text (attachments up to 10 files, 10 MB each, 20 MB together; programs and scripts refused);
   - one replies mailbox per instance, read on an interval (default 5 minutes);
-  - replies without reply headers are linked by sender to their latest campaign within 30 days (shown as such);
-  - conversations are kept until the contact is erased (no retention period yet).
-- Unsubscribe requests sent by email are flagged, not actioned automatically.
+  - replies without reply headers are linked by sender to their latest campaign within 30 days (shown as such).
+- Unsubscribe requests sent by email are actioned automatically only when clear (short, or in the subject; negations
+  such as "don't unsubscribe me" ignored) and from the contact's own address; the rest are flagged for a person.
 - `portal.templates` is kept, unused, for the rollback window of the upgrade (see CHANGELOG).
 
 ## Documentation

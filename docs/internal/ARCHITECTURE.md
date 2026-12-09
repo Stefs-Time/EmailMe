@@ -31,6 +31,8 @@
 | `src/engine/mailer.js` | Pooled nodemailer transport (TLS 1.2+), SMTP error classification |
 | `src/engine/bounces.js`, `bounceRules.js` | DSN/ARF parsing, classification, bounce processing and suppression |
 | `src/engine/mailbox.js` | IMAP bounce mailbox polling (imapflow) |
+| `src/engine/abtest.js` | A/B subject tests: per-variant stats, winner choice, release of held recipients |
+| `src/engine/automations.js` | Automations: enrolment from list joins, queueing due steps, activate/pause |
 | `src/engine/worker.js` | Worker loops and health/upkeep |
 | `src/modules/*` | REST API per feature; `public/` holds the recipient-facing pages and webhook |
 | `public/` | Single-page app: Bootstrap 5, ES modules, no build step, no inline script (strict CSP) |
@@ -81,6 +83,51 @@ On every save the server:
 - Answers go out directly through the SMTP transport with In-Reply-To/References and are stored as `direction = 'out'`
   with their send status; notes are `direction = 'note'`. Erasure deletes a contact's conversations; data exports
   include them.
+- **Attachments on answers:** `POST /api/inbox/conversations/:id/reply` accepts `multipart/form-data` (multer, memory
+  storage: ≤ 10 files, ≤ 10 MB each, ≤ 20 MB together, 4 fields of ≤ 200 KB; UTF-8 file names). Program/script
+  extensions are refused (400); file names are stripped of control characters. The files go to nodemailer, and the
+  outgoing message and its `inbox_attachments` rows are inserted in one transaction after the SMTP send succeeds.
+  JSON bodies still work for answers without files.
+- **Automatic unsubscribe** (`settings.inbox_auto_unsubscribe`, default on): in `ingestReply`, an
+  `unsubscribe_request` is honoured at once only if a contact is linked, the sender address equals the contact's
+  email, the request is not negated (`NEGATED` strips "don't / didn't / never … unsubscribe" before matching) and
+  either the subject asks or the new text is ≤ 600 characters. `honourUnsubscribe()` is shared with the manual
+  *Unsubscribe* button: it applies the Compliance scope (global, or the campaign's lists), records the reason, adds a
+  note (`source = 'automatic'` for the automatic path), closes the conversation and audits `inbox.auto_unsubscribed`
+  or `inbox.unsubscribed`. Anything else stays in the queue for a person.
+- **Retention** (`settings.inbox_retention_months`, 0–120, default 0 = keep): the worker's hourly housekeeping calls
+  `purgeOldConversations()`, which deletes closed conversations whose `last_message_at` and `updated_at` are older
+  than N months, in batches of 500 (messages, notes and attachments cascade), and audits `inbox.retention_purged`
+  with the count.
+
+**A/B subject tests** (migration 010; `engine/abtest.js`): `campaigns.ab_enabled`, `ab_subject_b`, `ab_test_percent`
+(10–50, or 100 = split everyone without a winner send), `ab_metric` (`opens`/`clicks`), `ab_wait_hours` (1–72),
+`ab_winner`, `ab_decided_at`, `ab_decision`. At start, `assignVariants()` marks `floor(n·pct/200)` (at least 1)
+random recipients each as `messages.variant` `a` and `b`; everyone else is queued with `next_attempt_at = 'infinity'`
+so the sender never claims them. `sendOne` uses subject B for variant `b`, for held recipients once `ab_winner = 'b'`,
+and for test sends that ask for it. The scheduler's `decideDueTests()` picks the winner when `started_at +
+ab_wait_hours` has passed (higher open or click rate among sent test messages; tie → A), sets `ab_winner`, releases
+the held messages (`next_attempt_at = NOW()`) and audits `campaign.ab_decided`. `POST /api/campaigns/:id/ab-winner`
+(campaigns:send) does the same on demand. Readiness requires subject B, a different subject and ≥ 10 recipients.
+Reports, the CSV export and the PDF show both subjects and per-variant results.
+
+**Automations** (migration 010; `engine/automations.js`, `modules/automations/routes.js`): `automations` (trigger
+`list_joined`, `list_id` RESTRICT, status `draft/active/paused`, `starts_from`), `automation_steps` (one campaign each,
+`position`, `delay_hours` 0–8760) and `automation_enrolments` (automation × contact, `joined_at`). Each step is a
+normal campaign row with `automation_id` set, so the editor, rendering, tracking and per-email report are reused;
+these campaigns are excluded from the campaign list, campaign totals, benchmark and performance (`NOT_AUTOMATION`),
+and cannot be sent, scheduled, duplicated or deleted as campaigns (`STEP_CONFLICT`). Activating checks every step's
+readiness, freezes each step's content (`freezeContent`: links, UTM, `layout_html`), targets the automation's list
+and sets `starts_from` the first time. The scheduler (advisory lock 74219044) runs `runAutomations()`:
+- `enrol`: list members that are `subscribed` and joined (or confirmed) at or after `starts_from`;
+- `queueDue`: one `messages` row per due step and contact. Step 1 is due at `joined_at + delay`; later steps at the
+  previous step's `sent_at + delay`. A step is never due before it was created (adding a step later does not
+  back-fill), and only for contacts still subscribed and not suppressed; an existing message for that (campaign, contact)
+  prevents repeats.
+
+Pausing returns the steps to `draft` so they can be edited; already-queued messages still go. The list cannot change
+after the first start; an automation can be deleted only before it has sent anything; a list used by an automation
+cannot be deleted (409).
 
 **Report details** (`modules/reports/details.js`, `GET /api/reports/details`) back every clickable number: `kind`
 `recipients` (per campaign, by outcome or clicked link), `bounces`, `events` (recipient actions) and `messages`. Filters
@@ -117,9 +164,9 @@ back wraps it as one HTML block.
 | Loop | Interval | Work |
 |---|---|---|
 | sender | 1 s | Token bucket at *emails per second*, plus the optional *maximum per hour*. Claims due `queued` messages with `FOR UPDATE SKIP LOCKED`, renders and sends them, records the result |
-| scheduler | 15 s | `scheduled` campaigns whose `send_at` has passed → start |
+| scheduler | 15 s | Under advisory lock: `scheduled` campaigns whose `send_at` has passed → start; due A/B tests → winner; automations → enrol and queue due emails |
 | mailbox | 30 s check, runs every *N* minutes | IMAP poll under an advisory lock; at most 200 messages per run; processed mail moved to `MailHarbor-Processed` or deleted |
-| upkeep | 60 s | Worker heartbeat, completes finished campaigns, configuration alerts (public URL, bounce mailbox), backup freshness |
+| upkeep | 60 s | Worker heartbeat, completes finished campaigns, configuration alerts (public URL, bounce mailbox), backup freshness; hourly housekeeping including Inbox retention |
 
 ### Message lifecycle
 
@@ -266,7 +313,9 @@ report (`GET /api/reports/usage`).
 | `forms`, `form_submissions` | Sign-up forms (lists, settings jsonb, public token) and their outcomes |
 | `images` | Image library: compressed bytes (`bytea`), dimensions, sizes, SHA-256, public token |
 | `campaigns`, `campaign_lists` | Content and targeting; content is a builder document in `body_json` (`editor = 'builder'`), with the server-rendered result in `body_html` and, once started, the frozen `layout_html`. (`templates` is unused since migration 007); campaign status `draft → scheduled → sending ⇄ paused → sent` or `cancelled` |
-| `messages` | One row per recipient email (campaign, opt-in, test); token, status, attempts, timestamps, error |
+| `messages` | One row per recipient email (campaign, opt-in, test); token, status, attempts, timestamps, error; `variant` (A/B) |
+| `automations`, `automation_steps`, `automation_enrolments` | Email series: trigger list and status; ordered steps (one campaign each, delay); who joined when |
+| `conversations`, `inbox_messages`, `inbox_attachments` | Inbox: conversations, incoming/outgoing messages and notes, stored attachments |
 | `links`, `tracking_events` | Campaign links; opens and clicks |
 | `bounce_events` | Every bounce with source, codes, classification, action taken |
 | `suppressions` | The suppression register (email hash, reason, evidence, lifted by/at) |

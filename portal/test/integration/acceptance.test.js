@@ -1364,6 +1364,186 @@ t('inbox: clear unsubscribe requests are processed automatically, answers carry 
   await http('admin', 'PUT', '/api/settings', { inbox_retention_months: 0 });
 });
 
+t('A/B test: a share gets subject A or B, the winner goes to everyone else; a user can pick early', async () => {
+  const { chooseWinner } = require('../../src/engine/abtest');
+  assert.deepEqual(chooseWinner({ a: { open_rate: 10 }, b: { open_rate: 12 } }, 'opens'), { winner: 'b', reason: 'higher' });
+  assert.deepEqual(chooseWinner({ a: { open_rate: 10 }, b: { open_rate: 10 } }, 'opens'), { winner: 'a', reason: 'tie' });
+  assert.deepEqual(chooseWinner({ a: { click_rate: 3, open_rate: 1 }, b: { click_rate: 2, open_rate: 50 } }, 'clicks'), { winner: 'a', reason: 'higher' });
+
+  const l = await http('admin', 'POST', '/api/lists', { name: 'AB list', optin: 'single' });
+  for (let i = 0; i < 20; i += 1) {
+    await http('admin', 'POST', '/api/contacts', { email: `ab-${i}@ok.example`, firstName: `P${i}`, listIds: [l.data.id], consent: { method: 'web_form' } });
+  }
+  const campId = await newCampaign('AB campaign', [l.data.id]);
+  const orig = (await http('admin', 'GET', `/api/campaigns/${campId}`)).data;
+  const put = (extra) => http('admin', 'PUT', `/api/campaigns/${campId}`, {
+    name: orig.name, subject: 'Subject A for {{ first_name }}', preheader: '', from_name: '', from_email: '', reply_to: '',
+    body_json: orig.body_json, track_opens: true, track_clicks: true, list_ids: [l.data.id], ...extra });
+  assert.equal((await put({ ab_enabled: true, ab_test_percent: 15 })).status, 422, 'only the offered test sizes');
+  await put({ ab_enabled: true, ab_subject_b: '' });
+  assert.equal((await http('admin', 'GET', `/api/campaigns/${campId}`)).data.problems.some((p) => /subject B/.test(p)), true);
+  await put({ ab_enabled: true, ab_subject_b: 'Subject B for {{ first_name }}', ab_test_percent: 20, ab_metric: 'opens', ab_wait_hours: 4, track_opens: false });
+  assert.ok((await http('admin', 'GET', `/api/campaigns/${campId}`)).data.problems.some((p) => /open tracking is off/.test(p)));
+  await put({ ab_enabled: true, ab_subject_b: 'Subject B for {{ first_name }}', ab_test_percent: 20, ab_metric: 'opens', ab_wait_hours: 4 });
+  assert.deepEqual((await http('admin', 'GET', `/api/campaigns/${campId}`)).data.problems, []);
+
+  // A test email per subject.
+  sink.messages.length = 0;
+  const tst = await http('admin', 'POST', `/api/campaigns/${campId}/test`, { emails: ['ab-tester@ok.example'] });
+  assert.equal(tst.data.queued, 2);
+  await drain();
+  assert.deepEqual(sinkTo('ab-tester@ok.example').map((m) => m.parsed.subject.replace(/^\[TEST\]\s*/, '')).sort(), ['Subject A for Thandi', 'Subject B for Thandi']);
+
+  // Start: 2 get A, 2 get B, 16 wait.
+  sink.messages.length = 0;
+  assert.equal((await http('admin', 'POST', `/api/campaigns/${campId}/send`)).status, 200);
+  const split = (await pool.query(
+    `SELECT variant, COUNT(*)::int AS n, BOOL_AND(next_attempt_at = 'infinity') AS held FROM portal.messages WHERE campaign_id = $1 AND kind = 'campaign' GROUP BY variant ORDER BY variant`, [campId])).rows;
+  assert.deepEqual(split, [{ variant: 'a', n: 2, held: false }, { variant: 'b', n: 2, held: false }, { variant: null, n: 16, held: true }]);
+  await drain();
+  assert.equal(sink.messages.length, 4, 'only the test group is sent');
+  assert.equal(sink.messages.filter((m) => /^Subject B for P\d+$/.test(m.parsed.subject)).length, 2);
+  assert.equal((await http('admin', 'GET', `/api/campaigns/${campId}`)).data.status, 'sending', 'waits for the result');
+
+  // B is opened more; the wait is over: the worker decides and sends B to the rest.
+  const { rows: bMsgs } = await pool.query(`SELECT id, uuid FROM portal.messages WHERE campaign_id = $1 AND variant = 'b'`, [campId]);
+  await fetch(`${base}/t/o/${bMsgs[0].uuid}.gif`);
+  await worker.startDue();
+  assert.equal((await pool.query('SELECT ab_winner FROM portal.campaigns WHERE id = $1', [campId])).rows[0].ab_winner, null, 'not before the wait');
+  await pool.query(`UPDATE portal.campaigns SET started_at = NOW() - INTERVAL '5 hours' WHERE id = $1`, [campId]);
+  await worker.startDue();
+  const decided = (await http('admin', 'GET', `/api/campaigns/${campId}`)).data;
+  assert.equal(decided.ab_winner, 'b');
+  assert.equal(decided.ab_decision.reason, 'higher');
+  assert.equal(decided.ab_decision.b.opened, 1);
+  sink.messages.length = 0;
+  await drain();
+  assert.equal(sink.messages.length, 16);
+  assert.ok(sink.messages.every((m) => /^Subject B for P\d+$/.test(m.parsed.subject)), 'the rest get the winning subject');
+  const rep = (await http('admin', 'GET', `/api/reports/campaigns/${campId}`)).data;
+  assert.equal(rep.campaign.status, 'sent');
+  assert.deepEqual([rep.ab.a.sent, rep.ab.b.sent, rep.ab.rest.sent], [2, 2, 16]);
+  assert.equal(rep.ab.b.open_rate, 50);
+  assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.audit_log WHERE action = 'campaign.ab_decided' AND target_id = $1`, [String(campId)])).rows[0].n, 1);
+  const pdf = await http('admin', 'GET', `/api/reports/campaigns/${campId}/report.pdf`, undefined, { raw: true });
+  assert.equal(pdf.status, 200);
+
+  // Picking early: viewers cannot; a manager or admin can; only once.
+  const camp2 = await newCampaign('AB early', [l.data.id]);
+  const b2 = (await http('admin', 'GET', `/api/campaigns/${camp2}`)).data;
+  await http('admin', 'PUT', `/api/campaigns/${camp2}`, { name: b2.name, subject: 'A2', preheader: '', from_name: '', from_email: '', reply_to: '',
+    body_json: b2.body_json, track_opens: true, track_clicks: true, list_ids: [l.data.id], ab_enabled: true, ab_subject_b: 'B2', ab_test_percent: 100, ab_wait_hours: 24 });
+  assert.equal((await http('admin', 'POST', `/api/campaigns/${camp2}/ab-winner`, { variant: 'a' })).status, 409, 'not before it starts');
+  assert.equal((await http('admin', 'POST', `/api/campaigns/${camp2}/send`)).status, 200);
+  assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.messages WHERE campaign_id = $1 AND variant IS NULL`, [camp2])).rows[0].n, 0, '100 %: everyone is in the test');
+  assert.equal((await http('viewer', 'POST', `/api/campaigns/${camp2}/ab-winner`, { variant: 'a' })).status, 403);
+  const early = await http('admin', 'POST', `/api/campaigns/${camp2}/ab-winner`, { variant: 'a' });
+  assert.equal(early.status, 200, JSON.stringify(early));
+  assert.equal(early.data.ab_decision.reason, 'chosen');
+  assert.equal((await http('admin', 'POST', `/api/campaigns/${camp2}/ab-winner`, { variant: 'b' })).status, 409);
+  await drain();
+  // Duplicating keeps the test set-up, not the result.
+  const dup = await http('admin', 'POST', `/api/campaigns/${camp2}/duplicate`);
+  const copy = (await http('admin', 'GET', `/api/campaigns/${dup.data.id}`)).data;
+  assert.deepEqual([copy.ab_enabled, copy.ab_subject_b, copy.ab_winner], [true, 'B2', null]);
+});
+
+t('automations: people who join a list get the series in order; it stops when they leave; edits need a pause', async () => {
+  const l = await http('admin', 'POST', '/api/lists', { name: 'Welcome list', optin: 'single' });
+  await http('admin', 'POST', '/api/contacts', { email: 'au-before@ok.example', firstName: 'Before', listIds: [l.data.id], consent: { method: 'web_form' } });
+  assert.equal((await http('viewer', 'POST', '/api/automations', { name: 'Welcome', list_id: l.data.id })).status, 403);
+  const created = await http('admin', 'POST', '/api/automations', { name: 'Welcome series', list_id: l.data.id });
+  assert.equal(created.status, 201, JSON.stringify(created));
+  const autoId = created.data.id;
+  assert.equal(created.data.status, 'draft');
+  assert.equal(created.data.steps.length, 1);
+  const step1 = created.data.steps[0];
+  assert.equal(step1.delay_hours, 0);
+  // The emails are edited like campaigns but are not campaigns.
+  assert.equal((await http('admin', 'GET', '/api/campaigns?per_page=100')).data.some((c) => c.id === step1.campaign.id), false);
+  const editStep = async (campaignId, subject) => {
+    const cur = (await http('admin', 'GET', `/api/campaigns/${campaignId}`)).data;
+    return http('admin', 'PUT', `/api/campaigns/${campaignId}`, { name: cur.name, subject, preheader: '', from_name: '', from_email: '', reply_to: '',
+      body_html: '<p>Hi {{ first_name }}, welcome.</p>', track_opens: true, track_clicks: true, list_ids: [], ab_enabled: true, ab_subject_b: 'ignored' });
+  };
+  assert.equal((await editStep(step1.campaign.id, 'Welcome, {{ first_name }}')).status, 200);
+  const s1 = (await http('admin', 'GET', `/api/campaigns/${step1.campaign.id}`)).data;
+  assert.equal(s1.ab_enabled, false, 'automation emails are not A/B tested');
+  assert.equal(s1.automation.id, autoId);
+  assert.equal((await http('admin', 'POST', `/api/campaigns/${step1.campaign.id}/send`)).status, 409, 'started only through the automation');
+  assert.equal((await http('admin', 'DELETE', `/api/campaigns/${step1.campaign.id}`)).status, 409);
+  const added = await http('admin', 'POST', `/api/automations/${autoId}/steps`, { delay_hours: 48 });
+  assert.equal(added.status, 201);
+  const step2 = added.data.steps[1];
+  assert.equal(step2.position, 2);
+  // Not ready: email 2 has no subject.
+  const notReady = await http('admin', 'POST', `/api/automations/${autoId}/activate`);
+  assert.equal(notReady.status, 422);
+  assert.ok(notReady.error.details.some((d) => /^Email 2: Add a subject line/.test(d.message)), JSON.stringify(notReady.error));
+  assert.equal((await editStep(step2.campaign.id, 'Two days in, {{ first_name }}')).status, 200);
+  assert.equal((await http('viewer', 'POST', `/api/automations/${autoId}/activate`)).status, 403);
+  const act = await http('admin', 'POST', `/api/automations/${autoId}/activate`);
+  assert.equal(act.status, 200, JSON.stringify(act));
+  assert.equal(act.data.status, 'active');
+  assert.ok(act.data.steps.every((st) => st.campaign.status === 'sending'));
+  assert.equal((await editStep(step1.campaign.id, 'Changed')).status, 409, 'no edits while active');
+  assert.equal((await http('admin', 'DELETE', `/api/lists/${l.data.id}`)).status, 409, 'the list is in use');
+
+  // Joining after activation starts the series; people already on the list do not get it.
+  await http('admin', 'POST', '/api/contacts', { email: 'au-new@ok.example', firstName: 'Nia', listIds: [l.data.id], consent: { method: 'web_form' } });
+  await http('admin', 'POST', '/api/contacts', { email: 'au-leaver@ok.example', firstName: 'Lee', listIds: [l.data.id], consent: { method: 'web_form' } });
+  sink.messages.length = 0;
+  await worker.startDue();
+  await drain();
+  assert.deepEqual(sinkTo('au-new@ok.example').map((m) => m.parsed.subject), ['Welcome, Nia']);
+  assert.equal(sinkTo('au-before@ok.example').length, 0);
+  assert.match(sinkTo('au-new@ok.example')[0].parsed.html, /\/u\//, 'with an unsubscribe link');
+  await worker.startDue();
+  await drain();
+  assert.equal(sinkTo('au-new@ok.example').length, 1, 'email 2 waits 48 hours');
+  assert.equal((await http('admin', 'GET', `/api/campaigns/${step1.campaign.id}`)).data.status, 'sending', 'automation emails never complete');
+
+  // Lee leaves the list; 48 hours later only Nia gets email 2.
+  const lee = await contact('au-leaver@ok.example');
+  assert.equal((await http('admin', 'POST', '/api/contacts/actions', { action: 'unsubscribe', ids: [lee.id] })).status, 200);
+  // Simulate 49 hours passing (emails and the automation's set-up both moved back).
+  await pool.query(`UPDATE portal.messages SET sent_at = NOW() - INTERVAL '49 hours' WHERE campaign_id = $1`, [step1.campaign.id]);
+  await pool.query(`UPDATE portal.automation_steps SET created_at = NOW() - INTERVAL '3 days' WHERE automation_id = $1`, [autoId]);
+  sink.messages.length = 0;
+  await worker.startDue();
+  await drain();
+  assert.deepEqual(sinkTo('au-new@ok.example').map((m) => m.parsed.subject), ['Two days in, Nia']);
+  assert.equal(sinkTo('au-leaver@ok.example').length, 0, 'the series stops for someone who unsubscribed');
+  // Joining again does not restart it.
+  await worker.startDue();
+  assert.equal((await pool.query(`SELECT COUNT(*)::int AS n FROM portal.automation_enrolments WHERE automation_id = $1`, [autoId])).rows[0].n, 2);
+
+  // Results, pause, edit, resume; what has been sent cannot be removed.
+  const view = (await http('viewer', 'GET', `/api/automations/${autoId}`)).data;
+  assert.equal(view.enrolled, 2);
+  assert.deepEqual(view.steps.map((st) => st.campaign.sent), [2, 1]);
+  const listed = (await http('viewer', 'GET', '/api/automations')).data.find((a) => a.id === autoId);
+  assert.deepEqual([listed.steps, listed.enrolled, listed.sent], [2, 2, 3]);
+  assert.equal((await http('admin', 'POST', `/api/automations/${autoId}/pause`)).data.status, 'paused');
+  assert.equal((await editStep(step2.campaign.id, 'Day two, {{ first_name }}')).status, 200);
+  assert.equal((await http('admin', 'DELETE', `/api/automations/${autoId}/steps/${step1.id}`)).status, 409);
+  assert.equal((await http('admin', 'DELETE', `/api/automations/${autoId}`)).status, 409);
+  const changeList = await http('admin', 'PUT', `/api/automations/${autoId}`, { name: 'Welcome series', list_id: listId });
+  assert.equal(changeList.status, 409);
+  const step3 = (await http('admin', 'POST', `/api/automations/${autoId}/steps`, { delay_hours: 24 })).data.steps[2];
+  assert.equal((await http('admin', 'PATCH', `/api/automations/${autoId}/steps/${step3.id}`, { delay_hours: 9000 })).status, 422);
+  assert.equal((await http('admin', 'PATCH', `/api/automations/${autoId}/steps/${step3.id}`, { delay_hours: 12 })).data.steps[2].delay_hours, 12);
+  assert.equal((await http('admin', 'DELETE', `/api/automations/${autoId}/steps/${step3.id}`)).data.steps.length, 2);
+  assert.equal((await http('admin', 'POST', `/api/automations/${autoId}/activate`)).data.status, 'active');
+  assert.equal((await pool.query('SELECT subject FROM portal.campaigns WHERE id = $1', [step2.campaign.id])).rows[0].subject, 'Day two, {{ first_name }}');
+
+  // A draft automation that never sent can be deleted with its emails.
+  const tmp = (await http('admin', 'POST', '/api/automations', { name: 'Temp', list_id: l.data.id })).data;
+  assert.equal((await http('admin', 'DELETE', `/api/automations/${tmp.id}`)).status, 200);
+  assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM portal.campaigns WHERE automation_id = $1', [tmp.id])).rows[0].n, 0);
+  await http('admin', 'POST', `/api/automations/${autoId}/pause`);
+});
+
 t('mail server in Settings: the customer manages it; password encrypted and never returned; sending switches over', async () => {
   const own = await startSink({ user: 'cust', pass: 'cust-pass-2026' });
   try {

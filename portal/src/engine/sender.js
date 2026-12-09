@@ -30,6 +30,43 @@ function extractLinks(html) {
 }
 
 /**
+ * Freezes what is sent: the content and the email design as they are now, the
+ * Google Analytics tags, and the trackable links. Used when a campaign starts
+ * and when an automation is activated (for each of its emails).
+ * `c` needs body_html, body_json, editor, utm_enabled, utm_campaign, name.
+ */
+async function freezeContent(client, c, s, publicUrl) {
+  const parts = emailParts(c, s || {});
+  const utm = s ? utmParamsFor(c, s) : null;
+  for (const url of extractLinks(addUtm(parts.content, utm, publicUrl))) {
+    await client.query(
+      `INSERT INTO portal.links (campaign_id, url) VALUES ($1, $2) ON CONFLICT (campaign_id, url) DO NOTHING`, [c.id, url]);
+  }
+  await client.query(
+    `UPDATE portal.campaigns SET utm_params = $2, body_html = $3, layout_html = $4, updated_at = NOW() WHERE id = $1`,
+    [c.id, utm, parts.content, parts.layout]);
+  return parts;
+}
+
+/**
+ * A/B test: splits a share of the recipients at random between subject A and
+ * subject B. Everyone else is held (next_attempt_at = infinity) until the
+ * winner is chosen (engine/abtest.js). With 100 %, everyone is in the test.
+ */
+async function assignVariants(client, campaignId, percent, n) {
+  if (n < 2) return { a: n, b: 0, rest: 0 };
+  const per = percent >= 100 ? Math.ceil(n / 2) : Math.max(1, Math.floor((n * percent) / 200));
+  const test = percent >= 100 ? n : Math.min(n, per * 2);
+  await client.query(
+    `WITH r AS (SELECT id, ROW_NUMBER() OVER (ORDER BY random()) AS rn FROM portal.messages WHERE campaign_id = $1 AND kind = 'campaign')
+     UPDATE portal.messages m SET
+            variant = CASE WHEN r.rn <= $2 THEN 'a' WHEN r.rn <= $3 THEN 'b' ELSE NULL END,
+            next_attempt_at = CASE WHEN r.rn <= $3 THEN m.next_attempt_at ELSE 'infinity'::timestamptz END
+       FROM r WHERE m.id = r.id`, [campaignId, per, test]);
+  return { a: per, b: test - per, rest: n - test };
+}
+
+/**
  * Starts a draft or scheduled campaign: freezes the recipient list (one
  * message per eligible contact) and switches it to "sending".
  * Returns the number of recipients, or null if it was not startable.
@@ -43,10 +80,10 @@ async function startCampaign(pool, campaignId, settings = null) {
     await client.query('BEGIN');
     const { rows } = await client.query(
       `SELECT c.id, c.name, c.body_html, c.body_json, c.editor, c.status, c.started_at, c.utm_enabled, c.utm_campaign, c.segment_id,
-              sg.name AS seg_name, sg.rules AS seg_rules
+              c.automation_id, c.ab_enabled, c.ab_test_percent, sg.name AS seg_name, sg.rules AS seg_rules
          FROM portal.campaigns c LEFT JOIN portal.segments sg ON sg.id = c.segment_id WHERE c.id = $1 FOR UPDATE OF c`, [campaignId]);
     const c = rows[0];
-    if (!c || !['draft', 'scheduled'].includes(c.status)) {
+    if (!c || c.automation_id || !['draft', 'scheduled'].includes(c.status)) {
       await client.query('ROLLBACK');
       return null;
     }
@@ -54,7 +91,7 @@ async function startCampaign(pool, campaignId, settings = null) {
     const params = [campaignId];
     const seg = segmentClause(c.seg_rules, params);
     // Freeze what is sent: the content and the email design as they are now.
-    const parts = emailParts(c, s || {});
+    const parts = await freezeContent(client, c, s, publicUrl);
     const once = asksPermission(parts.content) ? ` AND ${NOT_ASKED_BEFORE('c')}` : '';
     const ins = await client.query(
       `INSERT INTO portal.messages (kind, campaign_id, contact_id, email)
@@ -66,15 +103,9 @@ async function startCampaign(pool, campaignId, settings = null) {
         ORDER BY c.id
        ON CONFLICT DO NOTHING`, params);
     if (c.segment_id) await client.query('UPDATE portal.campaigns SET segment_name = $2 WHERE id = $1', [campaignId, c.seg_name]);
-    const utm = s ? utmParamsFor(c, s) : null;
-    for (const url of extractLinks(addUtm(parts.content, utm, publicUrl))) {
-      await client.query(
-        `INSERT INTO portal.links (campaign_id, url) VALUES ($1, $2) ON CONFLICT (campaign_id, url) DO NOTHING`, [campaignId, url]);
-    }
+    if (c.ab_enabled) await assignVariants(client, campaignId, c.ab_test_percent, ins.rowCount);
     await client.query(
-      `UPDATE portal.campaigns SET status = 'sending', started_at = NOW(), pause_reason = NULL, utm_params = $2,
-              body_html = $3, layout_html = $4, updated_at = NOW() WHERE id = $1`,
-      [campaignId, utm, parts.content, parts.layout]);
+      `UPDATE portal.campaigns SET status = 'sending', started_at = NOW(), pause_reason = NULL, updated_at = NOW() WHERE id = $1`, [campaignId]);
     await client.query('COMMIT');
     return ins.rowCount;
   } catch (err) {
@@ -197,6 +228,9 @@ class Sender {
       } else {
         campaign = await this.campaign(msg.campaign_id);
         if (!campaign) return this.finish(msg, 'skipped', 'Campaign deleted');
+        // A/B test: the recipient's subject, or the winner's for everyone after the test.
+        const variant = msg.kind === 'test' ? msg.payload?.variant : (msg.variant || campaign.ab_winner);
+        if (campaign.ab_enabled && variant === 'b' && campaign.ab_subject_b) campaign = { ...campaign, subject: campaign.ab_subject_b };
       }
       const recipient = contact || { email: msg.email, ...(msg.payload?.sample || {}) };
       const rendered = renderMessage({
@@ -277,7 +311,7 @@ class Sender {
   async completeFinished() {
     const { rows } = await this.pool.query(
       `UPDATE portal.campaigns c SET status = 'sent', finished_at = NOW(), updated_at = NOW()
-        WHERE c.status = 'sending'
+        WHERE c.status = 'sending' AND c.automation_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM portal.messages m WHERE m.campaign_id = c.id AND m.kind = 'campaign' AND m.status IN ('queued', 'sending'))
         RETURNING c.id`);
     return rows.map((r) => r.id);
@@ -302,4 +336,4 @@ async function queueOptin(db, contactId) {
   return true;
 }
 
-module.exports = { Sender, startCampaign, extractLinks, queueOptin, recipientEvent };
+module.exports = { Sender, startCampaign, freezeContent, assignVariants, extractLinks, queueOptin, recipientEvent };

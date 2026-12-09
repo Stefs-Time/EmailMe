@@ -424,3 +424,12 @@ a.num-link { color: inherit; font-weight: 600; text-decoration: none; }
   .table-responsive > .table:has(> thead > tr > th:nth-child(6)) { min-width: 800px; }
   .table-responsive > .table:has(> thead > tr > th:nth-child(7)) { min-width: 920px; }
 }
+
+/* Automations: the series as a vertical timeline */
+.automation-steps { position: relative; }
+.automation-step { position: relative; padding-left: 1.5rem; }
+.automation-step::before { content: ""; position: absolute; left: .45rem; top: 0; bottom: 0; border-left: 2px dashed var(--bs-border-color); }
+.automation-step:last-child::before { bottom: 50%; }
+.automation-wait { padding: .5rem 0; }
+.automation-step .card { margin-bottom: .25rem; }
+.automation-stats > div { min-width: 6.5rem; }

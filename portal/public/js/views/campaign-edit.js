@@ -1,5 +1,6 @@
-// Campaign editor: 1 Audience → 2 Email (subject, sender, content) → 3 Review & send.
+// Campaign editor: 1 Audience → 2 Email (subject, sender, content, optional A/B test) → 3 Review & send.
 // The header and footer of every email come from Settings → Email design; a campaign is only its content.
+// The same editor edits the emails of an automation (c.automation set): no audience, no sending from here.
 import { get, put, post, del } from '../api.js';
 import { html, raw, mount, $, $$, num, loading, toast, errorToast, formModal, confirmModal } from '../ui.js';
 import { createBuilder } from '../builder.js';
@@ -7,6 +8,7 @@ import { tagBar, enableTagChips, readableTags } from '../tags.js';
 import { pickSample, getSample } from '../samples.js';
 
 /** Mirrors the server's default utm_campaign (slug of the campaign name). */
+const delayText = (h) => (!h ? 'straight away' : h % 24 === 0 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hour${h === 1 ? '' : 's'}`);
 const slug = (str) => String(str || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'campaign';
 
@@ -16,6 +18,7 @@ export async function render(el, ctx, [id]) {
     get(`/campaigns/${id}`), get('/contacts/facets'), get('/segments'),
   ]);
   if (c.status !== 'draft' && c.status !== 'scheduled') { location.hash = `#/campaigns/${id}`; return undefined; }
+  const step = c.automation;
   let dirty = false;
   let saving = null;
   let timer;
@@ -25,13 +28,15 @@ export async function render(el, ctx, [id]) {
   const advancedNonDefault = !c.track_opens || !c.track_clicks || c.utm_enabled === false || c.utm_campaign;
 
   mount(el, html`
-    <nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="#/campaigns">Campaigns</a></li><li class="breadcrumb-item active">${c.name}</li></ol></nav>
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small">${step
+      ? html`<li class="breadcrumb-item"><a href="#/automations">Automations</a></li><li class="breadcrumb-item"><a href="#/automations/${step.id}">${step.name}</a></li><li class="breadcrumb-item active">Email ${step.position}</li>`
+      : html`<li class="breadcrumb-item"><a href="#/campaigns">Campaigns</a></li><li class="breadcrumb-item active">${c.name}</li>`}</ol></nav>
     <div class="page-head">
-      <div><h1>${c.status === 'scheduled' ? 'Scheduled campaign' : 'Edit campaign'}</h1><p id="save-state" aria-live="polite">All changes saved</p></div>
+      <div><h1>${step ? `Email ${step.position} of “${step.name}”` : c.status === 'scheduled' ? 'Scheduled campaign' : 'Edit campaign'}</h1><p id="save-state" aria-live="polite">All changes saved</p></div>
       <div class="d-flex gap-2 flex-wrap">
-        <button class="btn btn-light" id="delete" ${c.status !== 'draft' ? raw('hidden') : ''}><i class="bi bi-trash3 me-1"></i>Delete</button>
+        ${step ? html`<a class="btn btn-light" href="#/automations/${step.id}"><i class="bi bi-arrow-left me-1"></i>Back to the automation</a>` : html`<button class="btn btn-light" id="delete" ${c.status !== 'draft' ? raw('hidden') : ''}><i class="bi bi-trash3 me-1"></i>Delete</button>`}
         <button class="btn btn-outline-primary" id="test"><i class="bi bi-envelope-check me-1"></i>Send test</button>
-        ${ctx.can('campaigns:send') ? html`${c.status === 'scheduled'
+        ${ctx.can('campaigns:send') && !step ? html`${c.status === 'scheduled'
           ? html`<button class="btn btn-outline-primary" id="unschedule"><i class="bi bi-calendar-x me-1"></i>Unschedule</button>`
           : html`<button class="btn btn-outline-primary" id="schedule"><i class="bi bi-calendar-event me-1"></i>Schedule</button>`}
           <button class="btn btn-teal" id="send"><i class="bi bi-send me-1"></i>Send now</button>` : ''}
@@ -40,7 +45,11 @@ export async function render(el, ctx, [id]) {
     <form id="cform" novalidate>
     <div class="row g-3">
       <div class="col-xl-7">
-        <div class="card mb-3"><div class="card-header">1 · Audience</div><div class="card-body">
+        ${step ? html`<div class="card mb-3"><div class="card-header">1 · Who gets it</div><div class="card-body">
+          <p class="mb-1">Everyone who joins <strong>${step.list_name || 'the automation\'s list'}</strong> after the automation starts,
+            ${step.position === 1 ? html`<strong>${delayText(step.delay_hours)}</strong> after joining` : html`<strong>${delayText(step.delay_hours)}</strong> after email ${step.position - 1}`}.</p>
+          <div class="small text-muted-2">Unsubscribed, suppressed and held contacts, and anyone who left the list, are skipped. Change the list and timing on the <a href="#/automations/${step.id}">automation</a>.</div>
+        </div></div>` : html`<div class="card mb-3"><div class="card-header">1 · Audience</div><div class="card-body">
           <div class="list-pick" role="group" aria-label="Lists">
             ${facets.lists.length ? facets.lists.map((l) => html`<div class="form-check">
               <input class="form-check-input" type="checkbox" id="l${l.id}" value="${l.id}" data-list ${selected.has(l.id) ? raw('checked') : ''}>
@@ -54,11 +63,33 @@ export async function render(el, ctx, [id]) {
             </select>
             <div class="form-text">Only people on the selected lists <strong>and</strong> in the segment receive it. <a href="#/segments">Manage segments</a></div></div>
           <div class="mt-2 small" id="estimate"></div>
-        </div></div>
+        </div></div>`}
         <div class="card mb-3"><div class="card-header">2 · Email</div><div class="card-body"><div class="row g-2">
           <div class="col-12"><label class="form-label" for="f-subject">Subject line</label><input class="form-control" id="f-subject" name="subject" data-taggable maxlength="300" value="${c.subject}" placeholder="e.g. Thandi, our November specials"></div>
           <div class="col-12"><label class="form-label" for="f-pre">Preview text <span class="text-muted-2 small">(shown after the subject in most inboxes)</span></label><input class="form-control" id="f-pre" name="preheader" data-taggable maxlength="300" value="${c.preheader}"></div>
           <div class="col-12">${tagBar({ custom: facets.attributes || [], label: 'Personalise subject or preview text:', compact: true })}</div>
+          ${step ? '' : html`<div class="col-12">
+            <details class="mh-details" id="ab-details" ${c.ab_enabled ? raw('open') : ''}>
+              <summary><span class="fw-semibold">A/B test the subject line</span> <span id="ab-summary" class="text-muted-2"></span></summary>
+              <div class="mt-2">
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="ab-on" name="ab_enabled" ${c.ab_enabled ? raw('checked') : ''}>
+                  <label class="form-check-label" for="ab-on">Test a second subject line first</label></div>
+                <div id="ab-fields" class="row g-2">
+                  <div class="col-12"><label class="form-label" for="f-subject-b">Subject B</label><input class="form-control" id="f-subject-b" name="ab_subject_b" data-taggable maxlength="300" value="${c.ab_subject_b || ''}" placeholder="Another way to say it"></div>
+                  <div class="col-sm-4"><label class="form-label" for="ab-pct">Test on</label><select class="form-select" id="ab-pct" name="ab_test_percent">
+                    ${[10, 20, 30, 40, 50].map((n) => html`<option value="${n}" ${c.ab_test_percent === n ? raw('selected') : ''}>${n} % (${n / 2} % each)</option>`)}
+                    <option value="100" ${c.ab_test_percent === 100 ? raw('selected') : ''}>Everyone (half each, no winner send)</option></select></div>
+                  <div class="col-sm-4"><label class="form-label" for="ab-metric">Winner</label><select class="form-select" id="ab-metric" name="ab_metric">
+                    <option value="opens" ${c.ab_metric !== 'clicks' ? raw('selected') : ''}>More opens</option>
+                    <option value="clicks" ${c.ab_metric === 'clicks' ? raw('selected') : ''}>More clicks</option></select></div>
+                  <div class="col-sm-4"><label class="form-label" for="ab-wait">Then send the winner after</label><select class="form-select" id="ab-wait" name="ab_wait_hours">
+                    ${[1, 2, 4, 8, 12, 24, 48, 72].map((n) => html`<option value="${n}" ${c.ab_wait_hours === n ? raw('selected') : ''}>${n < 24 ? `${n} hour${n === 1 ? '' : 's'}` : `${n / 24} day${n === 24 ? '' : 's'}`}</option>`)}</select></div>
+                  <div class="col-12 form-text">MailHarbor sends subject A and subject B to two equal random groups, waits, then sends the subject with the higher open or click rate (your choice) to everyone else.
+                    Opens are indicative (some mail apps block or pre-load images); choose clicks when the email has a clear button. With small lists a difference is often chance:
+                    the test works best from about 1 000 recipients.</div>
+                </div>
+              </div>
+            </details></div>`}
           <div class="col-12"><label class="form-label" for="f-name">Campaign name <span class="text-muted-2 small">(internal, used in reports)</span></label><input class="form-control" id="f-name" name="name" maxlength="200" value="${c.name}" required></div>
           <div class="col-12">
             <details class="mh-details" ${customSender ? raw('open') : ''}>
@@ -121,6 +152,11 @@ export async function render(el, ctx, [id]) {
     mount($('#reply-summary', el), collected
       ? html`<i class="bi bi-inbox me-1"></i>Replies go to ${replyTo} and arrive in the <a href="#/inbox">Inbox</a>.`
       : html`<i class="bi bi-exclamation-circle me-1"></i>Replies go to ${replyTo || 'the From address'}${d.replies_collected ? ', not the replies mailbox, so they won\'t reach the Inbox.' : ', outside MailHarbor (Settings → Replies).'}`);
+    if (form.ab_enabled) {
+      $('#ab-fields', el).classList.toggle('d-none', !form.ab_enabled.checked);
+      $('#ab-summary', el).textContent = form.ab_enabled.checked
+        ? `· on: ${form.ab_test_percent.value === '100' ? 'everyone, half each' : `${form.ab_test_percent.value} %`}, winner by ${form.ab_metric.value}` : '· off';
+    }
     const t = [form.track_opens.checked && 'opens', form.track_clicks.checked && 'clicks', form.utm_enabled.checked && 'Google Analytics tags'].filter(Boolean);
     $('#tracking-summary', el).textContent = t.length ? `· ${t.join(', ')}` : '· off';
     $('#utm-wrap', el).classList.toggle('d-none', !form.utm_enabled.checked);
@@ -131,7 +167,9 @@ export async function render(el, ctx, [id]) {
     from_name: form.from_name.value, from_email: form.from_email.value, reply_to: form.reply_to.value,
     body_json: builder.getDoc(),
     track_opens: form.track_opens.checked, track_clicks: form.track_clicks.checked, list_ids: [...selected],
-    segment_id: Number(form.segment_id.value) || null, utm_enabled: form.utm_enabled.checked, utm_campaign: form.utm_campaign.value.trim(),
+    segment_id: form.segment_id ? Number(form.segment_id.value) || null : null, utm_enabled: form.utm_enabled.checked, utm_campaign: form.utm_campaign.value.trim(),
+    ...(form.ab_enabled ? { ab_enabled: form.ab_enabled.checked, ab_subject_b: form.ab_subject_b.value, ab_test_percent: Number(form.ab_test_percent.value),
+      ab_metric: form.ab_metric.value, ab_wait_hours: Number(form.ab_wait_hours.value) } : {}),
   });
 
   async function save() {
@@ -161,10 +199,14 @@ export async function render(el, ctx, [id]) {
 
   async function renderReady(data) {
     const info = data?.problems ? data : (await get(`/campaigns/${id}`)).data;
-    mount($('#ready', el), html`<div class="card-header">3 · Review &amp; send</div>
+    const abNote = info.ab_enabled && !info.problems.length
+      ? (info.ab_test_percent >= 100 ? ' Subject A and B each go to half of them.'
+        : ` First ${info.ab_test_percent} % get subject A or B; the winner goes to the rest after ${info.ab_wait_hours < 24 ? `${info.ab_wait_hours} hour(s)` : `${info.ab_wait_hours / 24} day(s)`}.`) : '';
+    mount($('#ready', el), html`<div class="card-header">${step ? '3 · Ready?' : '3 · Review &amp; send'}</div>
       ${info.problems.length
         ? html`<ul class="list-group list-group-flush">${info.problems.map((p) => html`<li class="list-group-item small"><i class="bi bi-circle me-2 text-warning"></i>${p}</li>`)}</ul>`
-        : html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">Ready to send</div><div class="small text-muted-2">${num(info.eligible)} recipient(s). Send yourself a test first.</div></div></div>`}`);
+        : step ? html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">This email is ready</div><div class="small text-muted-2">Send yourself a test, then start or resume the automation from its page.</div></div></div>`
+          : html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">Ready to send</div><div class="small text-muted-2">${num(info.eligible)} recipient(s).${abNote} Send yourself a test first.</div></div></div>`}`);
     // Consent requests: POPIA s69 allows one request to a non-customer, and silence is not consent.
     if (/\{\{\s*consent_url\s*\}\}/.test(info.body_html || '')) {
       $('#ready', el).insertAdjacentHTML('beforeend', String(html`<div class="card-body border-top small" id="consent-note">
@@ -175,7 +217,7 @@ export async function render(el, ctx, [id]) {
           <li>Afterwards, email only people who said yes: create a segment with <em>Consent method</em> = <em>Permission email</em>.</li>
         </ul></div>`));
     }
-    mount($('#estimate', el), html`<i class="bi bi-people me-1"></i><strong>${num(info.eligible)}</strong> contact(s) will receive this campaign <span class="text-muted-2">(suppressed, unsubscribed, unconfirmed and held contacts are excluded${info.already_asked ? html`, and ${num(info.already_asked)} already asked for permission` : ''})</span>`);
+    if ($('#estimate', el)) mount($('#estimate', el), html`<i class="bi bi-people me-1"></i><strong>${num(info.eligible)}</strong> contact(s) will receive this campaign <span class="text-muted-2">(suppressed, unsubscribed, unconfirmed and held contacts are excluded${info.already_asked ? html`, and ${num(info.already_asked)} already asked for permission` : ''})</span>`);
   }
 
   form.addEventListener('input', (e) => { if (!e.target.matches('[data-list]') && !e.target.closest('#builder')) changed(); });
@@ -215,11 +257,11 @@ export async function render(el, ctx, [id]) {
       title: 'Send a test email', submitLabel: 'Send test',
       body: html`<label class="form-label" for="t-emails">Send to (up to 5 addresses, comma separated)</label>
         <input class="form-control" id="t-emails" name="emails" required value="${ctx.user.email}">
-        <div class="form-text">Tests use sample data (e.g. "Thandi"), have "[TEST]" in the subject and are not tracked or counted.</div>`,
+        <div class="form-text">Tests use sample data (e.g. "Thandi"), have "[TEST]" in the subject and are not tracked or counted.${form.ab_enabled?.checked ? ' With an A/B test you get one email per subject.' : ''}</div>`,
       onSubmit: async (fd) => {
         const emails = String(fd.get('emails')).split(/[\s,;]+/).filter(Boolean);
-        await post(`/campaigns/${id}/test`, { emails });
-        toast(`Test sent to ${emails.join(', ')}. It should arrive within a minute.`);
+        const r = await post(`/campaigns/${id}/test`, { emails });
+        toast(`${r.data.variants > 1 ? 'Tests (subject A and B) sent' : 'Test sent'} to ${emails.join(', ')}. ${r.data.variants > 1 ? 'They' : 'It'} should arrive within a minute.`);
       },
     });
   });
@@ -246,7 +288,9 @@ export async function render(el, ctx, [id]) {
     const info = (await get(`/campaigns/${id}`)).data;
     if (info.problems.length) { toast(info.problems[0], 'warning'); return; }
     const ok = await confirmModal({ title: 'Send this campaign now?', confirmLabel: `Send to ${num(info.eligible)} recipient(s)`,
-      message: `"${readableTags(info.subject)}" will be sent to ${num(info.eligible)} recipient(s) on ${info.lists.map((l) => l.name).join(', ')}. You can pause it while it is sending, but sent emails cannot be recalled.` });
+      message: info.ab_enabled
+        ? `A/B test: "${readableTags(info.subject)}" and "${readableTags(info.ab_subject_b)}" go to ${info.ab_test_percent >= 100 ? 'half each' : `${info.ab_test_percent} %`} of ${num(info.eligible)} recipient(s) on ${info.lists.map((l) => l.name).join(', ')}${info.ab_test_percent >= 100 ? '' : '; the winner goes to the rest'}. You can pause it while it is sending, but sent emails cannot be recalled.`
+        : `"${readableTags(info.subject)}" will be sent to ${num(info.eligible)} recipient(s) on ${info.lists.map((l) => l.name).join(', ')}. You can pause it while it is sending, but sent emails cannot be recalled.` });
     if (!ok) return;
     try {
       const r = await post(`/campaigns/${id}/send`);

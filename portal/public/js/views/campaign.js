@@ -32,6 +32,38 @@ function cumulative(firsts) {
   return { labels, open: run(open), click: run(click), daily };
 }
 
+/** A/B test: the two subjects side by side, the winner, and (before the result) a way to choose early. */
+function abCard(c, meta, ab, canSend) {
+  const d = meta.ab_decision;
+  const metric = meta.ab_metric === 'clicks' ? 'click_rate' : 'open_rate';
+  const undecided = !meta.ab_winner;
+  const row = (v, subject, r) => html`<tr class="${meta.ab_winner === v ? 'table-success' : ''}">
+    <th scope="row" class="text-nowrap">${v.toUpperCase()}${meta.ab_winner === v ? html` <span class="badge text-bg-success ms-1"><i class="bi bi-trophy me-1"></i>Winner</span>` : ''}</th>
+    <td>${readableTags(subject)}</td><td class="num">${num(r.sent)}</td>
+    <td class="num">${num(r.opened)} <span class="text-muted-2 small">${pct(r.open_rate)}</span></td>
+    <td class="num">${num(r.clicked)} <span class="text-muted-2 small">${pct(r.click_rate)}</span></td></tr>`;
+  const lead = ab.a[metric] !== null && ab.b[metric] !== null && ab.a[metric] !== ab.b[metric] ? (ab.b[metric] > ab.a[metric] ? 'B' : 'A') : null;
+  return html`<div class="card mb-3" id="ab-card"><div class="card-header d-flex align-items-center gap-2 flex-wrap"><i class="bi bi-signpost-split"></i>A/B test of the subject line
+      <span class="small fw-normal text-muted-2">· winner by ${meta.ab_metric === 'clicks' ? 'click rate' : 'open rate'}</span></div>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Subject</th><th></th><th class="num">Sent</th><th class="num">Opened</th><th class="num">Clicked</th></tr></thead><tbody>
+      ${row('a', meta.subject, ab.a)}${row('b', meta.ab_subject_b, ab.b)}
+      ${ab.rest.recipients ? html`<tr><th scope="row" class="fw-normal text-muted-2">Rest</th><td class="text-muted-2">${undecided ? 'Waiting for the result' : `Sent subject ${meta.ab_winner.toUpperCase()}`}</td>
+        <td class="num">${num(ab.rest.sent)}${undecided ? html` <span class="text-muted-2 small">of ${num(ab.rest.recipients)}</span>` : ''}</td>
+        <td class="num">${num(ab.rest.opened)} <span class="text-muted-2 small">${pct(ab.rest.open_rate)}</span></td>
+        <td class="num">${num(ab.rest.clicked)} <span class="text-muted-2 small">${pct(ab.rest.click_rate)}</span></td></tr>` : ''}
+    </tbody></table></div>
+    <div class="card-body small">
+      ${undecided ? html`<p class="mb-2"><i class="bi bi-hourglass-split me-1"></i>The winner is chosen automatically ${meta.ab_decides_at ? html`at <strong>${datetime(meta.ab_decides_at)}</strong>` : 'after the wait'}
+          ${ab.rest.recipients ? html` and sent to the other ${num(ab.rest.recipients)} recipient(s)` : ''}.${lead ? ` So far ${lead} is ahead.` : ''}</p>
+        ${canSend && ['sending', 'paused'].includes(c.status) ? html`<div class="d-flex gap-2 flex-wrap"><span class="align-self-center">Don't want to wait?</span>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-winner="a">Choose A now</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" data-winner="b">Choose B now</button></div>` : ''}`
+      : html`<p class="mb-0"><i class="bi bi-check2-circle me-1 text-success"></i>${d?.reason === 'chosen' ? 'Chosen by a user' : d?.reason === 'tie' ? 'A tie, so subject A was used' : `Subject ${meta.ab_winner.toUpperCase()} had the higher ${meta.ab_metric === 'clicks' ? 'click' : 'open'} rate`}
+          on ${datetime(meta.ab_decided_at)}.${ab.rest.recipients ? ` The other ${num(ab.rest.recipients)} recipient(s) received it.` : ''}
+          ${ab.a.sent + ab.b.sent < 200 ? html`<span class="text-muted-2">With ${num(ab.a.sent + ab.b.sent)} people in the test, a small difference may be chance.</span>` : ''}</p>`}
+    </div></div>`;
+}
+
 export async function render(el, ctx, [id]) {
   let charts = [];
   let timer;
@@ -63,7 +95,8 @@ export async function render(el, ctx, [id]) {
     const detail = (outcome, extra = '') => `#/details?kind=recipients&campaign=${id}&outcome=${outcome}${extra}`;
     const done = c.sent + c.failed + c.skipped;
     const progress = c.targeted ? (done / c.targeted) * 100 : 0;
-    const canSend = ctx.can('campaigns:send');
+    const step = meta.automation; // an email of an automation: started and paused there, never finishes
+    const canSend = ctx.can('campaigns:send') && !step;
     const b = data.benchmark;
     const cum = cumulative(data.firsts);
     const timing = (kind) => Object.fromEntries(data.timing.filter((t) => t.kind === kind).map((t) => [t.bucket, t.n]));
@@ -75,23 +108,29 @@ export async function render(el, ctx, [id]) {
     const domainLink = (outcome, d, n) => (n ? html`<a class="num-link" href="${detail(outcome, `&domain=${encodeURIComponent(d)}`)}" aria-label="${num(n)} recipients at ${d}: ${outcome}. Show them">${num(n)}</a>` : '0');
     charts.forEach((x) => x.destroy());
     charts = [];
-    mount(el, html`<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="#/campaigns">Campaigns</a></li><li class="breadcrumb-item active">${c.name}</li></ol></nav>
+    mount(el, html`<nav aria-label="breadcrumb"><ol class="breadcrumb small">${step
+      ? html`<li class="breadcrumb-item"><a href="#/automations">Automations</a></li><li class="breadcrumb-item"><a href="#/automations/${step.id}">${step.name}</a></li><li class="breadcrumb-item active">Email ${step.position}</li>`
+      : html`<li class="breadcrumb-item"><a href="#/campaigns">Campaigns</a></li><li class="breadcrumb-item active">${c.name}</li>`}</ol></nav>
       <div class="page-head"><div><h1 class="d-flex gap-2 align-items-center flex-wrap">${c.name} ${campStatus(c.status)}</h1>
-        <p>“${readableTags(c.subject)}” · ${c.lists.join(', ') || '–'} · ${c.status === 'scheduled' ? `scheduled for ${datetime(c.send_at)}` : c.started_at ? `started ${datetime(c.started_at)}` : ''}${c.finished_at ? ` · finished ${datetime(c.finished_at)}` : ''}</p></div>
+        <p>“${readableTags(c.subject)}”${c.ab_enabled ? html` / “${readableTags(c.ab_subject_b)}” <span class="badge text-bg-light border">A/B</span>` : ''} · ${c.lists.join(', ') || '–'} · ${step ? `email ${step.position} of the automation “${step.name}”` : ''}${c.status === 'scheduled' ? `scheduled for ${datetime(c.send_at)}` : c.started_at ? `started ${datetime(c.started_at)}` : ''}${c.finished_at ? ` · finished ${datetime(c.finished_at)}` : ''}</p></div>
         <div class="d-flex gap-2 flex-wrap no-print">
           ${canSend && c.status === 'sending' ? html`<button class="btn btn-outline-primary" data-act="pause"><i class="bi bi-pause-fill me-1"></i>Pause</button>` : ''}
           ${canSend && c.status === 'paused' ? html`<button class="btn btn-teal" data-act="resume"><i class="bi bi-play-fill me-1"></i>Resume</button>` : ''}
           ${canSend && ['sending', 'paused', 'scheduled'].includes(c.status) ? html`<button class="btn btn-outline-danger" data-act="cancel"><i class="bi bi-x-circle me-1"></i>Cancel</button>` : ''}
           ${ctx.can('campaigns:write') && c.status === 'scheduled' ? html`<a class="btn btn-outline-primary" href="#/campaigns/${id}/edit"><i class="bi bi-pencil me-1"></i>Edit</a>` : ''}
-          ${ctx.can('campaigns:write') ? html`<button class="btn btn-light" data-act="duplicate"><i class="bi bi-copy me-1"></i>Duplicate</button>` : ''}
+          ${ctx.can('campaigns:write') && !step ? html`<button class="btn btn-light" data-act="duplicate"><i class="bi bi-copy me-1"></i>Duplicate</button>` : ''}
+          ${step ? html`<a class="btn btn-outline-primary" href="#/automations/${step.id}"><i class="bi bi-diagram-3 me-1"></i>Open automation</a>` : ''}
           <a class="btn btn-light" href="/api/campaigns/${id}/preview" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>View email</a>
           ${c.sent ? html`<a class="btn btn-outline-primary" href="/api/reports/campaigns/${id}/report.pdf" download><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF report</a>
             <button class="btn btn-light" data-act="print"><i class="bi bi-printer me-1"></i>Print</button>` : ''}
         </div></div>
       ${c.status === 'paused' && meta.pause_reason ? html`<div class="alert-item warning"><i class="bi bi-pause-circle-fill"></i><div><strong>Paused.</strong> ${meta.pause_reason}</div></div>` : ''}
-      ${['sending', 'paused'].includes(c.status) ? html`<div class="card mb-3"><div class="card-body"><div class="d-flex justify-content-between small mb-1">
-        <span>${c.status === 'sending' ? 'Sending… this page updates automatically' : 'Paused'}</span><span>${num(done)} of ${num(c.targeted)} processed · ${num(c.pending)} waiting</span></div>
+      ${step ? html`<div class="alert-item info"><i class="bi bi-diagram-3"></i><div>This email is sent by the automation <a href="#/automations/${step.id}">${step.name}</a>
+        to each person ${step.position === 1 ? 'when they join the list' : 'after the previous email'}${step.delay_hours ? ` (after ${step.delay_hours % 24 === 0 ? `${step.delay_hours / 24} day(s)` : `${step.delay_hours} hour(s)`})` : ''}. The numbers grow as people reach it.</div></div>` : ''}
+      ${!step && ['sending', 'paused'].includes(c.status) ? html`<div class="card mb-3"><div class="card-body"><div class="d-flex justify-content-between small mb-1">
+        <span>${c.status === 'sending' ? 'Sending… this page updates automatically' : 'Paused'}</span><span>${num(done)} of ${num(c.targeted)} processed · ${num(c.pending)} waiting${data.ab && !meta.ab_winner && data.ab.rest.recipients ? ` (${num(data.ab.rest.recipients)} for the A/B result)` : ''}</span></div>
         <div class="hbar" role="progressbar" aria-valuenow="${Math.round(progress)}" aria-valuemin="0" aria-valuemax="100"><span data-w="${progress}"></span></div></div></div>` : ''}
+      ${data.ab ? abCard(c, meta, data.ab, canSend) : ''}
       ${c.sent ? html`<div class="card mb-3 report-summary"><div class="card-header">Summary</div><div class="card-body">
         <div class="row g-3"><div class="col-lg-7">${data.summary.map((t) => html`<p class="mb-2">${t}</p>`)}</div>
           <div class="col-lg-5">${healthList(data.health)}</div></div></div></div>
@@ -176,6 +215,19 @@ export async function render(el, ctx, [id]) {
   el.addEventListener('click', async (e) => {
     const row = e.target.closest('[data-href]');
     if (row?.dataset.href) { location.hash = row.dataset.href; return; }
+    const w = e.target.closest('[data-winner]');
+    if (w) {
+      const v = w.dataset.winner.toUpperCase();
+      const ok = await confirmModal({ title: `Choose subject ${v}?`, confirmLabel: `Send ${v} to the rest`,
+        message: `Subject ${v} becomes the winner now and is sent to everyone who has not received the email yet. The test result so far is kept in the report.` });
+      if (!ok) return;
+      try {
+        await post(`/campaigns/${id}/ab-winner`, { variant: w.dataset.winner });
+        toast(`Subject ${v} is being sent to the rest`);
+        await draw();
+      } catch (err) { errorToast(err); }
+      return;
+    }
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;

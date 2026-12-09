@@ -66,6 +66,8 @@ function listRoutes({ pool }) {
       `SELECT 1 FROM portal.campaign_lists cl JOIN portal.campaigns c ON c.id = cl.campaign_id
         WHERE cl.list_id = $1 AND c.status IN ('scheduled', 'sending', 'paused')`, [listId]);
     if (busy.rowCount) throw conflict('This list is used by a scheduled, sending or paused campaign');
+    const auto = await pool.query('SELECT name FROM portal.automations WHERE list_id = $1 LIMIT 1', [listId]);
+    if (auto.rowCount) throw conflict(`This list starts the automation "${auto.rows[0].name}". Delete the automation or choose another list for it first.`);
     const { rows } = await pool.query('DELETE FROM portal.lists WHERE id = $1 RETURNING name', [listId]);
     if (!rows[0]) throw notFound('List not found');
     await audit(pool, req, 'list.deleted', { targetType: 'list', targetId: listId, details: { name: rows[0].name } });

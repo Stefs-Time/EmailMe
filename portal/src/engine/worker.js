@@ -3,21 +3,27 @@
 /**
  * Background work, all in-process:
  *   sender     every second   deliver queued emails (rate-limited)
- *   scheduler  every 15 s     start campaigns whose send time has come
+ *   scheduler  every 15 s     start campaigns whose send time has come; decide A/B tests
+ *                             whose wait is over; enrol people in automations and queue
+ *                             the automation emails that have fallen due
  *   mailbox    every N min    read the bounce mailbox (Settings → Bounces)
  *   replies    every N min    read the replies mailbox into the Inbox (Settings → Replies)
  *   upkeep     every minute   heartbeat, stale-send recovery, backup check,
- *                             hourly purge of old import staging rows
- * Mailbox and upkeep take a PostgreSQL advisory lock, so extra replicas are safe.
+ *                             hourly purge of old import staging rows and of
+ *                             conversations past the Inbox retention period
+ * Scheduler, mailbox and upkeep take a PostgreSQL advisory lock, so extra replicas are safe.
  */
 const { Sender, startCampaign } = require('./sender');
 const { pollMailbox } = require('./mailbox');
 const { purgeOldConversations } = require('./inbox');
+const { decideDueTests } = require('./abtest');
+const { runAutomations } = require('./automations');
 const { raiseAlert, resolveAlert } = require('../lib/audit');
 
 const LOCK_MAILBOX = 74219041;
 const LOCK_UPKEEP = 74219042;
 const LOCK_REPLIES = 74219043;
+const LOCK_SCHEDULER = 74219044;
 
 async function getState(db, key, fallback) {
   const { rows } = await db.query('SELECT value FROM portal.sync_state WHERE key = $1', [key]);
@@ -77,7 +83,7 @@ class Worker {
       // Keep sending while there is budget and work.
       for (let i = 0; i < 20 && !this.stopped; i += 1) if (!(await this.sender.tick())) break;
     });
-    this.loop('scheduler', 15000, () => this.startDue());
+    this.loop('scheduler', 15000, () => withLock(this.pool, LOCK_SCHEDULER, () => this.startDue()));
     this.loop('mailbox', 30000, () => this.mailboxIfDue());
     this.loop('replies', 30000, () => this.repliesIfDue());
     this.loop('upkeep', 60000, () => withLock(this.pool, LOCK_UPKEEP, () => this.upkeep()));
@@ -96,6 +102,11 @@ class Worker {
       const n = await startCampaign(this.pool, r.id, this.settings);
       if (n !== null) this.log.info({ campaign: r.id, recipients: n }, 'scheduled campaign started');
     }
+    for (const d of await decideDueTests(this.pool)) {
+      this.log.info({ campaign: d.campaign, winner: d.winner, released: d.released }, 'A/B test decided');
+    }
+    const a = await runAutomations(this.pool);
+    if (a.enrolled || a.queued) this.log.info(a, 'automations');
   }
 
   async mailboxIfDue(force = false) {

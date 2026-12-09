@@ -135,7 +135,8 @@ function renderCampaignPdf(data, { orgName = 'MailHarbor', generatedBy = '' } = 
   doc.text(clean(c.name), PAGE.m, y, { width: W });
   y += nameH + 3;
   font(false, 9.5, C.muted);
-  const meta = [`Subject: ${c.subject ? readableTags(c.subject) : '–'}`, `Lists: ${(c.lists || []).join(', ') || '–'}`,
+  const meta = [`Subject: ${c.subject ? readableTags(c.subject) : '–'}${c.ab_enabled ? `  ·  Subject B: ${readableTags(c.ab_subject_b)}` : ''}`,
+    `Lists: ${(c.lists || []).join(', ') || '–'}`,
     `Status: ${c.status}  ·  Started ${when(c.started_at)}${c.finished_at ? `  ·  Finished ${when(c.finished_at)}` : ''}`];
   for (const line of meta) { const t = clean(line); const h = doc.heightOfString(t, { width: W }); doc.text(t, PAGE.m, y, { width: W }); y += h + 1; }
   y += 8;
@@ -194,6 +195,25 @@ function renderCampaignPdf(data, { orgName = 'MailHarbor', generatedBy = '' } = 
       y += 21;
     }
     y += 4;
+
+    // ---- A/B test
+    if (data.ab) {
+      const ab = data.ab;
+      section(`A/B test of the subject line (winner by ${c.ab_metric === 'clicks' ? 'click rate' : 'open rate'})`, 110);
+      const row = (v, subject, r) => [{ text: `${v.toUpperCase()}${c.ab_winner === v ? '  (winner)' : ''}`, bold: c.ab_winner === v, color: c.ab_winner === v ? C.good : C.ink },
+        readableTags(subject || ''), num(r.sent), `${num(r.opened)}  ${pct(r.open_rate)}`, `${num(r.clicked)}  ${pct(r.click_rate)}`];
+      const rows = [row('a', c.subject, ab.a), row('b', c.ab_subject_b, ab.b)];
+      if (ab.rest.recipients) {
+        rows.push([{ text: 'Rest', color: C.muted }, c.ab_winner ? `Received subject ${c.ab_winner.toUpperCase()}` : 'Waiting for the result',
+          num(ab.rest.sent), `${num(ab.rest.opened)}  ${pct(ab.rest.open_rate)}`, `${num(ab.rest.clicked)}  ${pct(ab.rest.click_rate)}`]);
+      }
+      table([{ label: 'Subject', w: 70 }, { label: '', w: 215 }, { label: 'Sent', w: 70, align: 'right' }, { label: 'Opened', w: 80, align: 'right' },
+        { label: 'Clicked', w: 80, align: 'right' }], rows);
+      const reason = c.ab_decision?.reason;
+      paragraph(c.ab_winner
+        ? `${reason === 'chosen' ? `Subject ${c.ab_winner.toUpperCase()} was chosen by a user` : reason === 'tie' ? 'The test was a tie, so subject A was used' : `Subject ${c.ab_winner.toUpperCase()} had the higher rate`} on ${when(c.ab_decided_at)}.${ab.a.sent + ab.b.sent < 200 ? ` With ${num(ab.a.sent + ab.b.sent)} people in the test, a small difference may be chance.` : ''}`
+        : 'The winner had not been chosen when this report was made.', 8.4, C.muted);
+    }
 
     // ---- Comparison
     const b = data.benchmark;

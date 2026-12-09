@@ -25,6 +25,7 @@ const { publicRoutes } = require('./modules/public/routes');
 const { imageRoutes, publicImageRoute } = require('./modules/images/routes');
 const { segmentRoutes } = require('./modules/segments/routes');
 const { formRoutes, publicFormRoutes } = require('./modules/forms/routes');
+const { automationRoutes } = require('./modules/automations/routes');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const NODE_MODULES = path.join(__dirname, '..', 'node_modules');
@@ -137,6 +138,7 @@ function createApp(deps) {
   app.use('/api/reports', reportRoutes(deps));
   app.use('/api/system', systemRoutes(deps));
   app.use('/api/campaigns', campaignRoutes(deps));
+  app.use('/api/automations', automationRoutes(deps));
   app.use('/api/images', imageRoutes(deps));
   app.use('/api/segments', segmentRoutes(deps));
   app.use('/api/forms', formRoutes(deps));

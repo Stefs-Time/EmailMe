@@ -10,6 +10,10 @@ const repo = require('../contacts/repo');
 const { detailRoutes } = require('./details');
 const { healthChecks, campaignSummary, performanceSummary } = require('./insights');
 const { renderCampaignPdf } = require('./pdf');
+const { variantStats } = require('../../engine/abtest');
+
+// Campaign lists, totals and benchmarks are about campaigns; automation emails are reported under their automation.
+const NOT_AUTOMATION = 'c.automation_id IS NULL';
 
 /**
  * Campaign metrics (scope §3.8) from the per-recipient message log.
@@ -18,6 +22,7 @@ const { renderCampaignPdf } = require('./pdf');
  */
 const CAMPAIGN_METRICS = `
 SELECT c.id, c.name, c.subject, c.status, c.created_at, c.send_at, c.started_at, c.finished_at, c.pause_reason,
+       c.automation_id, c.ab_enabled, c.ab_subject_b, c.ab_metric, c.ab_winner, c.ab_decided_at, c.ab_decision,
        COALESCE((SELECT ARRAY_AGG(cl.list_name ORDER BY cl.list_name) FROM portal.campaign_lists cl WHERE cl.campaign_id = c.id), '{}') AS lists,
        COALESCE(m.targeted, 0) AS targeted, COALESCE(m.sent, 0) AS sent, COALESCE(m.failed, 0) AS failed,
        COALESCE(m.skipped, 0) AS skipped, COALESCE(m.pending, 0) AS pending,
@@ -94,8 +99,9 @@ function reportRoutes({ pool, settings, config }) {
     const statusCounts = await db.query(`SELECT status, COUNT(*)::int AS n FROM (${repo.BASE_SQL}) c GROUP BY status`);
     const totals = await db.query(`
       SELECT (SELECT COUNT(*)::int FROM portal.contacts) AS contacts,
-             (SELECT COUNT(*)::int FROM portal.campaigns) AS campaigns,
-             (SELECT COUNT(*)::int FROM portal.campaigns WHERE status IN ('scheduled', 'sending', 'paused')) AS active_campaigns,
+             (SELECT COUNT(*)::int FROM portal.campaigns WHERE automation_id IS NULL) AS campaigns,
+             (SELECT COUNT(*)::int FROM portal.campaigns WHERE automation_id IS NULL AND status IN ('scheduled', 'sending', 'paused')) AS active_campaigns,
+             (SELECT COUNT(*)::int FROM portal.automations WHERE status = 'active') AS active_automations,
              (SELECT COUNT(*)::bigint FROM portal.messages WHERE kind = 'campaign' AND status = 'sent') AS emails_sent,
              (SELECT COUNT(*)::int FROM portal.lists) AS lists,
              (SELECT COUNT(*)::int FROM portal.suppressions WHERE lifted_at IS NULL) AS suppressed,
@@ -110,7 +116,7 @@ function reportRoutes({ pool, settings, config }) {
       SELECT e.id, e.contact_id, s.email, e.classification, e.reason, e.action_taken, e.bounced_at, c.name AS campaign
         FROM portal.bounce_events e LEFT JOIN portal.contacts s ON s.id = e.contact_id
         LEFT JOIN portal.campaigns c ON c.id = e.campaign_id ORDER BY e.bounced_at DESC LIMIT 8`);
-    const recentCampaigns = await db.query(`${CAMPAIGN_METRICS} ORDER BY COALESCE(c.started_at, c.created_at) DESC LIMIT 5`);
+    const recentCampaigns = await db.query(`${CAMPAIGN_METRICS} WHERE ${NOT_AUTOMATION} ORDER BY COALESCE(c.started_at, c.created_at) DESC LIMIT 5`);
     const alerts = await db.query(
       `SELECT id, key, severity, message, details, occurrences, first_seen, last_seen FROM portal.alerts
         WHERE resolved_at IS NULL ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END, last_seen DESC`);
@@ -135,7 +141,7 @@ function reportRoutes({ pool, settings, config }) {
       status: z.enum(['draft', 'scheduled', 'sending', 'paused', 'cancelled', 'sent']).optional(),
     }), req.query);
     const params = [];
-    const where = [];
+    const where = [NOT_AUTOMATION];
     if (q.q) { params.push(`%${q.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`); where.push(`(c.name ILIKE $${params.length} OR c.subject ILIKE $${params.length})`); }
     if (q.status) { params.push(q.status); where.push(`c.status = $${params.length}`); }
     params.push(q.per_page, (q.page - 1) * q.per_page);
@@ -146,14 +152,15 @@ function reportRoutes({ pool, settings, config }) {
   });
 
   r.get('/campaigns.csv', requirePermission('exports:read'), async (_req, res) => {
-    const { rows } = await pool.query(`${CAMPAIGN_METRICS} ORDER BY COALESCE(c.started_at, c.created_at) DESC`);
+    const { rows } = await pool.query(`${CAMPAIGN_METRICS} WHERE ${NOT_AUTOMATION} ORDER BY COALESCE(c.started_at, c.created_at) DESC`);
     await streamCsv(res, `campaign-report-${new Date().toISOString().slice(0, 10)}.csv`, [
       'ID', 'Campaign', 'Subject', 'Status', 'Lists', 'Started', 'Finished', 'Recipients targeted', 'Emails sent', 'Not sent (skipped/cancelled)',
       'Delivery failures', 'Hard bounces', 'Soft bounces', 'Needs review', 'Complaints', 'Unsubscribes', 'Unique opens', 'Opens',
-      'Unique clicks', 'Clicks', 'Bounce %', 'Open %', 'Click %', 'Unsubscribe %',
+      'Unique clicks', 'Clicks', 'Bounce %', 'Open %', 'Click %', 'Unsubscribe %', 'A/B subject B', 'A/B winner',
     ], [rows.map(shapeCampaign).map((c) => [c.id, c.name, c.subject, c.status, c.lists.join('; '), c.started_at, c.finished_at,
       c.targeted, c.sent, c.skipped, c.delivery_failures, c.hard_bounces, c.soft_bounces, c.review_bounces, c.complaints,
-      c.unsubscribes, c.unique_opens, c.opens, c.unique_clicks, c.clicks, c.rates.bounce, c.rates.open, c.rates.click, c.rates.unsubscribe])]);
+      c.unsubscribes, c.unique_opens, c.opens, c.unique_clicks, c.clicks, c.rates.bounce, c.rates.open, c.rates.click, c.rates.unsubscribe,
+      c.ab_enabled ? c.ab_subject_b : '', c.ab_winner ? c.ab_winner.toUpperCase() : ''])]);
   });
 
   /**
@@ -211,7 +218,7 @@ function reportRoutes({ pool, settings, config }) {
          GROUP BY 1, 2`, [id]),
       // The 10 campaigns started before this one: the comparison baseline
       pool.query(`${CAMPAIGN_METRICS} WHERE c.id IN (
-          SELECT id FROM portal.campaigns WHERE id <> $1 AND started_at IS NOT NULL AND started_at < COALESCE($2, NOW())
+          SELECT id FROM portal.campaigns WHERE id <> $1 AND automation_id IS NULL AND started_at IS NOT NULL AND started_at < COALESCE($2, NOW())
            ORDER BY started_at DESC LIMIT 10)`, [id, rows[0].started_at]),
       // Bounces by type and response code (no addresses: used by the PDF report)
       pool.query(`
@@ -225,6 +232,8 @@ function reportRoutes({ pool, settings, config }) {
       domains: domains.rows.map((d) => ({ ...d, rates: { bounce: ratio(d.bounced, d.sent), open: ratio(d.opened, d.sent), click: ratio(d.clicked, d.sent) } })),
       firsts: firsts.rows, timing: timing.rows,
       benchmark: prior.length ? sumCampaigns(prior) : null,
+      // A/B test: results per subject (the test groups) and what the rest received.
+      ab: rows[0].ab_enabled && rows[0].started_at ? await variantStats(pool, id) : null,
     };
     data.summary = campaignSummary(data.campaign, data);
     data.health = data.campaign.sent ? healthChecks(data.campaign.rates) : [];
@@ -264,7 +273,7 @@ function reportRoutes({ pool, settings, config }) {
       min_sent: z.coerce.number().int().min(0).max(1000000).default(0) }), req.query);
     const LIMIT = 200;
     const { rows } = await pool.query(`${CAMPAIGN_METRICS} WHERE c.id IN (
-        SELECT id FROM portal.campaigns WHERE started_at IS NOT NULL
+        SELECT id FROM portal.campaigns WHERE started_at IS NOT NULL AND automation_id IS NULL
            AND ($1 = 0 OR started_at > NOW() - $1 * INTERVAL '1 day')
          ORDER BY started_at DESC LIMIT ${LIMIT})
       ORDER BY c.started_at`, [q.days]);

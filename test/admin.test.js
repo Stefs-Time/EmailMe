@@ -116,3 +116,14 @@ test('the JSON API takes the CSRF token in a header', async () => {
   assert.equal(res.body.success, true);
   assert.equal(res.body.data.mode, 'off');
 });
+
+test('with email off, adding a person queues nothing and the email page says how to turn it on', async () => {
+  await admin.postForm('/admin/users', '/admin/users', { fullName: 'No Mail', email: 'nomail@example.test', role: 'viewer', password: 'temporary passphrase' });
+  assert.equal((await ctx.pool.query('SELECT count(*)::int AS n FROM email_outbox')).rows[0].n, 0);
+  const page = await admin.get('/admin/email');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Email isn't set up/);
+  assert.doesNotMatch(page.text, /action="\/admin\/email\/test"/, 'no test button while email is off');
+  const token = csrfFrom((await admin.get('/admin/users')).text);
+  assert.equal((await admin.post('/admin/email/test').type('form').send({ _csrf: token })).status, 409);
+});

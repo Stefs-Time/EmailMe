@@ -26,12 +26,15 @@ async function resetDatabase() {
   await migrate(TEST_DB, { log: () => {} });
 }
 
-/** A fresh database and app. env overrides config; fetchImpl stands in for the Axiom website in licence tests. */
-async function setup({ env = {}, fetchImpl } = {}) {
+/**
+ * A fresh database and app. env overrides config; fetchImpl stands in for the Axiom website in licence tests and
+ * mailTransport for the mail server in email tests.
+ */
+async function setup({ env = {}, fetchImpl, mailTransport } = {}) {
   await resetDatabase();
   const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: TEST_DB, SESSION_SECRET: 'test-secret-test-secret-test-secret', ...env });
   const pool = createPool(config);
-  const app = createApp({ config, pool, logger: createLogger({ quiet: true }), ...(fetchImpl ? { fetchImpl } : {}) });
+  const app = createApp({ config, pool, logger: createLogger({ quiet: true }), ...(fetchImpl ? { fetchImpl } : {}), ...(mailTransport ? { mailTransport } : {}) });
   return { app, pool, config, users: createUserService(pool), services: app.locals.services };
 }
 

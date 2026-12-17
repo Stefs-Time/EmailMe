@@ -57,6 +57,7 @@ const logo = Object.freeze({
     { label: 'Full logo', path: '/img/logo-full.webp', use: 'Sign-in pages and large brand moments' },
     { label: 'Emblem', path: '/img/emblem.webp', use: 'App icons, small spaces, the navigation bar' },
     { label: 'Wordmark', path: '/img/wordmark.webp', use: 'Next to the emblem when space is wide and short' },
+    { label: 'Email emblem', path: '/img/email/axiom-emblem-v1.jpg', use: 'The top of every email. Bump v1 in the name when it changes: mail clients keep old pictures by address' },
     { label: 'Link preview', path: '/img/og-default.jpg', use: 'The picture shown when someone shares a link to the app (1200 by 630)' },
   ],
   rules: [

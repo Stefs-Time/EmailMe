@@ -9,6 +9,8 @@ the parts every Axiom product needs, so each new app starts secure, consistent a
 * **Four roles**: Axiom support, administrator, staff and viewer, checked on the server for every protected route.
 * **User management** for administrators: add people, change roles, deactivate, reset passwords. Nobody can lock
   everyone out (the last administrator can't be removed).
+* **Email** through any SMTP server: welcomes and password notices in the Axiom style, sent from an outbox that
+  retries, with an admin page to check the set-up. See [docs/EMAIL.md](docs/EMAIL.md).
 * **Audit log** that can only be added to (a database trigger refuses changes and deletes), with CSV export.
 * **Licensing** against the Axiom website, with a notice banner, a grace period for outages and read-only mode when
   a licence is suspended. Export always works. See [docs/LICENSING.md](docs/LICENSING.md).
@@ -64,6 +66,7 @@ and refuses to start with a clear message when something required is missing or 
 | `BASE_URL` | Production | The public address, used in links and link previews |
 | `STATUS_TOKEN` | Recommended | Protects `/version` |
 | `LICENCE_KEY`, `AXIOM_LICENCE_API_URL`, `AXIOM_LICENCE_API_KEY`, `PRODUCT_CODE`, `LICENCE_REQUIRED` | Customer deployments | See [docs/LICENSING.md](docs/LICENSING.md) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `MAIL_REPLY_TO` | To send email | Off while `SMTP_HOST` is empty. See [docs/EMAIL.md](docs/EMAIL.md) |
 | `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | Optional | Per-account sign-in limit: 5 tries per 15 minutes, then a 15-minute lock |
 | `PORT` | Set by Railway | Defaults to 3000 locally |
 
@@ -74,7 +77,7 @@ and refuses to start with a clear message when something required is missing or 
 | `/` | Everyone | The Axiom brand guide |
 | `/privacy` | Everyone | Privacy notice |
 | `/login`, `/logout`, `/account/password` | People | Sign in, sign out, change password |
-| `/admin`, `/admin/users`, `/admin/audit`, `/admin/audit.csv`, `/admin/licence`, `/admin/pitch` | Admin and support | Administration |
+| `/admin`, `/admin/users`, `/admin/audit`, `/admin/audit.csv`, `/admin/licence`, `/admin/email`, `/admin/pitch` | Admin and support | Administration |
 | `/healthz` | Probes | The process is up (no database call) |
 | `/readyz` | Railway health check | Database answers and migrations are applied |
 | `/version` | Axiom fleet view | App and framework versions (bearer `STATUS_TOKEN` when set) |
@@ -86,12 +89,14 @@ and refuses to start with a clear message when something required is missing or 
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is laid out and why.
 * [docs/SECURITY.md](docs/SECURITY.md): the security controls and what each app must add.
 * [docs/LICENSING.md](docs/LICENSING.md): how the licence check works.
+* [docs/EMAIL.md](docs/EMAIL.md): turning email on, how sending works, and adding an email to an app.
 * [docs/DEPLOY_RAILWAY.md](docs/DEPLOY_RAILWAY.md): deploying to Railway.
 * [CHANGELOG.md](CHANGELOG.md): framework versions. The current version is in [SHELL_VERSION](SHELL_VERSION).
 
 ## Known limits
 
-* No email: password resets are done by an administrator. Apps that need self-service reset add a mail service.
+* No self-service "forgot password": an administrator resets passwords, and the person gets an email about it.
+* Email is SMTP only. Railway allows outbound SMTP on its Pro plan and above; see [docs/EMAIL.md](docs/EMAIL.md).
 * No two-step sign-in yet. Add it before an app holds sensitive personal or financial data.
 * Licence answers from the Axiom website are not signed today; the app trusts them over HTTPS with an API key.
 * The logo files are web images repainted from the original artwork; a vector master is still wanted.

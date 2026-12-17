@@ -13,6 +13,7 @@ const { createUserService } = require('./services/users');
 const { createAuditService } = require('./services/audit');
 const { createLicenceService } = require('./services/licence');
 const { createLoginThrottle } = require('./services/loginThrottle');
+const { createMailService } = require('./services/mail');
 const { requestContext } = require('./middleware/requestContext');
 const { csrfProtection } = require('./middleware/csrf');
 const { loadUser, requirePasswordChange, atLeast, ROLE_LABELS } = require('./middleware/auth');
@@ -30,13 +31,14 @@ const randFmt = new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2, maxim
 /** R 1 499.50: a space between thousands and a full stop for cents, as the brand guide asks. */
 const fmtRand = (value) => `R ${randFmt.format(Number(value || 0)).replace(/[\s\u00a0\u202f,]/g, ' ').replace(/ (\d{2})$/, '.$1')}`;
 
-function createApp({ config, pool, logger = createLogger({ quiet: config.isTest }), fetchImpl = globalThis.fetch }) {
+function createApp({ config, pool, logger = createLogger({ quiet: config.isTest }), fetchImpl = globalThis.fetch, mailTransport = null }) {
   const app = express();
   const users = createUserService(pool);
   const audit = createAuditService(pool, logger);
   const licence = createLicenceService({ pool, config, logger, audit, fetchImpl });
   const loginThrottle = createLoginThrottle(pool, { maxAttempts: config.loginMaxAttempts, lockMinutes: config.loginLockMinutes });
-  const deps = { config, pool, logger, users, audit, licence, loginThrottle };
+  const mail = createMailService({ pool, config, logger, audit, transport: mailTransport });
+  const deps = { config, pool, logger, users, audit, licence, loginThrottle, mail };
 
   app.disable('x-powered-by');
   // Railway ends TLS at its edge proxy; trust exactly one hop so req.ip and secure cookies are right.
@@ -145,7 +147,7 @@ function createApp({ config, pool, logger = createLogger({ quiet: config.isTest 
   app.use(notFound);
   app.use(errorHandler(logger));
 
-  app.locals.services = { users, audit, licence }; // for server.js and tests
+  app.locals.services = { users, audit, licence, mail }; // for server.js and tests
   return app;
 }
 

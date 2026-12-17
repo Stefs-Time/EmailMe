@@ -18,6 +18,7 @@ info@axiom-it.co.za; don't open a public issue.
 | Errors | People see a plain message and a reference; stack traces stay in the log |
 | Logs | JSON lines with no bodies, query strings, cookies or tokens |
 | Audit | Append-only, enforced by database triggers; the change and its record commit together |
+| Email | Never contains a password or secret; SMTP with STARTTLS or TLS and verified certificates (no plain text in production); `MAIL_FROM` and `MAIL_REPLY_TO` checked so they can't add mail headers; every value escaped in the HTML; bodies cleared once sent, rows deleted after 30 days; written in the same transaction as the change it reports |
 | Licence calls | HTTPS required in production, timeout, no redirects, strict answer checking |
 | Supply chain | Lockfile check (public registry, sha512 integrity), `npm audit` in CI, Dependabot |
 | Secrets | Only in environment variables; `.env` is ignored by git; config is checked at start-up |

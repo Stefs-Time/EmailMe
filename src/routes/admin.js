@@ -3,10 +3,12 @@ const express = require('express');
 const { ROLES } = require('../config');
 const { withTransaction } = require('../db');
 const { schemas, validate } = require('../validation');
-const { requireRole, atLeast } = require('../middleware/auth');
+const { requireRole, atLeast, ROLE_LABELS } = require('../middleware/auth');
+const { describeSmtp } = require('../config');
+const emails = require('../content/emails');
 const pitch = require('../content/pitch');
 
-function adminRoutes({ pool, users, audit, licence, loginThrottle }) {
+function adminRoutes({ config, pool, users, audit, licence, loginThrottle, mail }) {
   const router = express.Router();
   router.use('/admin', requireRole('admin'));
 
@@ -36,6 +38,7 @@ function adminRoutes({ pool, users, audit, licence, loginThrottle }) {
       await withTransaction(pool, async (client) => {
         const created = await users.create({ ...data, mustChangePassword: true }, client);
         await audit.record({ actor: req.user, action: 'user.created', targetType: 'user', targetId: created.id, details: { email: created.email, role: created.role }, req }, client);
+        await mail.queue(emails.welcome({ user: created, actor: req.user, roleLabel: ROLE_LABELS[created.role], baseUrl: config.baseUrl }), client);
       });
     } catch (err) {
       if (err.code === 'EMAIL_TAKEN') return renderUsers(req, res, { errors: { email: err.message }, values, status: 409 });
@@ -94,6 +97,7 @@ function adminRoutes({ pool, users, audit, licence, loginThrottle }) {
       await users.resetPassword(target.id, data.password, client);
       await loginThrottle.clear(target.email, client); // a reset also lifts a sign-in lock
       await audit.record({ actor: req.user, action: 'user.password_reset', targetType: 'user', targetId: target.id, req }, client);
+      await mail.queue(emails.passwordReset({ user: target, actor: req.user, baseUrl: config.baseUrl }), client);
     });
     return res.redirect(303, '/admin/users?done=reset');
   });
@@ -123,6 +127,25 @@ function adminRoutes({ pool, users, audit, licence, loginThrottle }) {
     await audit.record({ actor: req.user, action: 'licence.checked', details: { mode: licence.state().mode }, req });
     res.redirect(303, '/admin/licence');
   });
+
+  async function renderEmail(req, res, { check = null, status = 200 } = {}) {
+    res.status(status).render('admin/email', {
+      title: 'Email', enabled: mail.enabled, smtp: describeSmtp(config.smtp), from: config.smtp?.from || null,
+      ...(mail.enabled ? await mail.overview() : { counts: null, recent: [] }), check,
+      flash: req.query.done === 'test' ? `Test email queued for ${req.user.email}. It should arrive within a minute.` : null,
+    });
+  }
+
+  router.get('/admin/email', (req, res) => renderEmail(req, res));
+
+  router.post('/admin/email/test', async (req, res) => {
+    if (!mail.enabled) return renderEmail(req, res, { status: 409 });
+    const id = await mail.queue(emails.test({ user: req.user, baseUrl: config.baseUrl }));
+    await audit.record({ actor: req.user, action: 'email.test_queued', targetType: 'email', targetId: id, req });
+    return res.redirect(303, '/admin/email?done=test');
+  });
+
+  router.post('/admin/email/check', async (req, res) => renderEmail(req, res, { check: await mail.verify() }));
 
   router.get('/admin/pitch', (req, res) => res.render('admin/pitch', { title: 'About this app', pitch }));
 

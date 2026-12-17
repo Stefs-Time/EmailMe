@@ -2,8 +2,9 @@
 const express = require('express');
 const { schemas, validate } = require('../validation');
 const { signIn, signOut, requireAuth } = require('../middleware/auth');
+const emails = require('../content/emails');
 
-function authRoutes({ users, audit, limiters, loginThrottle }) {
+function authRoutes({ config, users, audit, limiters, loginThrottle, mail }) {
   const router = express.Router();
   const home = '/';
 
@@ -60,6 +61,7 @@ function authRoutes({ users, audit, limiters, loginThrottle }) {
       throw err;
     }
     await audit.record({ actor: req.user, action: 'auth.password_changed', targetType: 'user', targetId: req.user.id, req });
+    await mail.queue(emails.passwordChanged({ user: req.user, baseUrl: config.baseUrl }));
     return res.redirect(303, '/account/password?done=1');
   });
 

@@ -64,6 +64,53 @@ function loadLicence(env, isProd) {
   return { enabled: true, required, key, apiUrl, apiKey, productCode, ...settings };
 }
 
+/**
+ * Outgoing email through SMTP. Off (null) while SMTP_HOST is empty. Port 465 means TLS from the start; any other port
+ * must upgrade with STARTTLS unless SMTP_REQUIRE_TLS=false. Certificates are always verified.
+ */
+function loadSmtp(env, { isProd, baseUrlSet }) {
+  const host = (env.SMTP_HOST || '').trim();
+  if (!host) {
+    for (const name of ['SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_SECURE', 'SMTP_REQUIRE_TLS', 'MAIL_FROM', 'MAIL_REPLY_TO']) {
+      if ((env[name] || '').trim()) throw new Error(`${name} is set but SMTP_HOST is not: set SMTP_HOST to turn email on, or remove ${name}`);
+    }
+    return null;
+  }
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i.test(host) || host.length > 253) {
+    throw new Error('SMTP_HOST must be a host name such as smtp.example.com, without a scheme or port');
+  }
+  const port = intVar(env, 'SMTP_PORT', 587, 1, 65535);
+  const secure = parseBool(env, 'SMTP_SECURE', port === 465);
+  const requireTls = parseBool(env, 'SMTP_REQUIRE_TLS', !secure);
+  const user = (env.SMTP_USER || '').trim();
+  const password = env.SMTP_PASSWORD || '';
+  if (Boolean(user) !== Boolean(password)) throw new Error('Set both SMTP_USER and SMTP_PASSWORD, or neither (for a relay that needs no sign-in)');
+  if (isProd && !secure && !requireTls) throw new Error('SMTP_REQUIRE_TLS=false is not allowed in production: email would travel unencrypted');
+  if (isProd && !baseUrlSet) throw new Error('BASE_URL must be set in production when email is on: emails link to the app and show its emblem');
+  const from = mailAddress(env, 'MAIL_FROM', true);
+  const replyTo = mailAddress(env, 'MAIL_REPLY_TO', false);
+  return Object.freeze({ host, port, secure, requireTls, user: user || null, password: password || null, from, replyTo });
+}
+
+/** "Name <address@example.com>" or a bare address. No line breaks, so it can't add mail headers. */
+function mailAddress(env, name, required) {
+  const raw = (env[name] || '').trim();
+  if (!raw) {
+    if (required) throw new Error(`${name} is required when SMTP_HOST is set, e.g. Gate Access <no-reply@customer.co.za>`);
+    return null;
+  }
+  const m = /^(?:"?([^"<>\r\n]{1,100})"?\s*<([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+)>|([^<>\s@]+@[^<>\s@]+\.[^<>\s@]+))$/.exec(raw);
+  if (!m || raw.length > 320) throw new Error(`${name} must be an email address, optionally with a name: Gate Access <no-reply@customer.co.za>`);
+  return m[3] ? { address: m[3] } : { name: m[1].trim(), address: m[2] };
+}
+
+/** A log-safe summary of the email settings: never the password. */
+function describeSmtp(smtp) {
+  if (!smtp) return 'off';
+  const tls = smtp.secure ? 'TLS' : smtp.requireTls ? 'STARTTLS required' : 'STARTTLS if offered';
+  return `${smtp.host}:${smtp.port} (${tls}, ${smtp.user ? `user ${smtp.user}` : 'no sign-in'})`;
+}
+
 function loadConfig(env = process.env) {
   const nodeEnv = env.NODE_ENV || 'development';
   const isProd = nodeEnv === 'production';
@@ -100,6 +147,7 @@ function loadConfig(env = process.env) {
     // email for LOGIN_LOCK_MINUTES. Separate from the per-address limit.
     loginMaxAttempts: intVar(env, 'LOGIN_MAX_ATTEMPTS', 5, 3, 50),
     loginLockMinutes: intVar(env, 'LOGIN_LOCK_MINUTES', 15, 1, 1440),
+    smtp: loadSmtp(env, { isProd, baseUrlSet: Boolean((env.BASE_URL || '').trim()) }),
     licence: Object.freeze(loadLicence(env, isProd)),
     shellVersion: SHELL_VERSION,
     appVersion: APP_VERSION,
@@ -107,4 +155,4 @@ function loadConfig(env = process.env) {
   });
 }
 
-module.exports = { loadConfig, parseBool, ROLES, SHELL_VERSION };
+module.exports = { loadConfig, parseBool, describeSmtp, ROLES, SHELL_VERSION };

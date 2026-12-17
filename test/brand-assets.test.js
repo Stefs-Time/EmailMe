@@ -17,6 +17,7 @@ const WEBSITE_SHA256 = Object.freeze({
   'circuit-pulse.svg': 'def79e0ecb42bd94841ae6875f4753148e2840b332b9fa672177ab4277be6509',
   'circuit-traces.svg': '68990f769c29e2aa4a6b7f45e609d87489d542f784fef9518c5dc55596d158dd',
   'circuit.svg': '05def33dc35d9e19a3d741e3e9b2b07a2ed0e0167dfa51da194e105bdef23618',
+  'email/axiom-emblem-v1.jpg': 'fe75fa1ea48cbc2fca9d9480f6a98720dc3476f49a31e5300adc4aeac56463d1',
   'emblem-116.webp': '3d2a52ebfbda07b6be4c3335cb9e0fbdb629820a43df4bcd1bfba0ce8812bc80',
   'emblem-alpha.webp': '8d4b1ae7b16e8a50bc3332f1b5a625131bd7e8d0d41cd8de361c3cfce4f00d0c',
   'emblem.webp': '8f29af82c748e8cc08e150e69c30b2d194c3ed95341afdf2c4356484e6be01c1',
@@ -34,7 +35,7 @@ before(async () => { ctx = await setup({ env: { BASE_URL: 'https://gate.example.
 after(() => ctx.pool.end());
 
 test('every brand file is byte for byte the Axiom website\'s copy, and none is missing or extra', () => {
-  const present = fs.readdirSync(IMG).filter((f) => fs.statSync(path.join(IMG, f)).isFile()).sort();
+  const present = fs.readdirSync(IMG, { recursive: true }).filter((f) => fs.statSync(path.join(IMG, f)).isFile()).sort();
   assert.deepEqual(present, Object.keys(WEBSITE_SHA256).sort());
   for (const [file, sha] of Object.entries(WEBSITE_SHA256)) {
     const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(IMG, file))).digest('hex');

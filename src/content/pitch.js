@@ -1,6 +1,7 @@
 'use strict';
 // The admin-only pitch page (/admin/pitch): what this app does, written to show a customer's decision makers.
-// Each app made from the framework replaces this content. Keep it plain and specific; no prices for services.
+// Each app made from the framework replaces this content. Keep it plain and specific, and follow the voice rules in
+// src/content/brand.js: services are quoted (no prices), no VAT wording, and the industries left out until August 2027.
 module.exports = Object.freeze({
   headline: 'One solid starting point for every Axiom app',
   summary: 'Every Axiom app begins from the same tested base, so each new product starts secure, consistent and ready to run on day one.',

@@ -33,7 +33,7 @@ jobs:
       TEST_DATABASE_URL: postgres://axiom:axiom@localhost:5432/axiom_framework_test
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm

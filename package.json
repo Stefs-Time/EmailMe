@@ -1,7 +1,7 @@
 {
   "name": "axiom-framework",
-  "version": "2.0.0",
-  "description": "The Axiom framework: the starter every Axiom IT Solution app is built from. Sign-in, roles, licensing, audit log, health checks and the Axiom brand, ready to run on Railway.",
+  "version": "3.0.0",
+  "description": "The Axiom framework: the starter every Axiom IT Solution app is built from. Sign-in, roles, licensing (Licence Validation Spec v1), audit log, health checks and the Axiom brand, ready to run on Railway.",
   "private": true,
   "license": "UNLICENSED",
   "main": "src/server.js",
@@ -17,6 +17,7 @@
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 \"test/**/*.test.js\"",
     "lint": "eslint .",
     "check-lockfile": "node scripts/check-lockfile.js",
+    "sync-licensing": "node scripts/sync-licensing.js",
     "verify": "npm run check-lockfile && npm run lint && npm test"
   },
   "dependencies": {

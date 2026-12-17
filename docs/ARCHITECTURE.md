@@ -5,20 +5,21 @@ No microservices, queues or caches until a measured need appears.
 
 ```
 src/
-  server.js        start-up: config, database check, migrations, licence checks, email sender, listen, graceful shutdown
+  server.js        start-up: config, database check, migrations, licence decision, email sender, listen, graceful shutdown
   app.js           Express wiring: security headers, static files, sessions, CSRF, user, licence gate, routes, errors
   config.js        every environment variable, checked once; the app won't start on a bad value
   db.js            the connection pool and a transaction helper
   logger.js        JSON log lines
   validation.js    Zod schemas for every form and API body
-  content/         words, not logic: app.js (identity), brand.js (the brand), design.js (the design system), pitch.js (About this app), emails.js
+  content/         words, not logic: app.js (identity), licensing.js (app code and pinned keys), brand.js (the brand), design.js (the design system), pitch.js (About this app), emails.js
   middleware/      request id, CSRF, auth and roles, licence gate, errors
   services/        business rules and parameterised SQL: users, audit, licence, sign-in limit, mail (outbox)
   routes/          validate input, check the role, call a service, render or answer JSON
   views/           EJS templates; partials/ holds the layout
 migrations/        forward-only SQL, applied in name order under an advisory lock
 public/            CSS, browser scripts and brand images
-scripts/           migrate, create-admin, check-lockfile
+licensing/         the Licence Validation Spec v1, test vectors and reference clients: unchanged copies from the Axiom website
+scripts/           migrate, create-admin, check-lockfile, sync-licensing
 test/              node:test + supertest against a real PostgreSQL
 ```
 
@@ -31,7 +32,7 @@ test/              node:test + supertest against a real PostgreSQL
 5. Body parsers (64 KB limit), the PostgreSQL session, CSRF check on every change.
 6. `loadUser` reloads the user each request, so a role change or deactivation takes effect at once.
 7. `requirePasswordChange` holds a person on the password page until they replace a temporary password.
-8. `licenceGate` refuses changes while the licence is blocked (reads, sign-in and export carry on).
+8. `licenceGate` answers with the licence screen while the licence is blocked (sign-in, the licence page and export carry on).
 9. Routes, then the 404 and error handlers (HTML for pages, the JSON envelope for `/api/`).
 
 ## Data
@@ -41,7 +42,8 @@ test/              node:test + supertest against a real PostgreSQL
 | `session` | Signed-in sessions (connect-pg-simple) |
 | `users` | People, their role, whether they're active and whether they must change their password |
 | `audit_log` | Append-only record of sign-ins and changes; triggers refuse UPDATE, DELETE and TRUNCATE |
-| `licence_state` | The single last answer from the Axiom website, so restarts and short outages change nothing |
+| `licence_installation` | The installation ID and the last signed licence answer, so deploys take no new seat and short outages change nothing |
+| `licence_state` | Unused since 3.0.0 (the older licence check); kept so a rollback needs no database change |
 | `schema_migrations` | Which migration files have run |
 
 Rules for new tables: `TIMESTAMPTZ` for moments in time, `NUMERIC` for money, `CHECK` constraints for every fixed list
@@ -52,7 +54,7 @@ record inside it) for anything that must succeed together.
 
 | Role | Rank | Can |
 |---|---|---|
-| `support` | 4 | Everything, including support accounts and "check licence now". Axiom staff only. |
+| `support` | 4 | Everything, including support accounts. Axiom staff only. |
 | `admin` | 3 | Administration for the customer: users (except support accounts), audit log, licence page |
 | `staff` | 2 | Day-to-day work in the app (each app defines this) |
 | `viewer` | 1 | Read only |

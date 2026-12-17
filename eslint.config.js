@@ -4,7 +4,8 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 module.exports = [
-  { ignores: ['node_modules/**', 'coverage/**'] },
+  // licensing/ holds unchanged copies from the Axiom website repository (see licensing/README.md).
+  { ignores: ['node_modules/**', 'coverage/**', 'licensing/**'] },
   js.configs.recommended,
   {
     files: ['src/**/*.js', 'scripts/**/*.js', 'test/**/*.js', 'eslint.config.js'],

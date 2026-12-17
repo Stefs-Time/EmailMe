@@ -1,6 +1,7 @@
 'use strict';
 // Central configuration. Every environment variable is read here once, checked, and frozen.
 // The app refuses to start with a clear message when a value is missing or wrong (fail fast).
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -37,31 +38,61 @@ function httpsUrl(env, name, isProd) {
   return raw;
 }
 
+const LEGACY_LICENCE_VARS = ['AXIOM_LICENCE_API_URL', 'AXIOM_LICENCE_API_KEY', 'PRODUCT_CODE', 'LICENCE_CHECK_MINUTES', 'LICENCE_GRACE_DAYS', 'LICENCE_TIMEOUT_MS'];
+
+/** The pinned public keys as key objects. Each must be an ECDSA P-256 key (the spec signs with ES256). */
+function pinnedKeys(publicKeys, isProd) {
+  const keys = {};
+  for (const [kid, pem] of Object.entries(publicKeys || {})) {
+    if (!/^[A-Za-z0-9._-]{1,64}$/.test(kid)) throw new Error(`src/content/licensing.js: "${kid}" is not a valid key ID`);
+    if (isProd && /^test/i.test(kid)) throw new Error(`src/content/licensing.js: the test key "${kid}" must not be pinned in production`);
+    let key;
+    try { key = crypto.createPublicKey(pem); } catch { throw new Error(`src/content/licensing.js: public key "${kid}" is not a PEM public key`); }
+    if (key.asymmetricKeyType !== 'ec' || key.asymmetricKeyDetails?.namedCurve !== 'prime256v1') {
+      throw new Error(`src/content/licensing.js: public key "${kid}" must be an ECDSA P-256 key`);
+    }
+    keys[kid] = key;
+  }
+  return Object.freeze(keys);
+}
+
 /**
- * Licensing against the Axiom website (POST {AXIOM_LICENCE_API_URL}/licences/validate).
+ * Licensing under the Axiom Licence Validation Spec v1 (docs/LICENSING.md). The app code, issuer and pinned public
+ * keys are built in (src/content/licensing.js); the licence key is the only credential and comes from LICENCE_KEY.
  * Off when LICENCE_KEY is empty. LICENCE_REQUIRED=true (set it for every customer deployment) makes a missing
  * key a startup error in production, so a customer app can't be deployed without its licence by accident.
  */
-function loadLicence(env, isProd) {
+function loadLicence(env, isProd, builtIn = require('./content/licensing')) {
   const key = (env.LICENCE_KEY || '').trim();
-  const apiUrl = httpsUrl(env, 'AXIOM_LICENCE_API_URL', isProd);
-  const apiKey = (env.AXIOM_LICENCE_API_KEY || '').trim();
-  const productCode = (env.PRODUCT_CODE || '').trim() || null;
   const required = parseBool(env, 'LICENCE_REQUIRED', false);
-  const settings = {
-    checkMinutes: intVar(env, 'LICENCE_CHECK_MINUTES', 60, 5, 1440),
-    graceDays: intVar(env, 'LICENCE_GRACE_DAYS', 7, 0, 30),
-    timeoutMs: intVar(env, 'LICENCE_TIMEOUT_MS', 10000, 1000, 60000),
-  };
+  // Minutes people get to finish their work when a licence is withdrawn while the app is running (spec §6.3: at most 15).
+  const lockMinutes = intVar(env, 'LICENCE_LOCK_MINUTES', 10, 0, 15);
+  // Variables of the older, unsigned check. They are ignored; server.js asks for them to be removed.
+  const legacyVars = LEGACY_LICENCE_VARS.filter((name) => (env[name] || '').trim());
+  const appCode = String(builtIn.appCode || '').trim();
   if (!key) {
     if (required && isProd) throw new Error('LICENCE_REQUIRED is true but LICENCE_KEY is not set');
-    return { enabled: false, required, productCode, ...settings };
+    return { enabled: false, required, appCode: appCode || null, lockMinutes, legacyVars };
   }
-  if (!apiUrl || !apiKey) throw new Error('LICENCE_KEY needs AXIOM_LICENCE_API_URL and AXIOM_LICENCE_API_KEY');
   if (!/^axl_[A-Za-z0-9_-]{43}$/.test(key)) throw new Error('LICENCE_KEY must be an Axiom licence key (axl_ followed by 43 characters)');
-  if (!/^ax_live_[a-z0-9]{8}_[A-Za-z0-9_-]{43}$/.test(apiKey)) throw new Error('AXIOM_LICENCE_API_KEY must be an Axiom API key (ax_live_...) with the licences:validate scope');
-  if (productCode && productCode.length > 40) throw new Error('PRODUCT_CODE must be 40 characters or fewer');
-  return { enabled: true, required, key, apiUrl, apiKey, productCode, ...settings };
+  if (!/^[a-z0-9-]{2,40}$/.test(appCode)) {
+    throw new Error('LICENCE_KEY is set but this app has no app code: set appCode in src/content/licensing.js to the code from Admin → Licensing (2 to 40 lowercase letters, digits and hyphens)');
+  }
+  const issuer = String(builtIn.issuer || '').trim().replace(/\/+$/, '');
+  let issuerUrl;
+  try { issuerUrl = new URL(issuer); } catch { throw new Error('src/content/licensing.js: issuer must be a URL such as https://web.axiom-it.co.za'); }
+  if (issuerUrl.protocol !== 'https:' || issuerUrl.username || issuerUrl.password || issuerUrl.pathname !== '/' || issuerUrl.search) {
+    throw new Error('src/content/licensing.js: issuer must be an https address without a path, user name or password');
+  }
+  const publicKeys = pinnedKeys(builtIn.publicKeys, isProd);
+  if (!Object.keys(publicKeys).length) {
+    throw new Error('LICENCE_KEY is set but no public key is pinned: add the key from Admin → Licensing to publicKeys in src/content/licensing.js');
+  }
+  return {
+    enabled: true, required, key, appCode, issuer, checkUrl: `${issuer}/api/licensing/v1/check`, publicKeys,
+    // Release builds refuse development licences (spec §2.2). For a hosted app, "release" is NODE_ENV=production.
+    allowDevelopment: !isProd, lockMinutes, legacyVars,
+  };
 }
 
 /**
@@ -111,7 +142,7 @@ function describeSmtp(smtp) {
   return `${smtp.host}:${smtp.port} (${tls}, ${smtp.user ? `user ${smtp.user}` : 'no sign-in'})`;
 }
 
-function loadConfig(env = process.env) {
+function loadConfig(env = process.env, { licensing } = {}) {
   const nodeEnv = env.NODE_ENV || 'development';
   const isProd = nodeEnv === 'production';
   const isTest = nodeEnv === 'test';
@@ -148,7 +179,7 @@ function loadConfig(env = process.env) {
     loginMaxAttempts: intVar(env, 'LOGIN_MAX_ATTEMPTS', 5, 3, 50),
     loginLockMinutes: intVar(env, 'LOGIN_LOCK_MINUTES', 15, 1, 1440),
     smtp: loadSmtp(env, { isProd, baseUrlSet: Boolean((env.BASE_URL || '').trim()) }),
-    licence: Object.freeze(loadLicence(env, isProd)),
+    licence: Object.freeze(loadLicence(env, isProd, licensing)),
     shellVersion: SHELL_VERSION,
     appVersion: APP_VERSION,
     commit: (env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 12) || null,

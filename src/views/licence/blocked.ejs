@@ -1,0 +1,23 @@
+<%- include('../partials/head') %>
+<% const screen = licence.screen; %>
+<section class="ax-section">
+  <div class="container py-4">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+        <div class="ax-card p-4 p-md-5 text-center">
+          <p class="ax-eyebrow mb-2">Licence</p>
+          <h1 class="h2 mb-3"><%= screen.title %></h1>
+          <p class="lead text-body-secondary mb-4"><%= screen.body %></p>
+          <p class="mb-1">Email <a class="user-select-all" href="mailto:<%= licence.contactEmail %>"><%= licence.contactEmail %></a></p>
+          <% if (licence.instanceId) { %><p class="small text-body-secondary mb-4">Quote installation <code class="user-select-all"><%= licence.instanceId.slice(0, 8) %></code> when you contact us.</p><% } %>
+          <form method="post" action="/licence/retry" data-ax-busy>
+            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+            <button class="btn btn-primary" type="submit">Try again</button>
+          </form>
+          <p class="small text-body-secondary mt-4 mb-0">Have a different licence key? Axiom support enters it in this app's hosting settings and restarts the app.<% if (!currentUser) { %> Administrators can <a href="/login">sign in</a> to export the audit log.<% } else if (atLeast(currentUser, 'admin')) { %> You can still <a href="/admin/audit.csv">export the audit log</a>.<% } %></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

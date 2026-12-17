@@ -108,7 +108,8 @@ function adminRoutes({ config, pool, users, audit, licence, loginThrottle, mail 
     res.render('admin/audit', { title: 'Audit log', ...page });
   });
 
-  // Export always works, even while the licence is blocked: a customer can always take their records with them.
+  // Export always works, even while the licence is blocked: a customer can always take their records with them
+  // (the route is on the gate's list in src/middleware/licence.js).
   router.get('/admin/audit.csv', async (req, res) => {
     await audit.record({ actor: req.user, action: 'audit.exported', req });
     res.set('Content-Type', 'text/csv; charset=utf-8');
@@ -122,9 +123,9 @@ function adminRoutes({ config, pool, users, audit, licence, loginThrottle, mail 
 
   router.get('/admin/licence', (req, res) => res.render('admin/licence', { title: 'Licence' }));
 
-  router.post('/admin/licence/check', requireRole('support'), async (req, res) => {
-    await licence.check();
-    await audit.record({ actor: req.user, action: 'licence.checked', details: { mode: licence.state().mode }, req });
+  router.post('/admin/licence/check', async (req, res) => {
+    const state = await licence.check();
+    await audit.record({ actor: req.user, action: 'licence.checked', details: { mode: state.mode, status: state.status }, req });
     res.redirect(303, '/admin/licence');
   });
 

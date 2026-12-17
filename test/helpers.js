@@ -27,14 +27,15 @@ async function resetDatabase() {
 }
 
 /**
- * A fresh database and app. env overrides config; fetchImpl stands in for the Axiom website in licence tests and
- * mailTransport for the mail server in email tests.
+ * A fresh database and app. env overrides config; fetchImpl stands in for the Axiom back office in licence tests
+ * (with licensing for the app's built-in licensing settings and now for the clock) and mailTransport for the mail
+ * server in email tests.
  */
-async function setup({ env = {}, fetchImpl, mailTransport } = {}) {
+async function setup({ env = {}, fetchImpl, mailTransport, licensing, now } = {}) {
   await resetDatabase();
-  const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: TEST_DB, SESSION_SECRET: 'test-secret-test-secret-test-secret', ...env });
+  const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: TEST_DB, SESSION_SECRET: 'test-secret-test-secret-test-secret', ...env }, { licensing });
   const pool = createPool(config);
-  const app = createApp({ config, pool, logger: createLogger({ quiet: true }), ...(fetchImpl ? { fetchImpl } : {}), ...(mailTransport ? { mailTransport } : {}) });
+  const app = createApp({ config, pool, logger: createLogger({ quiet: true }), ...(fetchImpl ? { fetchImpl } : {}), ...(mailTransport ? { mailTransport } : {}), ...(now ? { now } : {}) });
   return { app, pool, config, users: createUserService(pool), services: app.locals.services };
 }
 

@@ -5,32 +5,34 @@
     <div class="row g-4">
       <div class="col-lg-7">
         <div class="ax-card p-4">
-          <p class="mb-3"><%- include('licence-badge', { lic: licence }) %></p>
+          <p class="mb-3"><%- include('licence-badge', { lic: licence }) %><% if (licence.environment === 'development') { %> <span class="badge ax-badge badge-info">Development licence</span><% } %></p>
           <% if (licence.mode === 'off') { %>
           <p class="mb-0">Licensing isn't set up for this installation, so nothing is restricted. Axiom sets the licence key when the app is deployed for a customer.</p>
           <% } else { %>
           <% if (licence.reason) { %><p><%= licence.reason %></p><% } %>
           <dl class="row mb-0">
-            <dt class="col-sm-5 text-body-secondary fw-normal">Status from Axiom</dt><dd class="col-sm-7"><%= licence.status || 'Not checked yet' %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Status from Axiom</dt><dd class="col-sm-7"><%= licence.status === 'unverified' ? 'Not confirmed' : licence.status %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Licensed to</dt><dd class="col-sm-7"><%= licence.customer || '—' %></dd>
             <dt class="col-sm-5 text-body-secondary fw-normal">Licence reference</dt><dd class="col-sm-7 font-monospace"><%= licence.licenceId || '—' %></dd>
-            <dt class="col-sm-5 text-body-secondary fw-normal">Product</dt><dd class="col-sm-7"><%= licence.productCode || '—' %></dd>
-            <dt class="col-sm-5 text-body-secondary fw-normal">Modules</dt><dd class="col-sm-7"><%= (licence.modules || []).join(', ') || '—' %></dd>
-            <dt class="col-sm-5 text-body-secondary fw-normal">Expires</dt><dd class="col-sm-7"><%= licence.expiresAt ? fmtDate(licence.expiresAt) : 'No end date' %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Installation</dt><dd class="col-sm-7 font-monospace"><%= licence.instanceId ? licence.instanceId.slice(0, 8) : '—' %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Modules</dt><dd class="col-sm-7"><%= licence.modules.join(', ') || '—' %></dd>
+            <% if (licence.run) { %><dt class="col-sm-5 text-body-secondary fw-normal">Expires</dt><dd class="col-sm-7"><%= licence.expiresAt ? fmtDate(licence.expiresAt) : 'No end date' %></dd><% } %>
             <% if (licence.noticeEndsAt) { %><dt class="col-sm-5 text-body-secondary fw-normal">Notice ends</dt><dd class="col-sm-7"><%= fmtDate(licence.noticeEndsAt) %></dd><% } %>
-            <dt class="col-sm-5 text-body-secondary fw-normal">Last confirmed</dt><dd class="col-sm-7"><%= licence.lastSuccessAt ? fmtDate(licence.lastSuccessAt) : 'Never' %></dd>
-            <% if (licence.lastError) { %>
-            <dt class="col-sm-5 text-body-secondary fw-normal">Last check</dt><dd class="col-sm-7">Couldn't reach Axiom<% if (licence.graceEndsAt) { %>; the app keeps working until <%= fmtDate(licence.graceEndsAt) %><% } %>.</dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Last confirmed</dt><dd class="col-sm-7"><%= licence.checkedAt ? fmtDate(licence.checkedAt) : 'Never' %></dd>
+            <% if (licence.offline) { %>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Last check</dt><dd class="col-sm-7">Couldn't reach Axiom<% if (licence.offlineUntil) { %>; the app keeps working until <%= fmtDate(licence.offlineUntil) %><% } %>.</dd>
             <% } %>
+            <% if (licence.lockAt) { %><dt class="col-sm-5 text-body-secondary fw-normal">Locks at</dt><dd class="col-sm-7"><%= fmtDate(licence.lockAt) %></dd><% } %>
           </dl>
           <% } %>
         </div>
       </div>
       <div class="col-lg-5">
-        <% if (licence.mode !== 'off' && atLeast(currentUser, 'support')) { %>
-        <form method="post" action="/admin/licence/check" class="ax-card p-4">
+        <% if (licence.mode !== 'off') { %>
+        <form method="post" action="/admin/licence/check" class="ax-card p-4" data-ax-busy>
           <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
           <h2 class="h6 mb-2">Check now</h2>
-          <p class="small text-body-secondary">Asks Axiom straight away instead of waiting for the next scheduled check.</p>
+          <p class="small text-body-secondary">Asks Axiom straight away instead of waiting for the next check in the background.</p>
           <button class="btn btn-outline-light btn-sm" type="submit">Check the licence now</button>
         </form>
         <% } %>

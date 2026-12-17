@@ -15,7 +15,7 @@ function apiRoutes({ licence }) {
 
   router.get('/api/v1/licence', requireAuth, (req, res) => {
     const s = licence.state();
-    ok(res, { mode: s.mode, status: s.status || null, reason: s.reason || null, expiresAt: s.expiresAt || null, noticeEndsAt: s.noticeEndsAt || null });
+    ok(res, { mode: s.mode, status: s.status || null, reason: s.reason || null, modules: s.modules, offline: Boolean(s.offline), expiresAt: s.expiresAt || null, noticeEndsAt: s.noticeEndsAt || null, lockAt: s.lockAt || null });
   });
 
   return router;

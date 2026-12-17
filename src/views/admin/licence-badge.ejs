@@ -1,2 +1,2 @@
-<% const map = { off: ['badge-neutral', 'Not configured'], active: ['badge-success', 'Active'], notice: ['badge-warning', 'Notice'], blocked: ['badge-danger', 'Read-only'] }; const [cls, label] = map[lic.mode] || map.off; %>
+<% const map = { off: ['badge-neutral', 'Not configured'], active: ['badge-success', 'Active'], notice: ['badge-warning', 'Notice'], locking: ['badge-danger', 'Locking'], blocked: ['badge-danger', 'Locked'] }; const [cls, label] = map[lic.mode] || map.off; %>
 <span class="badge ax-badge <%= cls %>"><%= label %></span>

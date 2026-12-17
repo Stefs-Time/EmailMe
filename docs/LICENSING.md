@@ -30,7 +30,8 @@ every minute. Requests never wait for the website: they read the state held in m
 | Website unreachable or answers strangely | unchanged | The last good answer stands for `LICENCE_GRACE_DAYS` (7 by default); after that, blocked |
 | Never confirmed since install | blocked | Until the first good answer |
 
-Every change of mode is written to the audit log. Axiom support can press **Check the licence now** on `/admin/licence`.
+Every change of mode is written to the audit log. Axiom support can press **Check now** on `/admin/licence`, also while
+the app is read-only, so a restored licence unlocks the app at once instead of at the next scheduled check.
 
 `licence.hasModule('name')` tells a feature whether the licence includes a module.
 

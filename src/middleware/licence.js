@@ -1,8 +1,10 @@
 'use strict';
 // Read-only mode while the licence is blocked: reads, sign-in, sign-out, password changes and data export still work;
 // every other change is refused with 403 LICENCE_BLOCKED. Routes that must keep working add themselves to ALLOWED.
+// /admin/licence/check is allowed so Axiom support can unlock the app as soon as a licence is restored; the route
+// itself still requires the support role.
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const ALLOWED_WHEN_BLOCKED = new Set(['/login', '/logout', '/account/password']);
+const ALLOWED_WHEN_BLOCKED = new Set(['/login', '/logout', '/account/password', '/admin/licence/check']);
 
 function licenceGate(licence) {
   return (req, res, next) => {

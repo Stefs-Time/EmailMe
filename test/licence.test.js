@@ -127,3 +127,23 @@ test('only Axiom support can trigger a check from the licence page', async () =>
   assert.equal(ok.status, 303);
   assert.equal(website.calls.length, 1);
 });
+
+test('Axiom support can still ask for a check while the app is read-only, so a restored licence unlocks it at once', async () => {
+  website.answer = licenceAnswer({ valid: false, status: 'suspended', reason: 'Account suspended' });
+  await licence().check();
+  assert.equal(licence().state().mode, 'blocked');
+  const support = await signedIn(ctx.app, ctx.users, { email: 'support-blocked@example.test', role: 'support' });
+  website.answer = licenceAnswer();
+  const res = await support.postForm('/admin/licence', '/admin/licence/check', {});
+  assert.equal(res.status, 303);
+  assert.equal(licence().state().mode, 'active');
+});
+
+test('a customer administrator still cannot ask for a check while the app is read-only', async () => {
+  website.answer = licenceAnswer({ valid: false, status: 'suspended' });
+  await licence().check();
+  website.calls = [];
+  const res = await admin.postForm('/admin/licence', '/admin/licence/check', {});
+  assert.equal(res.status, 403);
+  assert.equal(website.calls.length, 0);
+});

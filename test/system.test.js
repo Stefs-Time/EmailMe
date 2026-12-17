@@ -74,3 +74,18 @@ test('the installable-app files are off unless PWA_ENABLED is set', async () => 
   assert.equal((await request(ctx.app).get('/manifest.webmanifest')).status, 404);
   assert.equal((await request(ctx.app).get('/sw.js')).status, 404);
 });
+
+test('migrations honour DATABASE_SSL: with it on, they never connect in plain text', async () => {
+  const { migrationPool } = require('../scripts/migrate');
+  const pool = migrationPool(process.env.TEST_DATABASE_URL, true);
+  try {
+    // Either the server offers TLS with a trusted certificate and the connection uses it, or the connection is refused.
+    const { rows } = await pool.query('SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()');
+    assert.equal(rows[0].ssl, true);
+  } catch (err) {
+    if (err instanceof assert.AssertionError) throw err;
+    assert.match(err.message, /SSL|TLS|certificate/i);
+  } finally {
+    await pool.end();
+  }
+});

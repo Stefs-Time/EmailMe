@@ -57,6 +57,7 @@ const logo = Object.freeze({
     { label: 'Full logo', path: '/img/logo-full.webp', use: 'Sign-in pages and large brand moments' },
     { label: 'Emblem', path: '/img/emblem.webp', use: 'App icons, small spaces, the navigation bar' },
     { label: 'Wordmark', path: '/img/wordmark.webp', use: 'Next to the emblem when space is wide and short' },
+    { label: 'Link preview', path: '/img/og-default.jpg', use: 'The picture shown when someone shares a link to the app (1200 by 630)' },
   ],
   rules: [
     'Only on dark backgrounds. The logo\'s black field disappears on Deep Space; never put it on light or busy backgrounds.',
@@ -64,6 +65,7 @@ const logo = Object.freeze({
     'Leave clear space around it at least as wide as the emblem\'s core.',
     'Icons are Bootstrap Icons in the outline style, in Axiom Blue, inside a rounded tile.',
     'Pictures are abstract: circuits, light and data. No stock photos of people and no client logos.',
+    'Background art is circuit traces: animated light pulses on wide screens, the still version on phones and when someone\'s device asks for less motion. Text always sits on a darker layer over the art, so lines never cross words.',
   ],
 });
 
@@ -92,7 +94,9 @@ const voice = Object.freeze([
   { rule: 'Rand written with a space for thousands.', example: 'R 1 499.50' },
   { rule: 'Times in South African time.', example: '08:00 to 17:00 SAST' },
   { rule: 'Clients stay anonymous.', example: 'Never name a client, a former employer, a supplier tier or a certification.' },
-  { rule: 'Services are quoted, not priced on screen.', example: 'Products link to their own pricing.' },
+  { rule: 'Services are quoted.', example: 'Only the Axiom website shows a few starting prices, from its price list. Never a rate card, costs or margins; products link to their own pricing.' },
+  { rule: 'No VAT wording.', example: 'Axiom is not VAT-registered: no "incl. VAT" and no VAT number.' },
+  { rule: 'Until the end of August 2027, leave out three industries.', example: 'No wording about food manufacturing plants, cold store management or yield management. Show the same capability for retail, liquor, cannabis, beauty and other industries.' },
   { rule: 'Talk about what the software does for people.', example: 'Never about how it was made or which tools made it.' },
   { rule: 'Contact details stay blank until they are confirmed.', example: 'No placeholder phone numbers.' },
 ]);

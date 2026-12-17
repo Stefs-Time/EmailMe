@@ -79,6 +79,7 @@ function createApp({ config, pool, logger = createLogger({ quiet: config.isTest 
       currentUser: null,
       licence: licence.state(),
       pwaEnabled: config.pwaEnabled,
+      baseUrl: config.baseUrl,
       roleLabels: ROLE_LABELS,
       atLeast,
       csrfToken: () => '',

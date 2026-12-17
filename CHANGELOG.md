@@ -2,6 +2,19 @@
 
 Framework versions follow semantic versioning. The current one is in `SHELL_VERSION`.
 
+## 1.2.0
+
+Brought in line with the Axiom website's brand guide (`docs/BRAND_AND_ENGINEERING.md`, as of 2026-12-17):
+
+* The animated circuit background (`circuit-pulse.svg`) on wide screens, as on the website. Phones and reduced motion
+  keep the still version.
+* Link previews: every page carries `og:` tags with the Axiom preview picture (`og-default.jpg`) and absolute
+  addresses from `BASE_URL`, so a link shared in WhatsApp, Teams or email shows the brand. Pages stay `noindex`.
+* Voice rules updated: services are quoted (only the website shows a few starting prices), no VAT wording, and no
+  wording about food manufacturing plants, cold store management or yield management until the end of August 2027.
+* `test/brand-assets.test.js` holds the website's checksums for every brand file, so a changed, missing or extra file
+  fails the tests. `docs/NEW_APP.md` explains how to take new artwork from the website.
+
 ## 1.1.0
 
 * Per-account sign-in limit. The per-address limit alone let guesses spread over many addresses try one account

@@ -61,7 +61,7 @@ and refuses to start with a clear message when something required is missing or 
 |---|---|---|
 | `DATABASE_URL` | Always | Railway provides it from the PostgreSQL service |
 | `SESSION_SECRET` | Production | 32+ characters: `openssl rand -hex 32` |
-| `BASE_URL` | Production | The public address |
+| `BASE_URL` | Production | The public address, used in links and link previews |
 | `STATUS_TOKEN` | Recommended | Protects `/version` |
 | `LICENCE_KEY`, `AXIOM_LICENCE_API_URL`, `AXIOM_LICENCE_API_KEY`, `PRODUCT_CODE`, `LICENCE_REQUIRED` | Customer deployments | See [docs/LICENSING.md](docs/LICENSING.md) |
 | `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | Optional | Per-account sign-in limit: 5 tries per 15 minutes, then a 15-minute lock |

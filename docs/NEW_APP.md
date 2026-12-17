@@ -14,6 +14,14 @@ Every Axiom product (gate access, workshop management, salon and spa…) starts 
 7. Add features as [ARCHITECTURE.md](ARCHITECTURE.md) describes. Keep `SHELL_VERSION` as it is: it records which
    framework version the app is built on.
 
+## Brand files
+
+The logos, icons, circuit art and link-preview picture in `public/img/` are copies of the Axiom website's
+(`Stefs-Time/axiom-website`, `public/img/`). Don't edit them in an app. When the website's artwork changes, the
+framework takes the new files first: copy them into `public/img/`, update the checksums in
+`test/brand-assets.test.js` in the same pull request (the test fails until you do), and release a new framework
+version. Apps then take that version as below.
+
 ## Staying up to date
 
 * Framework changes are listed in this repository's `CHANGELOG.md`, with a version in `SHELL_VERSION`.

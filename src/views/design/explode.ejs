@@ -1,0 +1,129 @@
+<%- include('../partials/head') %>
+<%- include('../partials/design-header') %>
+
+<section class="ax-section" aria-labelledby="guide-h">
+  <div class="container">
+    <h2 id="guide-h" class="visually-hidden">When to use explode</h2>
+    <%- include('../partials/flow-guide', { flow: design.flows.explode }) %>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="burst-h">
+  <div class="container">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-4">
+        <p class="ax-eyebrow mb-2">01 · Burst</p>
+        <h2 id="burst-h" class="h4">Sparks and a ring of light from a point.</h2>
+        <p class="text-body-secondary mb-0"><strong class="text-body">Use it for:</strong> the moment a real milestone is reached. It comes from the button or figure that marks the win, and is gone within a second.</p>
+      </div>
+      <div class="col-lg-8">
+        <div class="ax-demo">
+          <div class="ax-demo-stage ax-demo-stage-tall">
+            <div class="text-center">
+              <ol class="ax-steps mb-4 text-start"><li class="is-done">Company</li><li class="is-done">People</li><li class="is-done">Licence</li><li aria-current="step">Finish</li></ol>
+              <button type="button" class="btn btn-primary btn-lg" data-ax-do="burst"><i class="bi bi-check2-circle" aria-hidden="true"></i>Finish setup</button>
+            </div>
+          </div>
+          <div class="ax-demo-bar"><span class="ax-demo-name">Axiom.burst(x, y)</span><span class="small text-body-secondary">Or in the page: <code>data-ax-do="burst"</code> on the button.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="blow-h">
+  <div class="container">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-4">
+        <p class="ax-eyebrow mb-2">02 · Blow apart</p>
+        <h2 id="blow-h" class="h4">The element itself flies outwards from its centre.</h2>
+        <p class="text-body-secondary mb-0"><strong class="text-body">Use it for:</strong> a deliberate change of scene on a brand page: the old picture bursts and the new one assembles in its place.</p>
+      </div>
+      <div class="col-lg-8">
+        <div class="ax-demo">
+          <div class="ax-demo-stage ax-demo-stage-tall">
+            <div class="ax-card ax-card-hud p-4 text-center demo-build" id="demo-blow">
+              <img class="ax-hero-logo mb-3" src="/img/emblem-alpha.webp" alt="" width="180" height="123">
+              <h3 class="h5">Before</h3>
+              <p class="text-body-secondary mb-0">Scattered systems, nothing connected.</p>
+            </div>
+          </div>
+          <div class="ax-demo-bar">
+            <span class="ax-demo-name">Axiom.explode(el)</span>
+            <span class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-primary btn-sm" data-ax-do="explode" data-ax-target="#demo-blow"><i class="bi bi-stars" aria-hidden="true"></i>Explode</button>
+              <button type="button" class="btn btn-outline-light btn-sm" data-ax-do="construct" data-ax-type="tiles" data-ax-target="#demo-blow[data-ax-gone]"><i class="bi bi-bricks" aria-hidden="true"></i>Assemble</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="view-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">03 · Exploded view</p>
+      <h2 id="view-h" class="ax-heading mb-2">Pull a thing apart to name what it is made of</h2>
+      <p class="text-body-secondary mb-0">The calm kind of explosion. The layers separate, hold still, and each gets a label. Use it to explain a product, a stack or a process.</p>
+    </div>
+    <div class="ax-demo">
+      <div class="ax-demo-stage ax-demo-stage-block">
+        <div class="row g-4 align-items-center ax-explode-scope" id="demo-view">
+          <div class="col-md-6">
+            <div class="ax-stack" role="img" aria-label="An app shown as four layers: database, services, screens and people">
+              <div class="ax-stack-layer ax-layer-0"><i class="bi bi-database" aria-hidden="true"></i></div>
+              <div class="ax-stack-layer ax-layer-1"><i class="bi bi-gear-wide-connected" aria-hidden="true"></i></div>
+              <div class="ax-stack-layer ax-layer-2"><i class="bi bi-window-stack" aria-hidden="true"></i></div>
+              <div class="ax-stack-layer ax-layer-3"><i class="bi bi-people" aria-hidden="true"></i></div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <ul class="ax-stack-labels">
+              <li><span class="ax-icon ax-icon-sm"><i class="bi bi-people" aria-hidden="true"></i></span><span><strong class="d-block">People</strong><span class="small text-body-secondary">Roles decide what each person can see and do.</span></span></li>
+              <li><span class="ax-icon ax-icon-sm"><i class="bi bi-window-stack" aria-hidden="true"></i></span><span><strong class="d-block">Screens</strong><span class="small text-body-secondary">Built from this design system.</span></span></li>
+              <li><span class="ax-icon ax-icon-sm"><i class="bi bi-gear-wide-connected" aria-hidden="true"></i></span><span><strong class="d-block">Services</strong><span class="small text-body-secondary">Sign-in, licensing, email and the audit log.</span></span></li>
+              <li><span class="ax-icon ax-icon-sm"><i class="bi bi-database" aria-hidden="true"></i></span><span><strong class="d-block">Database</strong><span class="small text-body-secondary">Where everything is kept safe.</span></span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="ax-demo-bar"><span class="ax-demo-name">.ax-stack &gt; .ax-stack-layer.ax-layer-0 … 3</span><button type="button" class="btn btn-outline-primary btn-sm" data-ax-do="toggle" data-ax-type="is-exploded" data-ax-target="#demo-view" aria-pressed="false"><i class="bi bi-layers" aria-hidden="true"></i>Pull apart / put back</button></div>
+      <pre class="ax-code"><code><%= `<div class="ax-explode-scope" id="stack">           <!-- add .is-exploded to pull apart; remove it to put back -->
+  <div class="ax-stack" role="img" aria-label="…">
+    <div class="ax-stack-layer ax-layer-0"> … </div>   <!-- bottom -->
+    <div class="ax-stack-layer ax-layer-3"> … </div>   <!-- top -->
+  </div>
+  <ul class="ax-stack-labels"> … </ul>
+</div>
+<button data-ax-do="toggle" data-ax-type="is-exploded" data-ax-target="#stack" aria-pressed="false">Pull apart</button>` %></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="scroll-h">
+  <div class="container">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-5">
+        <p class="ax-eyebrow mb-2">04 · Driven by scroll</p>
+        <h2 id="scroll-h" class="ax-heading mb-2">Parts that separate as you scroll past</h2>
+        <p class="text-body-secondary">Scroll slowly through this section. The nine parts start as one block and drift apart; scroll back and they return. The scroll position is the only control.</p>
+        <pre class="ax-code ax-demo"><code><%= `<div class="ax-parts" data-ax-progress="view">
+  <div class="ax-x-n ax-y-n"> … </div>   <!-- moves up and left -->
+  <div class="ax-y-n"> … </div>          <!-- moves up -->
+  <div class="ax-x-p ax-y-n"> … </div>   <!-- up and right -->
+  …
+</div>` %></code></pre>
+      </div>
+      <div class="col-lg-7 d-flex justify-content-center py-5">
+        <div class="ax-parts my-5" data-ax-progress="view" aria-hidden="true">
+          <div class="ax-x-n ax-y-n"><i class="bi bi-shield-check"></i></div><div class="ax-y-n"><i class="bi bi-hdd-network"></i></div><div class="ax-x-p ax-y-n"><i class="bi bi-cloud-check"></i></div>
+          <div class="ax-x-n"><i class="bi bi-headset"></i></div><div><i class="bi bi-cpu"></i></div><div class="ax-x-p"><i class="bi bi-code-slash"></i></div>
+          <div class="ax-x-n ax-y-p"><i class="bi bi-graph-up-arrow"></i></div><div class="ax-y-p"><i class="bi bi-key"></i></div><div class="ax-x-p ax-y-p"><i class="bi bi-envelope"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

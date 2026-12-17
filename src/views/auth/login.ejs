@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<section class="ax-section">
+  <div class="container ax-auth">
+    <div class="text-center mb-4">
+      <img src="/img/emblem.webp" alt="" width="88" height="88" class="ax-hero-logo mb-3">
+      <h1 class="h3 mb-1">Sign in</h1>
+      <p class="text-body-secondary mb-0"><%= app.name %></p>
+    </div>
+    <div class="ax-card p-4">
+      <%- include('../partials/form-errors') %>
+      <% if (notice) { %><div class="alert alert-info" role="status"><%= notice %></div><% } %>
+      <form method="post" action="/login" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <div class="mb-3">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-control<%= errors.email ? ' is-invalid' : '' %>" id="email" name="email" type="email" autocomplete="username" required maxlength="254" value="<%= values.email || '' %>"<%- errors.email ? ' aria-describedby="email-error"' : '' %>>
+          <% if (errors.email) { %><div class="invalid-feedback" id="email-error"><%= errors.email %></div><% } %>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control<%= errors.password ? ' is-invalid' : '' %>" id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"<%- errors.password ? ' aria-describedby="password-error"' : '' %>>
+          <% if (errors.password) { %><div class="invalid-feedback" id="password-error"><%= errors.password %></div><% } %>
+        </div>
+        <button class="btn btn-primary w-100" type="submit">Sign in</button>
+      </form>
+    </div>
+    <p class="small text-body-secondary text-center mt-3 mb-0">Forgotten your password? Ask your administrator to reset it.</p>
+  </div>
+</section>
+<%- include('../partials/foot') %>

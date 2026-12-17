@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-ZA" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= locals.title ? `${title} · ${app.name}` : app.name %></title>
+  <meta name="description" content="<%= app.description %>">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0A0F14">
+  <meta name="color-scheme" content="dark">
+  <%# Link previews (WhatsApp, Teams, email): the app stays out of search engines, but a shared link still looks like Axiom. %>
+  <meta property="og:site_name" content="<%= app.name %>">
+  <meta property="og:locale" content="en_ZA">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="<%= locals.title ? `${title} · ${app.name}` : app.name %>">
+  <meta property="og:description" content="<%= app.description %>">
+  <meta property="og:url" content="<%= baseUrl + path %>">
+  <meta property="og:image" content="<%= baseUrl %>/img/og-default.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Axiom IT Solution logo: a silver and blue A with circuit lines, above the AXIOM IT SOLUTION wordmark">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <% if (pwaEnabled) { %><link rel="manifest" href="/manifest.webmanifest">
+  <meta name="ax-pwa" content="on"><% } %>
+  <link rel="preload" href="/vendor/montserrat/montserrat-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/motion.css">
+  <% if (locals.charts) { %><link rel="stylesheet" href="/css/charts.css"><% } %>
+  <script src="/js/boot.js"></script>
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js" defer></script>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/motion.js" defer></script>
+  <% if (locals.charts) { %><script src="/js/charts.js" defer></script><% } %>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<%- include('nav') %>
+<%- include('licence-banner') %>
+<main id="main" tabindex="-1">

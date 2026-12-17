@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Admin · Users', heading: `Reset ${target.full_name}'s password` }) %>
+<section class="ax-section">
+  <div class="container ax-auth">
+    <form method="post" action="/admin/users/<%= target.id %>/reset" class="ax-card p-4" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <p class="text-body-secondary">They'll be signed out everywhere and must choose their own password when they next sign in.</p>
+      <label class="form-label" for="password">Temporary password</label>
+      <input class="form-control<%= errors.password ? ' is-invalid' : '' %>" id="password" name="password" type="password" required maxlength="128" autocomplete="new-password">
+      <% if (errors.password) { %><div class="invalid-feedback d-block"><%= errors.password %></div><% } %>
+      <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-primary" type="submit">Reset password</button>
+        <a class="btn btn-outline-light" href="/admin/users">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+<%- include('../partials/foot') %>

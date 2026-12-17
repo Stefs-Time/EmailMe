@@ -1,0 +1,13 @@
+<%# The same three boxes on every flow page: when to use it, when not to, and how it behaves. %>
+<div class="ax-well p-3 p-md-4 mb-4 d-flex gap-3 align-items-start">
+  <span class="ax-icon"><i class="bi <%= page.icon %>" aria-hidden="true"></i></span>
+  <div>
+    <p class="ax-eyebrow mb-1">What it means</p>
+    <p class="h5 mb-0"><%= flow.means %></p>
+  </div>
+</div>
+<div class="ax-guide">
+  <div class="ax-guide-do"><h4><i class="bi bi-check-circle" aria-hidden="true"></i>Use it for</h4><ul><% flow.use.forEach((t) => { %><li><%= t %></li><% }) %></ul></div>
+  <div class="ax-guide-dont"><h4><i class="bi bi-x-circle" aria-hidden="true"></i>Don't use it for</h4><ul><% flow.avoid.forEach((t) => { %><li><%= t %></li><% }) %></ul></div>
+  <div class="ax-guide-how"><h4><i class="bi bi-sliders" aria-hidden="true"></i>How it behaves</h4><ul><% flow.how.forEach((t) => { %><li><%= t %></li><% }) %></ul></div>
+</div>

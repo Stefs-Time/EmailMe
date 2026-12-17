@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<header class="ax-hero">
+  <div class="container">
+    <p class="ax-eyebrow mb-3"><%= app.name %></p>
+    <h1 class="display-6 mb-3"><span class="ax-gradient-text"><%= pitch.headline %></span></h1>
+    <p class="lead text-body-secondary mb-0"><%= pitch.summary %></p>
+  </div>
+</header>
+<section class="ax-section">
+  <div class="container">
+    <div class="row g-4 mb-5">
+      <% pitch.outcomes.forEach((o) => { %>
+      <div class="col-md-6 col-lg-3">
+        <div class="ax-card p-4 h-100">
+          <span class="ax-icon mb-3"><i class="bi bi-<%= o.icon %>" aria-hidden="true"></i></span>
+          <h2 class="h5"><%= o.title %></h2>
+          <p class="text-body-secondary mb-0"><%= o.text %></p>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <h2 class="h4 mb-3">What's included</h2>
+    <ul class="ax-check mb-4"><% pitch.includes.forEach((i) => { %><li><%= i %></li><% }) %></ul>
+    <p class="mb-0"><%= pitch.nextStep %> <a href="mailto:<%= app.supportEmail %>"><%= app.supportEmail %></a></p>
+  </div>
+</section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,77 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Admin', heading: 'Email', lead: 'The emails this app sends: welcomes, password notices and anything the app adds.' }) %>
+<section class="ax-section">
+  <div class="container">
+    <% if (flash) { %><div class="alert alert-success" role="status"><%= flash %></div><% } %>
+    <% if (check) { %>
+    <div class="alert <%= check.ok ? 'alert-success' : 'alert-danger' %>" role="status">
+      <%= check.ok ? 'The mail server answered and accepted the sign-in.' : `The mail server check failed: ${check.error}` %>
+    </div>
+    <% } %>
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="ax-card p-4 h-100">
+          <% if (!enabled) { %>
+          <p class="mb-2"><span class="badge text-bg-warning">Off</span></p>
+          <p class="mb-0">Email isn't set up, so nobody gets welcome or password emails. Set <code>SMTP_HOST</code>, <code>MAIL_FROM</code> and, if the mail server needs a sign-in, <code>SMTP_USER</code> and <code>SMTP_PASSWORD</code>, then restart the app.</p>
+          <% } else { %>
+          <p class="mb-3"><span class="badge text-bg-success">On</span></p>
+          <dl class="row mb-0">
+            <dt class="col-sm-4 text-body-secondary fw-normal">Mail server</dt><dd class="col-sm-8 font-monospace small"><%= smtp %></dd>
+            <dt class="col-sm-4 text-body-secondary fw-normal">Sent from</dt><dd class="col-sm-8"><%= from.name ? `${from.name} <${from.address}>` : from.address %></dd>
+            <dt class="col-sm-4 text-body-secondary fw-normal">Waiting</dt><dd class="col-sm-8"><%= counts.pending %></dd>
+            <dt class="col-sm-4 text-body-secondary fw-normal">Sent (30 days)</dt><dd class="col-sm-8"><%= counts.sent %></dd>
+            <dt class="col-sm-4 text-body-secondary fw-normal">Gave up</dt><dd class="col-sm-8"><%= counts.failed %><% if (counts.failed) { %> <span class="badge text-bg-danger">Needs attention</span><% } %></dd>
+          </dl>
+          <% } %>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <% if (enabled) { %>
+        <form method="post" action="/admin/email/test" class="ax-card p-4 mb-4">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <h2 class="h6 mb-2">Send me a test email</h2>
+          <p class="small text-body-secondary">Sends a short email to <%= currentUser.email %>.</p>
+          <button class="btn btn-primary btn-sm" type="submit">Send a test email</button>
+        </form>
+        <form method="post" action="/admin/email/check" class="ax-card p-4">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <h2 class="h6 mb-2">Check the mail server</h2>
+          <p class="small text-body-secondary">Connects and signs in without sending anything.</p>
+          <button class="btn btn-outline-light btn-sm" type="submit">Check now</button>
+        </form>
+        <% } %>
+      </div>
+    </div>
+    <% if (enabled) { %>
+    <h2 class="h5 mt-5 mb-3">Latest emails</h2>
+    <% if (!recent.length) { %>
+    <p class="text-body-secondary">No emails yet.</p>
+    <% } else { %>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th scope="col">Queued</th><th scope="col">To</th><th scope="col">Subject</th><th scope="col">Status</th><th scope="col">Note</th></tr></thead>
+        <tbody>
+          <% recent.forEach((m) => { %>
+          <tr>
+            <td class="small text-nowrap"><%= fmtDate(m.created_at) %></td>
+            <td class="small"><%= m.to_address %></td>
+            <td class="small"><%= m.subject %></td>
+            <td>
+              <% if (m.status === 'sent') { %><span class="badge text-bg-success">Sent</span>
+              <% } else if (m.status === 'failed') { %><span class="badge text-bg-danger">Gave up</span>
+              <% } else { %><span class="badge text-bg-warning">Waiting</span><% } %>
+            </td>
+            <td class="small text-body-secondary">
+              <% if (m.status === 'pending' && m.attempts) { %>Try <%= m.attempts + 1 %> at <%= fmtDate(m.next_attempt_at) %>. <% } %><%= m.last_error || '' %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/foot') %>

@@ -3,6 +3,7 @@ const { loadConfig } = require('./config');
 const { createPool } = require('./db');
 const { createApp } = require('./app');
 const { createLogger } = require('./logger');
+const { describeSmtp } = require('./config');
 const { migrate, pendingMigrations } = require('../scripts/migrate');
 
 const logger = createLogger();
@@ -26,6 +27,13 @@ async function main() {
   } else if (config.isProd) {
     logger.warn('licensing off: LICENCE_KEY is not set. Set it (and LICENCE_REQUIRED=true) for every customer deployment.');
   }
+  const { mail } = app.locals.services;
+  if (mail.enabled) {
+    mail.start();
+    logger.info('email on', { smtp: describeSmtp(config.smtp) });
+  } else if (config.isProd) {
+    logger.warn('email is off: SMTP_HOST is not set, so people get no welcome or password notices');
+  }
   if (config.isProd && !config.statusToken) logger.warn('STATUS_TOKEN is not set: /version is public');
 
   const server = app.listen(config.port, '0.0.0.0', () => {
@@ -41,6 +49,7 @@ async function main() {
     shuttingDown = true;
     logger.info('shutting down', { signal });
     licence.stop();
+    mail.stop();
     const force = setTimeout(() => process.exit(1), 10_000);
     force.unref();
     server.close(async () => {

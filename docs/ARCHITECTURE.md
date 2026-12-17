@@ -5,15 +5,15 @@ No microservices, queues or caches until a measured need appears.
 
 ```
 src/
-  server.js        start-up: config, database check, migrations, licence checks, listen, graceful shutdown
+  server.js        start-up: config, database check, migrations, licence checks, email sender, listen, graceful shutdown
   app.js           Express wiring: security headers, static files, sessions, CSRF, user, licence gate, routes, errors
   config.js        every environment variable, checked once; the app won't start on a bad value
   db.js            the connection pool and a transaction helper
   logger.js        JSON log lines
   validation.js    Zod schemas for every form and API body
-  content/         words, not logic: app.js (identity), brand.js (the brand), pitch.js (About this app)
+  content/         words, not logic: app.js (identity), brand.js (the brand), pitch.js (About this app), emails.js
   middleware/      request id, CSRF, auth and roles, licence gate, errors
-  services/        business rules and parameterised SQL: users, audit, licence, sign-in limit
+  services/        business rules and parameterised SQL: users, audit, licence, sign-in limit, mail (outbox)
   routes/          validate input, check the role, call a service, render or answer JSON
   views/           EJS templates; partials/ holds the layout
 migrations/        forward-only SQL, applied in name order under an advisory lock

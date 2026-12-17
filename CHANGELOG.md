@@ -2,6 +2,24 @@
 
 Framework versions follow semantic versioning. The current one is in `SHELL_VERSION`.
 
+## 1.3.0
+
+Email.
+
+* Sending through any SMTP server (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`,
+  `MAIL_REPLY_TO`), with nodemailer. Off while `SMTP_HOST` is empty. STARTTLS or TLS with verified certificates;
+  production refuses unencrypted email and needs `BASE_URL`.
+* An outbox (`003_email_outbox.sql`): emails are written in the same transaction as the change they report, then sent
+  in the background with retries after 1, 5, 15, 60 and 240 minutes. After 6 attempts a message is given up and
+  audited (`email.failed`). Safe with several app instances. Bodies are cleared once sent; rows go after 30 days.
+* Branded HTML and plain-text emails with the email emblem (`/img/email/axiom-emblem-v1.jpg`, the website's file) and
+  the legal line.
+* Emails: welcome when an administrator adds a person, and notices when a password is reset or changed. None
+  contains a password.
+* `/admin/email`: whether email is on, the mail server (never the password), counts, the latest 25 emails, a
+  connection check and a test email.
+* `docs/EMAIL.md`, including Railway's rule that outbound SMTP needs the Pro plan. Privacy notice updated.
+
 ## 1.2.0
 
 Brought in line with the Axiom website's brand guide (`docs/BRAND_AND_ENGINEERING.md`, as of 2026-12-17):

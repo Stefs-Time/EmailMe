@@ -4,8 +4,8 @@ The starting point for every Axiom IT Solution app. Out of the box it runs as a 
 is the **Axiom brand guide in plain words**: the colours, type, logo, voice and components, shown live. Behind it sit
 the parts every Axiom product needs, so each new app starts secure, consistent and ready for Railway:
 
-* **Sign-in** with Argon2id passwords, PostgreSQL sessions (new id on sign-in), CSRF tokens, rate limits and
-  "choose your own password" after an admin sets a temporary one.
+* **Sign-in** with Argon2id passwords, PostgreSQL sessions (new id on sign-in), CSRF tokens, rate limits per network
+  address and per account, and "choose your own password" after an admin sets a temporary one.
 * **Four roles**: Axiom support, administrator, staff and viewer, checked on the server for every protected route.
 * **User management** for administrators: add people, change roles, deactivate, reset passwords. Nobody can lock
   everyone out (the last administrator can't be removed).
@@ -64,6 +64,7 @@ and refuses to start with a clear message when something required is missing or 
 | `BASE_URL` | Production | The public address |
 | `STATUS_TOKEN` | Recommended | Protects `/version` |
 | `LICENCE_KEY`, `AXIOM_LICENCE_API_URL`, `AXIOM_LICENCE_API_KEY`, `PRODUCT_CODE`, `LICENCE_REQUIRED` | Customer deployments | See [docs/LICENSING.md](docs/LICENSING.md) |
+| `LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES` | Optional | Per-account sign-in limit: 5 tries per 15 minutes, then a 15-minute lock |
 | `PORT` | Set by Railway | Defaults to 3000 locally |
 
 ## Endpoints

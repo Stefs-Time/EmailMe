@@ -13,7 +13,7 @@ src/
   validation.js    Zod schemas for every form and API body
   content/         words, not logic: app.js (identity), brand.js (the brand), pitch.js (About this app)
   middleware/      request id, CSRF, auth and roles, licence gate, errors
-  services/        business rules and parameterised SQL: users, audit, licence
+  services/        business rules and parameterised SQL: users, audit, licence, sign-in limit
   routes/          validate input, check the role, call a service, render or answer JSON
   views/           EJS templates; partials/ holds the layout
 migrations/        forward-only SQL, applied in name order under an advisory lock

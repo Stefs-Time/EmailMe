@@ -12,6 +12,7 @@ const { createLogger } = require('./logger');
 const { createUserService } = require('./services/users');
 const { createAuditService } = require('./services/audit');
 const { createLicenceService } = require('./services/licence');
+const { createLoginThrottle } = require('./services/loginThrottle');
 const { requestContext } = require('./middleware/requestContext');
 const { csrfProtection } = require('./middleware/csrf');
 const { loadUser, requirePasswordChange, atLeast, ROLE_LABELS } = require('./middleware/auth');
@@ -34,7 +35,8 @@ function createApp({ config, pool, logger = createLogger({ quiet: config.isTest 
   const users = createUserService(pool);
   const audit = createAuditService(pool, logger);
   const licence = createLicenceService({ pool, config, logger, audit, fetchImpl });
-  const deps = { config, pool, logger, users, audit, licence };
+  const loginThrottle = createLoginThrottle(pool, { maxAttempts: config.loginMaxAttempts, lockMinutes: config.loginLockMinutes });
+  const deps = { config, pool, logger, users, audit, licence, loginThrottle };
 
   app.disable('x-powered-by');
   // Railway ends TLS at its edge proxy; trust exactly one hop so req.ip and secure cookies are right.

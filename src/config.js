@@ -96,6 +96,10 @@ function loadConfig(env = process.env) {
     // When set, /version needs "Authorization: Bearer <STATUS_TOKEN>". Recommended in production.
     statusToken,
     pwaEnabled: parseBool(env, 'PWA_ENABLED', false),
+    // Per-account sign-in limit: more than LOGIN_MAX_ATTEMPTS tries for one email within LOGIN_LOCK_MINUTES locks that
+    // email for LOGIN_LOCK_MINUTES. Separate from the per-address limit.
+    loginMaxAttempts: intVar(env, 'LOGIN_MAX_ATTEMPTS', 5, 3, 50),
+    loginLockMinutes: intVar(env, 'LOGIN_LOCK_MINUTES', 15, 1, 1440),
     licence: Object.freeze(loadLicence(env, isProd)),
     shellVersion: SHELL_VERSION,
     appVersion: APP_VERSION,

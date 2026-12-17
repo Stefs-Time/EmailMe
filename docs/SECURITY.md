@@ -14,7 +14,7 @@ info@axiom-it.co.za; don't open a public issue.
 | Input | Zod schemas; 64 KB body limit; ids validated before reaching SQL |
 | SQL | Parameterised queries only |
 | Headers | CSP `'self'` only (no inline scripts, styles or CDNs), `frame-ancestors 'none'`, HSTS in production, `noindex` everywhere |
-| Abuse | Sign-in and password change limited to 10 attempts per 15 minutes per address |
+| Abuse | Sign-in and password change limited to 10 attempts per 15 minutes per network address (held in memory, per app instance). Separately, each email address gets 5 sign-in attempts per 15 minutes (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`), counted in PostgreSQL before the password is checked; then it is locked for 15 minutes, unknown emails included so the lock reveals nothing. The lock ends by itself or on an admin password reset, and is audited (`auth.login_locked`) |
 | Errors | People see a plain message and a reference; stack traces stay in the log |
 | Logs | JSON lines with no bodies, query strings, cookies or tokens |
 | Audit | Append-only, enforced by database triggers; the change and its record commit together |

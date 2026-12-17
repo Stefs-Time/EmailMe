@@ -1,6 +1,6 @@
 {
   "name": "axiom-framework",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "The Axiom framework: the starter every Axiom IT Solution app is built from. Sign-in, roles, licensing, audit log, health checks and the Axiom brand, ready to run on Railway.",
   "private": true,
   "license": "UNLICENSED",

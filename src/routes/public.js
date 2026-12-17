@@ -1,11 +1,21 @@
 'use strict';
 const express = require('express');
 const brand = require('../content/brand');
+const design = require('../content/design');
 
 function publicRoutes({ config }) {
   const router = express.Router();
 
   router.get('/', (req, res) => res.render('pages/brand', { title: 'Brand', brand }));
+  // The design system: live reference pages for components, charts and motion. Every app keeps these, so a
+  // developer or designer can open /design in any Axiom app and see the same building blocks.
+  router.get('/design', (req, res) => res.render('design/index', { title: 'Design system', design, brand }));
+  router.get('/design/:slug', (req, res, next) => {
+    const page = design.pages.find((p) => p.slug === req.params.slug);
+    if (!page) return next();
+    return res.render(`design/${page.slug}`, { title: page.title, page, design, brand, charts: Boolean(page.charts) });
+  });
+
   router.get('/privacy', (req, res) => res.render('pages/privacy', { title: 'Privacy notice' }));
 
   router.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));

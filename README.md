@@ -40,7 +40,7 @@ ADMIN_PASSWORD='a long passphrase of your own' npm run create-admin -- --email y
 npm run dev                       # http://localhost:3000
 ```
 
-Open `/` for the brand guide and `/login` to sign in. Administrators see **Admin** in the menu.
+Open `/` for the brand guide, `/design` for the design system and `/login` to sign in. Administrators see **Admin** in the menu.
 
 ## Commands
 
@@ -75,6 +75,7 @@ and refuses to start with a clear message when something required is missing or 
 | Path | Who | Purpose |
 |---|---|---|
 | `/` | Everyone | The Axiom brand guide |
+| `/design`, `/design/:page` | Everyone | The design system: components, charts, screen patterns and motion (parallax, construct, destroy, explode), live |
 | `/privacy` | Everyone | Privacy notice |
 | `/login`, `/logout`, `/account/password` | People | Sign in, sign out, change password |
 | `/admin`, `/admin/users`, `/admin/audit`, `/admin/audit.csv`, `/admin/licence`, `/admin/email`, `/admin/pitch` | Admin and support | Administration |
@@ -85,6 +86,7 @@ and refuses to start with a clear message when something required is missing or 
 
 ## Documents
 
+* [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md): the design system at `/design`: tokens, components, charts and motion.
 * [docs/NEW_APP.md](docs/NEW_APP.md): making a new Axiom app from this framework, and keeping it up to date.
 * [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is laid out and why.
 * [docs/SECURITY.md](docs/SECURITY.md): the security controls and what each app must add.

@@ -1,0 +1,10 @@
+<nav class="ax-subnav" aria-label="Design system">
+  <div class="container">
+    <ul>
+      <li><a href="/design"<%- path === '/design' ? ' aria-current="page"' : '' %>>Overview</a></li>
+      <% designPages.forEach((p) => { %>
+      <li><a href="/design/<%= p.slug %>"<%- path === '/design/' + p.slug ? ' aria-current="page"' : '' %>><%= p.title %></a></li>
+      <% }) %>
+    </ul>
+  </div>
+</nav>

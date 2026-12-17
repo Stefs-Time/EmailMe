@@ -1,0 +1,244 @@
+<%- include('../partials/head') %>
+<header class="ax-hero">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <p class="ax-eyebrow mb-3">The Axiom brand</p>
+        <h1 class="display-5 mb-3"><span class="ax-gradient-text">How every Axiom app looks, sounds and behaves</span></h1>
+        <p class="lead text-body-secondary mb-4"><%= brand.feel %></p>
+        <div class="ax-tagline mb-4"><%- brand.tagline.map((w) => w.toUpperCase()).join(' <span>·</span> ') %></div>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-primary" href="#colour">See the colours</a>
+          <a class="btn btn-outline-light" href="#voice">How we write</a>
+        </div>
+      </div>
+      <div class="col-lg-5 text-center">
+        <img class="ax-hero-logo" src="/img/logo-full.webp" alt="The Axiom IT Solution logo: a silver and blue A with circuit lines, above the AXIOM IT SOLUTION wordmark" width="420" height="420">
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="border-bottom py-3" aria-label="On this page">
+  <div class="container">
+    <ul class="ax-toc list-inline mb-0 d-flex flex-wrap gap-3">
+      <li class="list-inline-item"><a href="#colour">Colour</a></li>
+      <li class="list-inline-item"><a href="#light">Gradients and light</a></li>
+      <li class="list-inline-item"><a href="#type">Type</a></li>
+      <li class="list-inline-item"><a href="#logo">Logo and imagery</a></li>
+      <li class="list-inline-item"><a href="#shape">Shape and space</a></li>
+      <li class="list-inline-item"><a href="#motion">Motion</a></li>
+      <li class="list-inline-item"><a href="#components">Components</a></li>
+      <li class="list-inline-item"><a href="#voice">Voice</a></li>
+      <li class="list-inline-item"><a href="#access">Accessibility</a></li>
+    </ul>
+  </div>
+</nav>
+
+<section class="ax-section" id="colour" aria-labelledby="colour-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">01 · Colour</p>
+    <h2 id="colour-h" class="mb-2">Four core colours</h2>
+    <p class="text-body-secondary mb-4">These four never change. Everything else is built from them.</p>
+    <div class="row g-4 mb-5">
+      <% brand.core.forEach((c) => { %>
+      <div class="col-sm-6 col-xl-3">
+        <div class="ax-card h-100">
+          <div class="ax-swatch sw<%= c.token.slice(1) %>" role="img" aria-label="<%= c.name %> swatch"></div>
+          <div class="p-4">
+            <h3 class="h5 mb-1"><%= c.name %></h3>
+            <p class="small ax-eyebrow mb-3"><%= c.meaning %></p>
+            <p class="mb-3"><%= c.use %></p>
+            <dl class="row small mb-0">
+              <dt class="col-5 text-body-secondary fw-normal">Hex</dt><dd class="col-7 font-monospace"><%= c.hex %></dd>
+              <dt class="col-5 text-body-secondary fw-normal">Token</dt><dd class="col-7 font-monospace"><%= c.token %></dd>
+              <dt class="col-5 text-body-secondary fw-normal">Contrast</dt><dd class="col-7"><%= c.contrast %></dd>
+            </dl>
+            <button type="button" class="btn btn-outline-light btn-sm mt-2" data-copy="<%= c.hex %>" hidden><i class="bi bi-clipboard me-1" aria-hidden="true"></i><span data-copy-label>Copy hex</span></button>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+
+    <div class="row g-5">
+      <div class="col-lg-7">
+        <h3 class="h5 mb-3">Supporting shades</h3>
+        <ul class="list-unstyled mb-0">
+          <% brand.derived.forEach((d) => { %>
+          <li class="d-flex align-items-center gap-3 mb-3">
+            <span class="ax-swatch-sm sw<%= d.token.slice(1) %>" aria-hidden="true"></span>
+            <span><strong><%= d.name %></strong> <span class="font-monospace small text-body-secondary"><%= d.value %></span><br><span class="small text-body-secondary"><%= d.use %></span></span>
+          </li>
+          <% }) %>
+        </ul>
+      </div>
+      <div class="col-lg-5">
+        <h3 class="h5 mb-3">Status colours</h3>
+        <p class="small text-body-secondary">For badges only, and always with a word.</p>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          <% const statusClass = { Success: 'success', Warning: 'warning', Danger: 'danger', Information: 'info' }; %>
+          <% brand.status.forEach((s) => { %>
+          <span class="badge ax-badge badge-<%= statusClass[s.name] %>"><%= s.example %> <span class="visually-hidden">(<%= s.name %>, <%= s.hex %>)</span></span>
+          <% }) %>
+        </div>
+        <ul class="small list-unstyled text-body-secondary">
+          <% brand.status.forEach((s) => { %><li><strong class="text-body"><%= s.name %></strong> <span class="font-monospace"><%= s.hex %></span></li><% }) %>
+        </ul>
+        <h3 class="h5 mt-4 mb-3">Colour rules</h3>
+        <ul class="ax-check mb-0"><% brand.colourRules.forEach((r) => { %><li><%= r %></li><% }) %></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" id="light" aria-labelledby="light-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">02 · Gradients and light</p>
+    <h2 id="light-h" class="mb-2">Depth comes from light</h2>
+    <p class="text-body-secondary mb-4">These blends are what make the brand feel lit from within. They are used exactly as shown.</p>
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3"><div class="ax-gradient-demo gd-card mb-2"></div><strong>Card surface</strong><p class="small text-body-secondary mb-0">Raised panel fading to panel, at an angle.</p></div>
+      <div class="col-sm-6 col-lg-3"><div class="ax-gradient-demo gd-energy mb-2"></div><strong>Energy line</strong><p class="small text-body-secondary mb-0">Blue into cyan with a soft glow, for progress bars and underlines.</p></div>
+      <div class="col-sm-6 col-lg-3"><div class="ax-gradient-demo gd-hero mb-2"></div><strong>Hero glow</strong><p class="small text-body-secondary mb-0">A soft blue light behind the top of a page.</p></div>
+      <div class="col-sm-6 col-lg-3"><div class="ax-gradient-demo gd-divider mb-2"></div><strong>Section divider</strong><p class="small text-body-secondary mb-0">A hairline that is brightest in the middle.</p></div>
+    </div>
+    <p class="mt-4 mb-0"><span class="ax-gradient-text h4">Headline accent text</span> <span class="small text-body-secondary ms-2">white into silver into blue, for one phrase per page at most</span></p>
+  </div>
+</section>
+
+<section class="ax-section" id="type" aria-labelledby="type-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">03 · Type</p>
+    <h2 id="type-h" class="mb-2"><%= brand.type.family %>, in four weights</h2>
+    <p class="text-body-secondary mb-4">Clean and geometric. When Montserrat can't load, the device's own system font takes its place.</p>
+    <div class="row g-4 mb-4">
+      <% brand.type.weights.forEach((w) => { %>
+      <div class="col-sm-6 col-lg-3">
+        <div class="ax-card p-4 h-100">
+          <p class="ax-specimen ax-weight-<%= w.weight %> mb-3">Structure, innovate, transform</p>
+          <p class="mb-1"><strong><%= w.name %></strong> <span class="text-body-secondary">· <%= w.weight %></span></p>
+          <p class="small text-body-secondary mb-0"><%= w.use %></p>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <h3 class="h5 mb-3">Type rules</h3>
+        <ul class="ax-check mb-0"><% brand.type.rules.forEach((r) => { %><li><%= r %></li><% }) %></ul>
+      </div>
+      <div class="col-lg-6">
+        <h3 class="h5 mb-3">In use</h3>
+        <div class="ax-card p-4">
+          <p class="ax-eyebrow mb-2">Small label</p>
+          <p class="h3 mb-2">A page heading</p>
+          <p class="lead text-body-secondary mb-2">A lead paragraph sets the scene in a lighter weight.</p>
+          <p class="mb-2">Everyday text is regular weight, easy to read on any screen.</p>
+          <p class="mb-0 font-monospace small">REF-2026-000142</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" id="logo" aria-labelledby="logo-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">04 · Logo and imagery</p>
+    <h2 id="logo-h" class="mb-4">The mark and how to use it</h2>
+    <div class="row g-4 mb-4">
+      <% brand.logo.files.forEach((f) => { %>
+      <div class="col-md-4">
+        <div class="ax-logo-tile mb-2"><img src="<%= f.path %>" alt="<%= f.label %>" loading="lazy"></div>
+        <strong><%= f.label %></strong>
+        <p class="small text-body-secondary mb-0"><%= f.use %> · <span class="font-monospace"><%= f.path %></span></p>
+      </div>
+      <% }) %>
+    </div>
+    <ul class="ax-check mb-0"><% brand.logo.rules.forEach((r) => { %><li><%= r %></li><% }) %></ul>
+  </div>
+</section>
+
+<section class="ax-section" id="shape" aria-labelledby="shape-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">05 · Shape and space</p>
+    <h2 id="shape-h" class="mb-4">Soft corners, hairline borders, room to breathe</h2>
+    <div class="row g-3">
+      <% brand.shape.forEach((s) => { %>
+      <div class="col-sm-6 col-lg-4"><div class="ax-card p-3 h-100"><strong><%= s.name %></strong><p class="small text-body-secondary mb-0"><%= s.value %></p></div></div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" id="motion" aria-labelledby="motion-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">06 · Motion</p>
+    <h2 id="motion-h" class="mb-4">Systems coming alive</h2>
+    <ul class="ax-check mb-0"><% brand.motion.forEach((r) => { %><li><%= r %></li><% }) %></ul>
+  </div>
+</section>
+
+<section class="ax-section" id="components" aria-labelledby="components-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">07 · Components</p>
+    <h2 id="components-h" class="mb-4">The building blocks, live</h2>
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="ax-card p-4 h-100">
+          <h3 class="h6 ax-eyebrow mb-3">Buttons</h3>
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" class="btn btn-primary">Main action</button>
+            <button type="button" class="btn btn-outline-light">Second action</button>
+          </div>
+          <button type="button" class="btn btn-outline-danger btn-sm">Remove</button>
+          <p class="small text-body-secondary mt-3 mb-0">One main action per screen. Deep Space text on blue.</p>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="ax-card p-4 h-100">
+          <h3 class="h6 ax-eyebrow mb-3">A card</h3>
+          <span class="ax-icon mb-3"><i class="bi bi-cpu" aria-hidden="true"></i></span>
+          <h4 class="h5">Managed IT</h4>
+          <p class="text-body-secondary mb-3">Icon in a rounded tile, a short heading, one or two plain sentences.</p>
+          <div class="ax-energy w-50"></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="ax-card p-4 h-100">
+          <h3 class="h6 ax-eyebrow mb-3">A form field</h3>
+          <label class="form-label" for="demo-email">Email address</label>
+          <input class="form-control mb-2" id="demo-email" type="email" placeholder="name@company.co.za" autocomplete="off">
+          <p class="small text-body-secondary mb-3">Every field has a visible label.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="badge ax-badge badge-success">Paid</span>
+            <span class="badge ax-badge badge-warning">Due soon</span>
+            <span class="badge ax-badge badge-danger">Overdue</span>
+            <span class="badge ax-badge badge-neutral">Draft</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" id="voice" aria-labelledby="voice-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">08 · Voice</p>
+    <h2 id="voice-h" class="mb-4">How Axiom writes</h2>
+    <div class="row g-3">
+      <% brand.voice.forEach((v) => { %>
+      <div class="col-md-6"><div class="ax-card p-3 h-100"><strong><%= v.rule %></strong><p class="small text-body-secondary mb-0"><%= v.example %></p></div></div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" id="access" aria-labelledby="access-h">
+  <div class="container">
+    <p class="ax-eyebrow mb-2">09 · Accessibility</p>
+    <h2 id="access-h" class="mb-4">Usable by everyone</h2>
+    <ul class="ax-check mb-0"><% brand.accessibility.forEach((r) => { %><li><%= r %></li><% }) %></ul>
+  </div>
+</section>
+<%- include('../partials/foot') %>

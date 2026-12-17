@@ -1,0 +1,40 @@
+<nav class="navbar navbar-expand-lg ax-nav sticky-top" aria-label="Main">
+  <div class="container">
+    <a class="ax-brand" href="/">
+      <img src="/img/emblem-116.webp" alt="" width="36" height="36">
+      <span class="ax-wordmark">AXIOM<small>IT SOLUTION</small></span>
+      <span class="visually-hidden"><%= app.name %> home</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+        <li class="nav-item"><a class="nav-link<%= path === '/' ? ' active' : '' %>" href="/"<%- path === '/' ? ' aria-current="page"' : '' %>>Brand</a></li>
+        <% if (currentUser && atLeast(currentUser, 'admin')) { %>
+        <li class="nav-item"><a class="nav-link<%= path.startsWith('/admin') ? ' active' : '' %>" href="/admin">Admin</a></li>
+        <% } %>
+        <% if (currentUser) { %>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle me-1" aria-hidden="true"></i><%= currentUser.full_name %>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-body-secondary"><%= roleLabels[currentUser.role] %></span></li>
+            <li><a class="dropdown-item" href="/account/password">Change password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+              <form method="post" action="/logout">
+                <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                <button class="dropdown-item" type="submit">Sign out</button>
+              </form>
+            </li>
+          </ul>
+        </li>
+        <% } else { %>
+        <li class="nav-item"><a class="btn btn-primary btn-sm ms-lg-2" href="/login">Sign in</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </div>
+</nav>

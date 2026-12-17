@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Privacy', heading: 'Privacy notice', lead: `How ${app.name} handles personal information, in line with the Protection of Personal Information Act (POPIA).` }) %>
+<section class="ax-section">
+  <div class="container">
+    <div class="row"><div class="col-lg-8">
+      <p class="small text-body-secondary">This is the framework's starting notice. Each app updates it to name the responsible party (usually the customer) and what the app itself collects.</p>
+      <h2 class="h5 mt-4">What we collect</h2>
+      <p>For each person who signs in: their name, email address, role, a protected (one-way) version of their password, and when they last signed in. For each change made in the app: who made it, when, and from which network address, kept in the audit log.</p>
+      <h2 class="h5 mt-4">Why</h2>
+      <p>To let the right people sign in, to keep the app secure, and to keep a record of changes that the organisation can rely on.</p>
+      <h2 class="h5 mt-4">Cookies</h2>
+      <p>One cookie keeps you signed in. It is needed for the app to work. There are no advertising or tracking cookies.</p>
+      <h2 class="h5 mt-4">Who can see it</h2>
+      <p>Your organisation's administrators, and <%= app.company %> support staff when they help your organisation. It is stored in South Africa or with hosting providers that protect it to the same standard, and is never sold.</p>
+      <h2 class="h5 mt-4">How long</h2>
+      <p>Accounts are kept while they are in use. Audit records are kept for as long as the organisation's records policy requires.</p>
+      <h2 class="h5 mt-4">Your rights</h2>
+      <p>You may ask to see, correct or delete your personal information, or object to how it is used. Contact your organisation's administrator, or <a href="mailto:<%= app.supportEmail %>"><%= app.supportEmail %></a>. You may also complain to the Information Regulator of South Africa.</p>
+    </div></div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

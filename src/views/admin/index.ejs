@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Admin', heading: 'Administration', lead: 'People, licence and the record of changes.' }) %>
+<section class="ax-section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <a class="ax-card p-4 h-100" href="/admin/users">
+          <span class="ax-icon mb-3"><i class="bi bi-people" aria-hidden="true"></i></span>
+          <h2 class="h5">Users</h2>
+          <p class="text-body-secondary mb-0"><%= userCount %> active <%= userCount === 1 ? 'person' : 'people' %>. Add people, change roles, reset passwords.</p>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <a class="ax-card p-4 h-100" href="/admin/licence">
+          <span class="ax-icon mb-3"><i class="bi bi-key" aria-hidden="true"></i></span>
+          <h2 class="h5">Licence</h2>
+          <p class="mb-0"><%- include('licence-badge', { lic: licence }) %></p>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <a class="ax-card p-4 h-100" href="/admin/audit">
+          <span class="ax-icon mb-3"><i class="bi bi-journal-text" aria-hidden="true"></i></span>
+          <h2 class="h5">Audit log</h2>
+          <p class="text-body-secondary mb-0">Every sign-in and change, with who and when. Export to CSV.</p>
+        </a>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <a class="ax-card p-4 h-100" href="/admin/pitch">
+          <span class="ax-icon mb-3"><i class="bi bi-easel" aria-hidden="true"></i></span>
+          <h2 class="h5">About this app</h2>
+          <p class="text-body-secondary mb-0">A one-page overview to show decision makers.</p>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

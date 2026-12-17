@@ -2,6 +2,15 @@
 
 Framework versions follow semantic versioning. The current one is in `SHELL_VERSION`.
 
+## 1.0.1
+
+Fixes:
+
+* While the app was read-only, Axiom support's **Check now** on `/admin/licence` was itself refused, so a restored
+  licence only unlocked the app at the next scheduled check. It now works while blocked (still support only).
+* `npm run migrate` ignored `DATABASE_SSL`, so on a database that needs verified TLS the pre-deploy migrations did not
+  use it while the app did. Migrations now follow the same setting.
+
 ## 1.0.0
 
 First release:

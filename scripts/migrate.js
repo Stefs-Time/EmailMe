@@ -4,11 +4,16 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Pool } = require('pg');
+const { parseBool } = require('../src/config');
 
 const LOCK_KEY = 72_620_001;
 
-async function migrate(databaseUrl, { log = console.log } = {}) {
-  const pool = new Pool({ connectionString: databaseUrl });
+/** The runner's own pool. ssl: true requires TLS with a verified certificate, like the app's DATABASE_SSL setting. */
+const migrationPool = (databaseUrl, ssl = false) =>
+  new Pool({ connectionString: databaseUrl, max: 1, ...(ssl ? { ssl: { rejectUnauthorized: true } } : {}) });
+
+async function migrate(databaseUrl, { log = console.log, ssl = false } = {}) {
+  const pool = migrationPool(databaseUrl, ssl);
   const client = await pool.connect();
   try {
     await client.query('SELECT pg_advisory_lock($1)', [LOCK_KEY]);
@@ -55,10 +60,17 @@ if (require.main === module) {
     console.error('DATABASE_URL is required');
     process.exit(1);
   }
-  migrate(url).then(() => console.log('migrations up to date')).catch((err) => {
+  let ssl;
+  try {
+    ssl = parseBool(process.env, 'DATABASE_SSL', false);
+  } catch (err) {
+    console.error(err.message);
+    process.exit(1);
+  }
+  migrate(url, { ssl }).then(() => console.log('migrations up to date')).catch((err) => {
     console.error(err.message);
     process.exit(1);
   });
 }
 
-module.exports = { migrate, pendingMigrations };
+module.exports = { migrate, migrationPool, pendingMigrations };

@@ -13,7 +13,7 @@ async function main() {
   await pool.query('SELECT 1'); // fail fast if the database can't be reached
 
   // Railway's pre-deploy step runs migrations too; running them again is safe (advisory lock, applied ones skipped).
-  if (config.autoMigrate) await migrate(config.databaseUrl, { log: (m) => logger.info('migrate', { detail: m }) });
+  if (config.autoMigrate) await migrate(config.databaseUrl, { ssl: config.dbSsl, log: (m) => logger.info('migrate', { detail: m }) });
   const pending = await pendingMigrations(pool);
   if (pending.length) throw new Error(`Database migrations not applied: ${pending.join(', ')}. Run "npm run migrate".`);
 

@@ -103,4 +103,4 @@ function loadConfig(env = process.env) {
   });
 }
 
-module.exports = { loadConfig, ROLES, SHELL_VERSION };
+module.exports = { loadConfig, parseBool, ROLES, SHELL_VERSION };

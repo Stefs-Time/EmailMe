@@ -3,7 +3,7 @@ const express = require('express');
 const { schemas, validate } = require('../validation');
 const { signIn, signOut, requireAuth } = require('../middleware/auth');
 
-function authRoutes({ users, audit, limiters }) {
+function authRoutes({ users, audit, limiters, loginThrottle }) {
   const router = express.Router();
   const home = '/';
 
@@ -15,12 +15,23 @@ function authRoutes({ users, audit, limiters }) {
   router.post('/login', limiters.login, async (req, res) => {
     const { data, errors } = validate(schemas.login, req.body);
     if (errors) return res.status(422).render('auth/login', { title: 'Sign in', values: { email: req.body?.email }, errors, notice: null });
+    const gate = await loginThrottle.attempt(data.email);
+    if (!gate.allowed) {
+      if (gate.justLocked) await audit.record({ action: 'auth.login_locked', details: { email: data.email }, req });
+      const minutes = Math.ceil(gate.retryAfterSeconds / 60);
+      res.set('Retry-After', String(gate.retryAfterSeconds));
+      return res.status(429).render('auth/login', {
+        title: 'Sign in', values: { email: data.email }, notice: null,
+        errors: { _form: `Too many sign-in attempts for this email address. Wait ${minutes} minute${minutes === 1 ? '' : 's'} and try again, or ask your administrator to reset your password.` },
+      });
+    }
     const user = await users.authenticate(data.email, data.password);
     if (!user) {
       await audit.record({ action: 'auth.login_failed', details: { email: data.email }, req });
       // One message for every failure, so the page never reveals which emails have accounts.
       return res.status(401).render('auth/login', { title: 'Sign in', values: { email: data.email }, errors: { _form: 'Email or password is incorrect.' }, notice: null });
     }
+    await loginThrottle.clear(data.email);
     const returnTo = await signIn(req, user);
     await audit.record({ actor: user, action: 'auth.login', targetType: 'user', targetId: user.id, req });
     if (user.must_change_password) return res.redirect(303, '/account/password');

@@ -6,7 +6,7 @@ const { schemas, validate } = require('../validation');
 const { requireRole, atLeast } = require('../middleware/auth');
 const pitch = require('../content/pitch');
 
-function adminRoutes({ pool, users, audit, licence }) {
+function adminRoutes({ pool, users, audit, licence, loginThrottle }) {
   const router = express.Router();
   router.use('/admin', requireRole('admin'));
 
@@ -92,6 +92,7 @@ function adminRoutes({ pool, users, audit, licence }) {
     if (errors) return res.status(422).render('admin/reset', { title: 'Reset password', target, errors });
     await withTransaction(pool, async (client) => {
       await users.resetPassword(target.id, data.password, client);
+      await loginThrottle.clear(target.email, client); // a reset also lifts a sign-in lock
       await audit.record({ actor: req.user, action: 'user.password_reset', targetType: 'user', targetId: target.id, req }, client);
     });
     return res.redirect(303, '/admin/users?done=reset');

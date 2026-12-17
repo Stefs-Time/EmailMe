@@ -1,0 +1,64 @@
+'use strict';
+const { loadConfig } = require('./config');
+const { createPool } = require('./db');
+const { createApp } = require('./app');
+const { createLogger } = require('./logger');
+const { migrate, pendingMigrations } = require('../scripts/migrate');
+
+const logger = createLogger();
+
+async function main() {
+  const config = loadConfig();
+  const pool = createPool(config);
+  await pool.query('SELECT 1'); // fail fast if the database can't be reached
+
+  // Railway's pre-deploy step runs migrations too; running them again is safe (advisory lock, applied ones skipped).
+  if (config.autoMigrate) await migrate(config.databaseUrl, { log: (m) => logger.info('migrate', { detail: m }) });
+  const pending = await pendingMigrations(pool);
+  if (pending.length) throw new Error(`Database migrations not applied: ${pending.join(', ')}. Run "npm run migrate".`);
+
+  const app = createApp({ config, pool, logger });
+  const { licence } = app.locals.services;
+  await licence.load();
+  if (config.licence.enabled) {
+    licence.start();
+    logger.info('licensing on', { product: config.licence.productCode, checkMinutes: config.licence.checkMinutes, graceDays: config.licence.graceDays });
+  } else if (config.isProd) {
+    logger.warn('licensing off: LICENCE_KEY is not set. Set it (and LICENCE_REQUIRED=true) for every customer deployment.');
+  }
+  if (config.isProd && !config.statusToken) logger.warn('STATUS_TOKEN is not set: /version is public');
+
+  const server = app.listen(config.port, '0.0.0.0', () => {
+    logger.info('listening', { port: config.port, appVersion: config.appVersion, shellVersion: config.shellVersion });
+  });
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 35_000;
+  server.keepAliveTimeout = 65_000; // longer than the proxy's idle timeout, so the proxy closes idle connections first
+
+  let shuttingDown = false;
+  const shutdown = (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info('shutting down', { signal });
+    licence.stop();
+    const force = setTimeout(() => process.exit(1), 10_000);
+    force.unref();
+    server.close(async () => {
+      await pool.end().catch(() => {});
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+process.on('unhandledRejection', (reason) => logger.error('unhandled promise rejection', { err: reason instanceof Error ? reason : new Error(String(reason)) }));
+process.on('uncaughtException', (err) => {
+  logger.error('uncaught exception, exiting', { err });
+  process.exit(1);
+});
+
+main().catch((err) => {
+  logger.error('startup failed', { err });
+  process.exit(1);
+});

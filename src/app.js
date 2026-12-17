@@ -1,0 +1,149 @@
+'use strict';
+const path = require('node:path');
+const express = require('express');
+const helmet = require('helmet');
+const session = require('express-session');
+const PgSession = require('connect-pg-simple')(session);
+const { rateLimit } = require('express-rate-limit');
+const compression = require('compression');
+
+const appInfo = require('./content/app');
+const { createLogger } = require('./logger');
+const { createUserService } = require('./services/users');
+const { createAuditService } = require('./services/audit');
+const { createLicenceService } = require('./services/licence');
+const { requestContext } = require('./middleware/requestContext');
+const { csrfProtection } = require('./middleware/csrf');
+const { loadUser, requirePasswordChange, atLeast, ROLE_LABELS } = require('./middleware/auth');
+const { licenceGate } = require('./middleware/licence');
+const { notFound, errorHandler } = require('./middleware/errors');
+const { systemRoutes } = require('./routes/system');
+const { publicRoutes } = require('./routes/public');
+const { authRoutes } = require('./routes/auth');
+const { adminRoutes } = require('./routes/admin');
+const { apiRoutes } = require('./routes/api');
+
+const dateFmt = new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
+const randFmt = new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
+
+/** R 1 499.50: a space between thousands and a full stop for cents, as the brand guide asks. */
+const fmtRand = (value) => `R ${randFmt.format(Number(value || 0)).replace(/[\s\u00a0\u202f,]/g, ' ').replace(/ (\d{2})$/, '.$1')}`;
+
+function createApp({ config, pool, logger = createLogger({ quiet: config.isTest }), fetchImpl = globalThis.fetch }) {
+  const app = express();
+  const users = createUserService(pool);
+  const audit = createAuditService(pool, logger);
+  const licence = createLicenceService({ pool, config, logger, audit, fetchImpl });
+  const deps = { config, pool, logger, users, audit, licence };
+
+  app.disable('x-powered-by');
+  // Railway ends TLS at its edge proxy; trust exactly one hop so req.ip and secure cookies are right.
+  app.set('trust proxy', 1);
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
+  if (config.isProd) app.enable('view cache');
+
+  app.use(requestContext({ logger, quiet: config.isTest }));
+  app.use(compression());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"],
+        'style-src': ["'self'"],
+        'img-src': ["'self'", 'data:'],
+        'font-src': ["'self'"],
+        'connect-src': ["'self'"],
+        'form-action': ["'self'"],
+        'frame-ancestors': ["'none'"],
+        'worker-src': ["'self'"],
+        'manifest-src': ["'self'"],
+        'upgrade-insecure-requests': config.isProd ? [] : null,
+      },
+    },
+    strictTransportSecurity: config.isProd ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  }));
+  // Customer apps are private tools: keep every page out of search engines.
+  app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
+
+  // View defaults first, so even an early error can render a page.
+  app.use((req, res, next) => {
+    Object.assign(res.locals, {
+      app: appInfo,
+      path: req.path,
+      requestId: req.id,
+      currentUser: null,
+      licence: licence.state(),
+      pwaEnabled: config.pwaEnabled,
+      roleLabels: ROLE_LABELS,
+      atLeast,
+      csrfToken: () => '',
+      year: new Date().getFullYear(),
+      fmtDate: (d) => dateFmt.format(new Date(d)),
+      fmtRand,
+    });
+    next();
+  });
+
+  app.use(systemRoutes(deps));
+
+  const staticOpts = { maxAge: config.isProd ? '1d' : 0, index: false };
+  app.use(express.static(path.join(__dirname, '..', 'public'), staticOpts));
+  const vendor = (p) => path.join(__dirname, '..', 'node_modules', p);
+  const vendorOpts = { ...staticOpts, maxAge: config.isProd ? '30d' : 0 };
+  app.use('/vendor/bootstrap', express.static(vendor('bootstrap/dist'), vendorOpts));
+  app.use('/vendor/bootstrap-icons', express.static(vendor('bootstrap-icons/font'), vendorOpts));
+  app.use('/vendor/montserrat', express.static(vendor('@fontsource/montserrat/files'), vendorOpts));
+
+  app.use(express.urlencoded({ extended: false, limit: '64kb', parameterLimit: 50 }));
+  app.use(express.json({ limit: '64kb' }));
+
+  app.use(session({
+    store: new PgSession({
+      pool,
+      tableName: 'session',
+      createTableIfMissing: false,
+      pruneSessionInterval: config.isTest ? false : 60 * 15,
+      errorLog: (...args) => logger.error('session store error', { detail: args.map(String).join(' ') }),
+    }),
+    name: 'axiom.sid',
+    secret: config.sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    rolling: true,
+    cookie: { httpOnly: true, sameSite: 'lax', secure: config.isProd, maxAge: config.sessionHours * 60 * 60 * 1000 },
+  }));
+
+  app.use(csrfProtection);
+  app.use(loadUser(users));
+  app.use(requirePasswordChange);
+  app.use(licenceGate(licence));
+
+  const limiter = (windowMinutes, limit) => rateLimit({
+    windowMs: windowMinutes * 60_000,
+    limit: config.isTest ? 1000 : limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res, next) => {
+      const err = new Error('Too many requests');
+      err.status = 429;
+      next(err);
+    },
+  });
+  deps.limiters = { login: limiter(15, 10) };
+
+  app.use(publicRoutes(deps));
+  app.use(authRoutes(deps));
+  app.use(adminRoutes(deps));
+  app.use(apiRoutes(deps));
+
+  app.use(notFound);
+  app.use(errorHandler(logger));
+
+  app.locals.services = { users, audit, licence }; // for server.js and tests
+  return app;
+}
+
+module.exports = { createApp, fmtRand };

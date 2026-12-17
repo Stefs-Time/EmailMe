@@ -1,0 +1,79 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Admin', heading: 'Users', lead: 'Who can sign in, and what they can do.' }) %>
+<section class="ax-section">
+  <div class="container">
+    <% if (flash) { %><div class="alert alert-success" role="status"><%= flash %></div><% } %>
+    <%- include('../partials/form-errors') %>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="table-responsive">
+          <table class="table align-middle">
+            <caption class="text-body-secondary">Roles: <% roles.forEach((r, i) => { %><%= roleLabels[r] %><%= i < roles.length - 1 ? ', ' : '' %><% }) %>.</caption>
+            <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+              <% users.forEach((u) => { const self = u.id === currentUser.id; const locked = u.role === 'support' && !atLeast(currentUser, 'support'); %>
+              <tr>
+                <td><strong><%= u.full_name %></strong><br><span class="small text-body-secondary"><%= u.email %></span></td>
+                <td>
+                  <% if (self || locked) { %><%= roleLabels[u.role] %><% } else { %>
+                  <form method="post" action="/admin/users/<%= u.id %>" class="d-flex gap-2">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                    <label class="visually-hidden" for="role-<%= u.id %>">Role for <%= u.full_name %></label>
+                    <select class="form-select form-select-sm" id="role-<%= u.id %>" name="role">
+                      <% assignable.forEach((r) => { %><option value="<%= r %>"<%= r === u.role ? ' selected' : '' %>><%= roleLabels[r] %></option><% }) %>
+                    </select>
+                    <button class="btn btn-outline-light btn-sm" type="submit">Save</button>
+                  </form>
+                  <% } %>
+                </td>
+                <td><span class="badge ax-badge <%= u.is_active ? 'badge-success' : 'badge-neutral' %>"><%= u.is_active ? 'Active' : 'Deactivated' %></span><% if (u.must_change_password) { %> <span class="badge ax-badge badge-warning">Temporary password</span><% } %></td>
+                <td class="text-end">
+                  <% if (!self && !locked) { %>
+                  <form method="post" action="/admin/users/<%= u.id %>" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                    <input type="hidden" name="isActive" value="<%= u.is_active ? 'false' : 'true' %>">
+                    <button class="btn btn-sm <%= u.is_active ? 'btn-outline-danger' : 'btn-outline-light' %>" type="submit"><%= u.is_active ? 'Deactivate' : 'Reactivate' %></button>
+                  </form>
+                  <a class="btn btn-sm btn-outline-light ms-1" href="/admin/users/<%= u.id %>/reset">Reset password</a>
+                  <% } %>
+                </td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <form method="post" action="/admin/users" class="ax-card p-4" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <h2 class="h5 mb-3">Add a person</h2>
+          <div class="mb-3">
+            <label class="form-label" for="fullName">Full name</label>
+            <input class="form-control<%= errors.fullName ? ' is-invalid' : '' %>" id="fullName" name="fullName" required maxlength="120" value="<%= values.fullName || '' %>">
+            <% if (errors.fullName) { %><div class="invalid-feedback"><%= errors.fullName %></div><% } %>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="newEmail">Email address</label>
+            <input class="form-control<%= errors.email ? ' is-invalid' : '' %>" id="newEmail" name="email" type="email" required maxlength="254" autocomplete="off" value="<%= values.email || '' %>">
+            <% if (errors.email) { %><div class="invalid-feedback"><%= errors.email %></div><% } %>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="newRole">Role</label>
+            <select class="form-select<%= errors.role ? ' is-invalid' : '' %>" id="newRole" name="role">
+              <% assignable.forEach((r) => { %><option value="<%= r %>"<%= r === (values.role || 'staff') ? ' selected' : '' %>><%= roleLabels[r] %></option><% }) %>
+            </select>
+            <% if (errors.role) { %><div class="invalid-feedback"><%= errors.role %></div><% } %>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="newPassword">Temporary password</label>
+            <input class="form-control<%= errors.password ? ' is-invalid' : '' %>" id="newPassword" name="password" type="password" required maxlength="128" autocomplete="new-password" aria-describedby="newPassword-help">
+            <div class="form-text" id="newPassword-help">At least 12 characters. Give it to them privately; they choose their own when they first sign in.</div>
+            <% if (errors.password) { %><div class="invalid-feedback d-block"><%= errors.password %></div><% } %>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Add person</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

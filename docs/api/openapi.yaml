@@ -1,0 +1,161 @@
+openapi: 3.1.0
+info:
+  title: Axiom framework API
+  version: 1.0.0
+  description: >
+    Endpoints every Axiom app has. JSON responses use the envelope
+    { success: true, data, meta? } or { success: false, error: { code, message, details, requestId } }.
+    /api/v1 uses the signed-in session cookie; changes need the CSRF token in X-CSRF-Token.
+servers:
+  - url: /
+paths:
+  /healthz:
+    get:
+      summary: The process is up (no database call)
+      responses:
+        '200':
+          description: Up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      status: { const: ok }
+                      uptimeSeconds: { type: integer }
+  /readyz:
+    get:
+      summary: Ready for traffic (database answers, migrations applied)
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      status: { const: ready }
+                      dbMs: { type: integer }
+                      licence: { $ref: '#/components/schemas/LicenceMode' }
+        '503':
+          description: Not ready (DB_UNAVAILABLE or MIGRATIONS_PENDING)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /version:
+    get:
+      summary: App and framework versions
+      description: Needs a bearer token when STATUS_TOKEN is set.
+      security:
+        - {}
+        - statusToken: []
+      responses:
+        '200':
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      app: { type: string }
+                      appVersion: { type: string }
+                      shellVersion: { type: string }
+                      commit: { type: [string, 'null'] }
+                      node: { type: string }
+        '401':
+          description: Missing or wrong status token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/me:
+    get:
+      summary: The signed-in person
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The person
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      email: { type: string, format: email }
+                      fullName: { type: string }
+                      role: { $ref: '#/components/schemas/Role' }
+                      mustChangePassword: { type: boolean }
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /api/v1/licence:
+    get:
+      summary: This deployment's licence state
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Licence state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      mode: { $ref: '#/components/schemas/LicenceMode' }
+                      status: { type: [string, 'null'], enum: [active, notice, suspended, revoked, expired, unknown, null] }
+                      reason: { type: [string, 'null'] }
+                      expiresAt: { type: [string, 'null'], format: date-time }
+                      noticeEndsAt: { type: [string, 'null'], format: date-time }
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: axiom.sid
+    statusToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Role:
+      type: string
+      enum: [support, admin, staff, viewer]
+    LicenceMode:
+      type: string
+      enum: [off, active, notice, blocked]
+    Error:
+      type: object
+      required: [success, error]
+      properties:
+        success: { const: false }
+        error:
+          type: object
+          required: [code, message, details, requestId]
+          properties:
+            code: { type: string, examples: [VALIDATION_ERROR, NOT_FOUND, LICENCE_BLOCKED, HTTP_401] }
+            message: { type: string }
+            details: { type: array, items: {} }
+            requestId: { type: string }

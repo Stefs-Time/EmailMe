@@ -1,0 +1,32 @@
+# Security
+
+What the framework does for every app, and what each app must still do. Report a suspected problem to
+info@axiom-it.co.za; don't open a public issue.
+
+## Built in
+
+| Area | Control |
+|---|---|
+| Passwords | Argon2id (19 MiB, 3 passes), at least 12 characters, rehash when settings change, equal timing for unknown emails |
+| Sessions | Stored in PostgreSQL; new id on sign-in; `HttpOnly`, `SameSite=Lax`, `Secure` in production; 8 hours rolling; ended on password change, reset or deactivation |
+| CSRF | Per-session token on every form (`_csrf`) and API change (`X-CSRF-Token`), compared in constant time |
+| Authorisation | Roles checked on the server; customer admins can't create or change Axiom support accounts; nobody changes their own role; the last admin can't be removed |
+| Input | Zod schemas; 64 KB body limit; ids validated before reaching SQL |
+| SQL | Parameterised queries only |
+| Headers | CSP `'self'` only (no inline scripts, styles or CDNs), `frame-ancestors 'none'`, HSTS in production, `noindex` everywhere |
+| Abuse | Sign-in and password change limited to 10 attempts per 15 minutes per address |
+| Errors | People see a plain message and a reference; stack traces stay in the log |
+| Logs | JSON lines with no bodies, query strings, cookies or tokens |
+| Audit | Append-only, enforced by database triggers; the change and its record commit together |
+| Licence calls | HTTPS required in production, timeout, no redirects, strict answer checking |
+| Supply chain | Lockfile check (public registry, sha512 integrity), `npm audit` in CI, Dependabot |
+| Secrets | Only in environment variables; `.env` is ignored by git; config is checked at start-up |
+
+## Each app must
+
+* Check that people only see their own organisation's or site's data when the app holds more than one.
+* Add two-step sign-in before holding sensitive personal or financial data.
+* Add `CHECK` constraints and audit records for anything with money or access consequences.
+* Set `STATUS_TOKEN`, `LICENCE_REQUIRED=true` and a unique `SESSION_SECRET` in production.
+* Turn on Railway's PostgreSQL backups and run a restore drill before go-live.
+* Update the privacy notice (`src/views/pages/privacy.ejs`) with the responsible party and what the app collects.

@@ -1,0 +1,70 @@
+# Architecture
+
+A modular monolith: one Node.js process, one PostgreSQL database, one Railway service per customer deployment.
+No microservices, queues or caches until a measured need appears.
+
+```
+src/
+  server.js        start-up: config, database check, migrations, licence checks, listen, graceful shutdown
+  app.js           Express wiring: security headers, static files, sessions, CSRF, user, licence gate, routes, errors
+  config.js        every environment variable, checked once; the app won't start on a bad value
+  db.js            the connection pool and a transaction helper
+  logger.js        JSON log lines
+  validation.js    Zod schemas for every form and API body
+  content/         words, not logic: app.js (identity), brand.js (the brand), pitch.js (About this app)
+  middleware/      request id, CSRF, auth and roles, licence gate, errors
+  services/        business rules and parameterised SQL: users, audit, licence
+  routes/          validate input, check the role, call a service, render or answer JSON
+  views/           EJS templates; partials/ holds the layout
+migrations/        forward-only SQL, applied in name order under an advisory lock
+public/            CSS, browser scripts and brand images
+scripts/           migrate, create-admin, check-lockfile
+test/              node:test + supertest against a real PostgreSQL
+```
+
+## Request flow
+
+1. `requestContext` gives the request an id and logs one line when it finishes.
+2. `helmet` sets the security headers, including a CSP that allows only this site's own files.
+3. `/healthz`, `/readyz` and `/version` answer here, before sessions, so probes never create session rows.
+4. Static files: `public/`, plus Bootstrap, Bootstrap Icons and Montserrat served from `node_modules`.
+5. Body parsers (64 KB limit), the PostgreSQL session, CSRF check on every change.
+6. `loadUser` reloads the user each request, so a role change or deactivation takes effect at once.
+7. `requirePasswordChange` holds a person on the password page until they replace a temporary password.
+8. `licenceGate` refuses changes while the licence is blocked (reads, sign-in and export carry on).
+9. Routes, then the 404 and error handlers (HTML for pages, the JSON envelope for `/api/`).
+
+## Data
+
+| Table | Purpose |
+|---|---|
+| `session` | Signed-in sessions (connect-pg-simple) |
+| `users` | People, their role, whether they're active and whether they must change their password |
+| `audit_log` | Append-only record of sign-ins and changes; triggers refuse UPDATE, DELETE and TRUNCATE |
+| `licence_state` | The single last answer from the Axiom website, so restarts and short outages change nothing |
+| `schema_migrations` | Which migration files have run |
+
+Rules for new tables: `TIMESTAMPTZ` for moments in time, `NUMERIC` for money, `CHECK` constraints for every fixed list
+and length, foreign keys with an explicit `ON DELETE`, indexes from real queries, and a transaction (with its audit
+record inside it) for anything that must succeed together.
+
+## Roles
+
+| Role | Rank | Can |
+|---|---|---|
+| `support` | 4 | Everything, including support accounts and "check licence now". Axiom staff only. |
+| `admin` | 3 | Administration for the customer: users (except support accounts), audit log, licence page |
+| `staff` | 2 | Day-to-day work in the app (each app defines this) |
+| `viewer` | 1 | Read only |
+
+`requireRole('admin')` lets that role and every role above it through. Check roles in routes, never only in views.
+
+## Adding a feature
+
+1. A migration in `migrations/NNN_name.sql` (never edit one that has shipped).
+2. A service in `src/services/` with parameterised SQL; record changes with `audit.record(…, client)` inside the
+   same transaction.
+3. Zod schemas in `src/validation.js`.
+4. Routes in `src/routes/`, mounted in `src/app.js`, with `requireRole(...)`.
+5. Views in `src/views/` using the layout partials and brand classes (`ax-card`, `ax-eyebrow`, `btn-primary`…).
+6. Tests in `test/`, then `npm run verify`.

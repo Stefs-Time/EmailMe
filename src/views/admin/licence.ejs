@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Admin', heading: 'Licence', lead: 'This app checks its licence with Axiom IT Solution and keeps working through short outages.' }) %>
+<section class="ax-section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="ax-card p-4">
+          <p class="mb-3"><%- include('licence-badge', { lic: licence }) %></p>
+          <% if (licence.mode === 'off') { %>
+          <p class="mb-0">Licensing isn't set up for this installation, so nothing is restricted. Axiom sets the licence key when the app is deployed for a customer.</p>
+          <% } else { %>
+          <% if (licence.reason) { %><p><%= licence.reason %></p><% } %>
+          <dl class="row mb-0">
+            <dt class="col-sm-5 text-body-secondary fw-normal">Status from Axiom</dt><dd class="col-sm-7"><%= licence.status || 'Not checked yet' %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Licence reference</dt><dd class="col-sm-7 font-monospace"><%= licence.licenceId || '—' %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Product</dt><dd class="col-sm-7"><%= licence.productCode || '—' %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Modules</dt><dd class="col-sm-7"><%= (licence.modules || []).join(', ') || '—' %></dd>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Expires</dt><dd class="col-sm-7"><%= licence.expiresAt ? fmtDate(licence.expiresAt) : 'No end date' %></dd>
+            <% if (licence.noticeEndsAt) { %><dt class="col-sm-5 text-body-secondary fw-normal">Notice ends</dt><dd class="col-sm-7"><%= fmtDate(licence.noticeEndsAt) %></dd><% } %>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Last confirmed</dt><dd class="col-sm-7"><%= licence.lastSuccessAt ? fmtDate(licence.lastSuccessAt) : 'Never' %></dd>
+            <% if (licence.lastError) { %>
+            <dt class="col-sm-5 text-body-secondary fw-normal">Last check</dt><dd class="col-sm-7">Couldn't reach Axiom<% if (licence.graceEndsAt) { %>; the app keeps working until <%= fmtDate(licence.graceEndsAt) %><% } %>.</dd>
+            <% } %>
+          </dl>
+          <% } %>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <% if (licence.mode !== 'off' && atLeast(currentUser, 'support')) { %>
+        <form method="post" action="/admin/licence/check" class="ax-card p-4">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <h2 class="h6 mb-2">Check now</h2>
+          <p class="small text-body-secondary">Asks Axiom straight away instead of waiting for the next scheduled check.</p>
+          <button class="btn btn-outline-light btn-sm" type="submit">Check the licence now</button>
+        </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

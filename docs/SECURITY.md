@@ -19,7 +19,7 @@ info@axiom-it.co.za; don't open a public issue.
 | Logs | JSON lines with no bodies, query strings, cookies or tokens |
 | Audit | Append-only, enforced by database triggers; the change and its record commit together |
 | Email | Never contains a password or secret; SMTP with STARTTLS or TLS and verified certificates (no plain text in production); `MAIL_FROM` and `MAIL_REPLY_TO` checked so they can't add mail headers; every value escaped in the HTML; bodies cleared once sent, rows deleted after 30 days; written in the same transaction as the change it reports |
-| Licence calls | HTTPS required in production, timeout, no redirects, strict answer checking |
+| Licensing | Answers are ES256-signed tokens verified against public keys pinned in the build, bound to this installation and licence key; HTTPS only, timeouts, no redirects; no shared secret in the app (the licence key is the only credential); the public Try again button is CSRF-protected and rate limited |
 | Supply chain | Lockfile check (public registry, sha512 integrity), `npm audit` in CI, Dependabot |
 | Secrets | Only in environment variables; `.env` is ignored by git; config is checked at start-up |
 

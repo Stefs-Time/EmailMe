@@ -1,10 +1,10 @@
-<% const lic = locals.licence; %>
-<% if (lic && lic.mode === 'blocked' && currentUser) { %>
-<div class="ax-banner ax-banner-blocked py-2" role="status">
-  <div class="container"><i class="bi bi-lock me-2" aria-hidden="true"></i><strong>Read-only.</strong> <%= lic.reason %> You can still view and export your data. Please contact <%= app.company %>.</div>
+<% const lic = locals.licence; const scr = lic && lic.screen; %>
+<% if (lic && lic.mode === 'locking' && currentUser) { %>
+<div class="ax-banner ax-banner-blocked py-2" role="alert">
+  <div class="container"><i class="bi bi-lock me-2" aria-hidden="true"></i><strong>This app locks at <%= fmtDate(lic.lockAt) %>.</strong> Finish and save your work now. <%= lic.reason || 'Its licence is no longer valid.' %> Contact <%= app.company %>: <%= lic.contactEmail %></div>
 </div>
-<% } else if (lic && lic.mode === 'notice' && currentUser && atLeast(currentUser, 'admin')) { %>
+<% } else if (scr && scr.kind === 'banner' && currentUser && atLeast(currentUser, 'admin')) { %>
 <div class="ax-banner ax-banner-notice py-2" role="status">
-  <div class="container"><i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i><strong>Licence notice.</strong> <%= lic.reason || 'Your account needs attention.' %><% if (lic.noticeEndsAt) { %> The notice period ends <%= fmtDate(lic.noticeEndsAt) %>.<% } %></div>
+  <div class="container"><i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i><strong><%= scr.title %>.</strong> <%= scr.body %><% if (lic.mode === 'notice' && lic.noticeEndsAt) { %> The notice period ends <%= fmtDate(lic.noticeEndsAt) %>.<% } %></div>
 </div>
 <% } %>

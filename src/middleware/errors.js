@@ -65,4 +65,4 @@ function errorHandler(logger) {
   };
 }
 
-module.exports = { notFound, errorHandler, classify };
+module.exports = { notFound, errorHandler, classify, wantsJson };

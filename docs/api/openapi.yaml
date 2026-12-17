@@ -121,7 +121,12 @@ paths:
                     type: object
                     properties:
                       mode: { $ref: '#/components/schemas/LicenceMode' }
-                      status: { type: [string, 'null'], enum: [active, notice, suspended, revoked, expired, unknown, null] }
+                      status:
+                        type: [string, 'null']
+                        description: The status from the signed answer (Licence Validation Spec v1, §2.3), or unverified, not_configured or development_not_allowed from the client. Null when licensing is off.
+                      modules: { type: array, items: { type: string } }
+                      offline: { type: boolean, description: Running on the saved answer because the back office could not be reached }
+                      lockAt: { type: [string, 'null'], format: date-time, description: When the app locks, while mode is locking }
                       reason: { type: [string, 'null'] }
                       expiresAt: { type: [string, 'null'], format: date-time }
                       noticeEndsAt: { type: [string, 'null'], format: date-time }
@@ -145,7 +150,7 @@ components:
       enum: [support, admin, staff, viewer]
     LicenceMode:
       type: string
-      enum: [off, active, notice, blocked]
+      enum: [off, active, notice, locking, blocked]
     Error:
       type: object
       required: [success, error]

@@ -2,6 +2,35 @@
 
 Framework versions follow semantic versioning. The current one is in `SHELL_VERSION`.
 
+## 3.0.0
+
+Licensing under the Axiom Licence Validation Spec v1 (`axiom-licensing/1`). A major version: the licence settings
+change and a lapsed licence now locks the app instead of making it read-only.
+
+* **`licensing/`**: the spec, its OpenAPI contract, the test vectors and the Node.js and .NET reference clients,
+  as unchanged copies from the Axiom website repository, with a manifest of where they came from. Every app made
+  from the framework now carries them. `npm run sync-licensing -- ../axiom-website` takes a newer version;
+  `test/licensing-vendor.test.js` fails if a copy was edited or a vector stops passing.
+* **The check** is now `POST /api/licensing/v1/check` through the unmodified reference client: signed answers
+  verified against pinned public keys, bound to the installation and the licence key. No API key any more.
+* **Built-in settings** in `src/content/licensing.js`: the app code (each app sets its own), the issuer and the
+  pinned public keys (kept in the framework for every app). No key is pinned yet: the back office has no signing
+  key yet. See docs/LICENSING.md.
+* **Variables**: `LICENCE_KEY`, `LICENCE_REQUIRED` and the new `LICENCE_LOCK_MINUTES`. No longer read (a warning is
+  logged while they are set): `AXIOM_LICENCE_API_URL`, `AXIOM_LICENCE_API_KEY`, `PRODUCT_CODE`,
+  `LICENCE_CHECK_MINUTES`, `LICENCE_GRACE_DAYS`, `LICENCE_TIMEOUT_MS`.
+* **Behaviour**: the licence is decided before the app listens. `run: false` shows the licence screen on every page
+  (`/licence`, with a public Try again) and `403 LICENCE_BLOCKED` from the API; a licence withdrawn while the app
+  runs gives people up to 15 minutes to save first (mode `locking`). The audit log export stays open.
+  Offline time now comes from the signed answer (7 days by default, set per app in the back office).
+* **Migration `004_licensing_v1.sql`**: `licence_installation` keeps the installation ID and the last signed answer
+  in the database, so a deploy takes no new seat. `licence_state` is left in place, unused.
+* "Check now" on `/admin/licence` is open to administrators as well as support. `/api/v1/licence` also returns
+  `modules`, `offline` and `lockAt`.
+
+Taking this into an app: follow "Coming from framework 2.x" in docs/LICENSING.md. The app needs to be registered
+in the back office and its customers need licences under the new scheme before the new version is deployed.
+
 ## 2.0.0
 
 The design system. One reference, live in every app at `/design`, for how Axiom screens are built and how they move.

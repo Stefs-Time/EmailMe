@@ -1,0 +1,15 @@
+{
+  "source": "Stefs-Time/axiom-website",
+  "commit": "e40dc926a8835e83db486f5def3d1d42b24ab988",
+  "spec": "axiom-licensing/1",
+  "files": {
+    "docs/LICENSING_SPEC.md": "7b5198af560531dc834e3f0d91ddc071c3a4fe6dd5a89007a93f8d650ca41250",
+    "docs/api/licensing.openapi.yaml": "4f3aaeba79c8e3737402d991be4de73790ece12b04ab6716b51e3b0de83ee2e2",
+    "docs/licensing/test-vectors.json": "da846cca2c94876251069ff07d7046ed7010bd722e8e8081b492bda0623aaf2a",
+    "clients/README.md": "062c256cf6f259db45700be6765c1566f93fc398fca17fd4b24a6d4db7680299",
+    "clients/node/axiom-licence.js": "1704ad1c519bbafe980ce387d0a18a437b81a25bb97779ac5ba2f22245e9cd92",
+    "clients/dotnet/AxiomLicence.cs": "9a4f2fe286a00606f3d940beb47b7424af5428d55e91d11e878d4d38dd4669da",
+    "clients/dotnet/vectors/Program.cs": "1a759fcfeb14b95f031213e5d0d3f782ec82a1911891449a73699a7cc7200420",
+    "clients/dotnet/vectors/Vectors.csproj": "1e8487795ab872a6782d5e9c867f912b0dd839bf982b6d8b6d4cc806d67f212b"
+  }
+}

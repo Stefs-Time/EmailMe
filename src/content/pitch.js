@@ -15,7 +15,7 @@ module.exports = Object.freeze({
     'Sign-in, password changes and four roles: Axiom support, administrator, staff and viewer',
     'User management for administrators',
     'Audit log with CSV export',
-    'Licence status with a notice banner and read-only mode',
+    'Licence status with a notice banner, and a clear contact screen if a licence lapses',
     'Health, readiness and version endpoints',
     'The Axiom look and feel, on every screen and phone size',
   ],

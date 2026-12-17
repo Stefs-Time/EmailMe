@@ -24,6 +24,7 @@ const { systemRoutes } = require('./routes/system');
 const { publicRoutes } = require('./routes/public');
 const { authRoutes } = require('./routes/auth');
 const { adminRoutes } = require('./routes/admin');
+const { licenceRoutes } = require('./routes/licence');
 const { apiRoutes } = require('./routes/api');
 
 const dateFmt = new Intl.DateTimeFormat('en-ZA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Johannesburg' });
@@ -32,11 +33,11 @@ const randFmt = new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2, maxim
 /** R 1 499.50: a space between thousands and a full stop for cents, as the brand guide asks. */
 const fmtRand = (value) => `R ${randFmt.format(Number(value || 0)).replace(/[\s\u00a0\u202f,]/g, ' ').replace(/ (\d{2})$/, '.$1')}`;
 
-function createApp({ config, pool, logger = createLogger({ quiet: config.isTest }), fetchImpl = globalThis.fetch, mailTransport = null }) {
+function createApp({ config, pool, logger = createLogger({ quiet: config.isTest }), fetchImpl = globalThis.fetch, mailTransport = null, now = () => Date.now() }) {
   const app = express();
   const users = createUserService(pool);
   const audit = createAuditService(pool, logger);
-  const licence = createLicenceService({ pool, config, logger, audit, fetchImpl });
+  const licence = createLicenceService({ pool, config, logger, audit, fetchImpl, now });
   const loginThrottle = createLoginThrottle(pool, { maxAttempts: config.loginMaxAttempts, lockMinutes: config.loginLockMinutes });
   const mail = createMailService({ pool, config, logger, audit, transport: mailTransport });
   const deps = { config, pool, logger, users, audit, licence, loginThrottle, mail };
@@ -139,8 +140,9 @@ function createApp({ config, pool, logger = createLogger({ quiet: config.isTest 
       next(err);
     },
   });
-  deps.limiters = { login: limiter(15, 10) };
+  deps.limiters = { login: limiter(15, 10), licenceRetry: limiter(15, 20) };
 
+  app.use(licenceRoutes(deps));
   app.use(publicRoutes(deps));
   app.use(authRoutes(deps));
   app.use(adminRoutes(deps));

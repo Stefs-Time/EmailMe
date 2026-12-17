@@ -20,12 +20,16 @@ async function main() {
 
   const app = createApp({ config, pool, logger });
   const { licence } = app.locals.services;
-  await licence.load();
   if (config.licence.enabled) {
-    licence.start();
-    logger.info('licensing on', { product: config.licence.productCode, checkMinutes: config.licence.checkMinutes, graceDays: config.licence.graceDays });
+    // The licence is decided before the app accepts any work (spec §5). An unreachable back office does not stop
+    // the start: the app then runs on its saved answer, or shows the licence screen until a check succeeds.
+    const state = await licence.start();
+    logger.info('licensing on', { appCode: config.licence.appCode, mode: state.mode, status: state.status, offline: state.offline, developmentAllowed: config.licence.allowDevelopment });
   } else if (config.isProd) {
     logger.warn('licensing off: LICENCE_KEY is not set. Set it (and LICENCE_REQUIRED=true) for every customer deployment.');
+  }
+  if (config.licence.legacyVars.length) {
+    logger.warn(`these variables belong to the older licence check and are no longer read: remove them (and revoke the API key on the Axiom website): ${config.licence.legacyVars.join(', ')}`);
   }
   const { mail } = app.locals.services;
   if (mail.enabled) {

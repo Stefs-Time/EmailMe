@@ -9,7 +9,8 @@ One Railway project per customer: a service for the app and a PostgreSQL databas
    * `SESSION_SECRET` = the output of `openssl rand -hex 32`
    * `BASE_URL` = the public address
    * `STATUS_TOKEN` = another random value
-   * Licensing for customer deployments (see [LICENSING.md](LICENSING.md)), with `LICENCE_REQUIRED=true`
+   * Licensing for customer deployments: `LICENCE_KEY` = the customer's key and `LICENCE_REQUIRED=true`
+     (see [LICENSING.md](LICENSING.md)). The service must be able to reach `web.axiom-it.co.za` over HTTPS.
    * Email: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (see [EMAIL.md](EMAIL.md)). Railway allows
      outbound SMTP only on the Pro plan and above.
 3. **Deploy.** `railway.json` runs `npm run migrate` before each deploy, starts with `npm start`, and waits for

@@ -11,7 +11,9 @@ Every Axiom product (gate access, workshop management, salon and spa…) starts 
 5. Replace the home route in `src/routes/public.js` with the app's own home page. Keep the brand page at `/brand`
    if you like: move the route, don't delete the content file.
 6. Update the privacy notice for what this app collects.
-7. Add features as [ARCHITECTURE.md](ARCHITECTURE.md) describes. Keep `SHELL_VERSION` as it is: it records which
+7. Leave `/design` and its files (`src/content/design.js`, `src/views/design/`, `public/css`, `public/js`) as they
+   are. They are the shared reference; a change to them belongs in the framework ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)).
+8. Add features as [ARCHITECTURE.md](ARCHITECTURE.md) describes. Keep `SHELL_VERSION` as it is: it records which
    framework version the app is built on.
 
 ## Brand files

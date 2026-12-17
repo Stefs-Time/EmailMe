@@ -1,7 +1,7 @@
 // Service worker for the optional installable app (PWA_ENABLED=true). It caches the app's own static files only:
 // pages and data always come from the server, so nobody sees stale or someone else's data offline.
-var CACHE = 'axiom-static-v1';
-var PRECACHE = ['/css/app.css', '/js/app.js', '/img/emblem.webp', '/vendor/bootstrap/css/bootstrap.min.css'];
+var CACHE = 'axiom-static-v2';
+var PRECACHE = ['/css/app.css', '/css/motion.css', '/css/charts.css', '/js/boot.js', '/js/app.js', '/js/motion.js', '/js/charts.js', '/img/emblem.webp', '/vendor/bootstrap/css/bootstrap.min.css'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(PRECACHE); }).then(function () { return self.skipWaiting(); }));

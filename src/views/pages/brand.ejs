@@ -9,7 +9,7 @@
         <div class="ax-tagline mb-4"><%- brand.tagline.map((w) => w.toUpperCase()).join(' <span>·</span> ') %></div>
         <div class="d-flex flex-wrap gap-2">
           <a class="btn btn-primary" href="#colour">See the colours</a>
-          <a class="btn btn-outline-light" href="#voice">How we write</a>
+          <a class="btn btn-outline-light" href="/design">The design system<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </div>
       </div>
       <div class="col-lg-5 text-center">
@@ -175,7 +175,14 @@
   <div class="container">
     <p class="ax-eyebrow mb-2">06 · Motion</p>
     <h2 id="motion-h" class="mb-4">Systems coming alive</h2>
-    <ul class="ax-check mb-0"><% brand.motion.forEach((r) => { %><li><%= r %></li><% }) %></ul>
+    <ul class="ax-check mb-4"><% brand.motion.forEach((r) => { %><li><%= r %></li><% }) %></ul>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-light btn-sm" href="/design/motion">Motion basics</a>
+      <a class="btn btn-outline-light btn-sm" href="/design/parallax">Parallax</a>
+      <a class="btn btn-outline-light btn-sm" href="/design/construct">Construct</a>
+      <a class="btn btn-outline-light btn-sm" href="/design/destroy">Destroy</a>
+      <a class="btn btn-outline-light btn-sm" href="/design/explode">Explode</a>
+    </div>
   </div>
 </section>
 
@@ -192,7 +199,7 @@
             <button type="button" class="btn btn-outline-light">Second action</button>
           </div>
           <button type="button" class="btn btn-outline-danger btn-sm">Remove</button>
-          <p class="small text-body-secondary mt-3 mb-0">One main action per screen. Deep Space text on blue.</p>
+          <p class="small text-body-secondary mt-3 mb-0">One main action per screen. Deep Space text on blue. <a href="/design/components">Every component</a></p>
         </div>
       </div>
       <div class="col-lg-4">

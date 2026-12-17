@@ -16,6 +16,7 @@ const derived = Object.freeze([
   { name: 'Hairline', token: '--ax-line', value: 'rgba(192, 198, 212, .14)', use: 'Thin borders and dividers' },
   { name: 'Muted text', token: '--ax-muted', value: '#9AA3B5', use: 'Secondary text (7.6:1 on Deep Space)' },
   { name: 'Body text', token: '--ax-text', value: '#E6EAF2', use: 'Everyday reading text (16:1)' },
+  { name: 'Field', token: '--ax-field', value: '#0E151D', use: 'Inputs and sunken areas, one step below the page' },
   { name: 'Footer', token: '--ax-deep', value: '#070B10', use: 'The deepest surface, used for the footer' },
 ]);
 
@@ -84,6 +85,8 @@ const motion = Object.freeze([
   'The feeling is systems coming alive: things light up, connect and settle. Never bouncy or playful.',
   'Quick changes (a button turning cyan) take 0.15 to 0.25 seconds; light effects take 0.45 to 0.8 seconds.',
   'Only movement and fades, which keeps every screen fast on a cheap phone.',
+  'Four flows carry meaning, and are used only when that meaning is true: parallax is depth, construct is arrival, destroy is removal, explode is release. The design system (/design) shows each one.',
+  'Nothing lasts longer than about a second, and nothing a person needs is only in the motion.',
   'When someone\'s device asks for less motion, every animation stops.',
   'Every hover effect has the same keyboard focus effect: a 2 px Electric Cyan outline with a little space around it.',
   'Every screen still works with JavaScript turned off.',

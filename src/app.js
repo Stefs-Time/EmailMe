@@ -8,6 +8,7 @@ const { rateLimit } = require('express-rate-limit');
 const compression = require('compression');
 
 const appInfo = require('./content/app');
+const design = require('./content/design');
 const { createLogger } = require('./logger');
 const { createUserService } = require('./services/users');
 const { createAuditService } = require('./services/audit');
@@ -76,6 +77,7 @@ function createApp({ config, pool, logger = createLogger({ quiet: config.isTest 
   app.use((req, res, next) => {
     Object.assign(res.locals, {
       app: appInfo,
+      designPages: design.pages,
       path: req.path,
       requestId: req.id,
       currentUser: null,

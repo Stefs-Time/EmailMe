@@ -2,6 +2,36 @@
 
 Framework versions follow semantic versioning. The current one is in `SHELL_VERSION`.
 
+## 2.0.0
+
+The design system. One reference, live in every app at `/design`, for how Axiom screens are built and how they move.
+Existing class names still work; the version is a major one because the look of every screen changes with it.
+
+* **Pages**: `/design` (overview and foundations), `components`, `charts`, `patterns`, `motion`, `parallax`,
+  `construct`, `destroy`, `explode`. Each shows the thing working, the markup to copy, and when to use it and when
+  not to. A "Design system" menu in the navigation bar.
+* **Tokens** in `public/css/app.css`: spacing, corners, timing, easing, light, layers, a field colour and six chart
+  series colours. `src/content/design.js` holds the same tables in words; `test/design.test.js` fails if they drift.
+* **Components**: the full button set (quiet, accent outline, confirm removal, positive, link, icon-only, busy
+  state, three sizes), restyled forms with valid and invalid states, card variants (link with pointer light,
+  featured, live, header, well), figure tiles, chips, avatars, counts, messages, toasts (`Axiom.toast`), dialogs,
+  tabs, pills, breadcrumbs, pages, steps, lists, accordions, progress meters, loading shapes, empty states.
+  A fluid type scale (`.ax-display`, `.ax-title`, `.ax-heading`). A glass navigation bar and a section menu.
+* **Charts** (`public/js/charts.js`, no new dependency): line, area, bar, stacked, ranked and donut charts drawn
+  from an HTML table, plus trend lines and gauges. Keyboard and pointer read-outs, a legend, and "Show the numbers".
+  Glass styling: `.ax-glass` cards over `.ax-ambient` light, gradient fills, glowing lines and a blurred read-out.
+  Hovering a legend name picks that series out.
+* **Motion** (`public/js/motion.js`, no new dependency): reveal on scroll, stagger, count-up, parallax by scroll
+  and by pointer, pinned scenes, tilt; seven construct flows, five destroy flows, burst, explode and exploded
+  views. Everything is one attribute or one call, works with scripts off, and stops for "reduce motion".
+* A form with `data-ax-busy` shows its button as busy and can't be sent twice.
+* `docs/DESIGN_SYSTEM.md`. The brand guide's motion rules now name the four flows.
+* The service worker cache is now `axiom-static-v2` and includes the new files.
+* Fixed: section padding no longer removes a container's side padding; pages no longer scroll sideways on phones.
+
+Taking this into an app: merge as usual. If the app replaced `src/views/partials/head.ejs` or `nav.ejs`, add the
+new stylesheet and script lines from the framework's `head.ejs`, and the "Design system" menu from `nav.ejs`.
+
 ## 1.3.0
 
 Email.

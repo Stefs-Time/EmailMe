@@ -1,0 +1,151 @@
+<%- include('../partials/head') %>
+<%- include('../partials/design-header') %>
+
+<section class="ax-section" aria-labelledby="anatomy-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">01 · Anatomy</p>
+      <h2 id="anatomy-h" class="ax-heading mb-2">Every screen has the same skeleton</h2>
+      <p class="text-body-secondary mb-0">Navigation bar, page header, then sections inside a container. Nothing else decides where things go.</p>
+    </div>
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-6">
+        <div class="ax-well p-3">
+          <div class="ax-card p-2 px-3 mb-2 small d-flex justify-content-between"><span><i class="bi bi-window me-2 text-primary" aria-hidden="true"></i>Navigation bar</span><code>partials/nav</code></div>
+          <div class="ax-card p-3 mb-2 small"><div class="d-flex justify-content-between"><span><i class="bi bi-card-heading me-2 text-primary" aria-hidden="true"></i>Page header: label, title, one line</span><code>partials/page-hero</code></div></div>
+          <div class="ax-card p-3 mb-2 small"><div class="d-flex justify-content-between mb-2"><span><i class="bi bi-layout-three-columns me-2 text-primary" aria-hidden="true"></i>Section</span><code>.ax-section &gt; .container</code></div><div class="row g-2"><div class="col-4"><div class="ax-well p-3"></div></div><div class="col-4"><div class="ax-well p-3"></div></div><div class="col-4"><div class="ax-well p-3"></div></div></div></div>
+          <div class="ax-card p-2 px-3 small d-flex justify-content-between"><span><i class="bi bi-layout-text-sidebar-reverse me-2 text-primary" aria-hidden="true"></i>Footer</span><code>partials/foot</code></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <pre class="ax-code ax-demo"><code>&lt;%- include('../partials/head') %&gt;
+&lt;%- include('../partials/page-hero', {
+  eyebrow: 'Workshop', heading: 'Jobs',
+  lead: 'Everything booked in, newest first.' }) %&gt;
+&lt;section class="ax-section"&gt;
+  &lt;div class="container"&gt;
+    &lt;div class="row g-4"&gt; … cards … &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+&lt;%- include('../partials/foot') %&gt;</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="dash-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">02 · Dashboard</p>
+      <h2 id="dash-h" class="ax-heading mb-2">Figures first, then the trend, then what needs doing</h2>
+      <p class="text-body-secondary mb-0">A dashboard answers "is everything all right?" in the top row, "which way is it going?" in the middle, and "what do I do now?" at the bottom. The numbers below are examples.</p>
+    </div>
+    <div class="ax-well ax-ambient p-3 p-md-4">
+      <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4">
+        <div><p class="ax-eyebrow mb-1">Overview</p><h3 class="h4 mb-0">Good morning, Thandi</h3></div>
+        <div class="d-flex gap-2">
+          <div class="btn-group" role="group" aria-label="Period">
+            <input type="radio" class="btn-check" name="pat-period" id="pat-p1" autocomplete="off"><label class="btn btn-outline-light btn-sm" for="pat-p1">Week</label>
+            <input type="radio" class="btn-check" name="pat-period" id="pat-p2" autocomplete="off" checked><label class="btn btn-outline-light btn-sm" for="pat-p2">Month</label>
+            <input type="radio" class="btn-check" name="pat-period" id="pat-p3" autocomplete="off"><label class="btn btn-outline-light btn-sm" for="pat-p3">Year</label>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg" aria-hidden="true"></i>New job</button>
+        </div>
+      </div>
+      <div class="row g-3 mb-3" data-ax-stagger>
+        <div class="col-sm-6 col-xl-3" data-ax-reveal="up"><div class="ax-card ax-glass ax-stat h-100"><p class="ax-stat-label">Income this month</p><p class="ax-stat-value mb-2"><small>R</small> <span data-ax-count="184250">184 250</span></p><div class="d-flex flex-wrap gap-2 justify-content-between align-items-end"><span class="ax-delta ax-delta-good"><i class="bi bi-arrow-up-right" aria-hidden="true"></i>12% on last month</span><span data-ax-spark="96,104,101,118,125,131,128,142,150,149,164,184" aria-hidden="true"></span></div></div></div>
+        <div class="col-sm-6 col-xl-3" data-ax-reveal="up"><div class="ax-card ax-glass ax-stat h-100"><p class="ax-stat-label">Open jobs</p><p class="ax-stat-value mb-2" data-ax-count="37">37</p><div class="d-flex flex-wrap gap-2 justify-content-between align-items-end"><span class="ax-delta ax-delta-good"><i class="bi bi-arrow-down-right" aria-hidden="true"></i>5 fewer than last week</span><span data-ax-spark="48,46,47,44,45,42,43,40,41,39,38,37" aria-hidden="true"></span></div></div></div>
+        <div class="col-sm-6 col-xl-3" data-ax-reveal="up"><div class="ax-card ax-glass ax-stat h-100"><p class="ax-stat-label">Waiting for parts</p><p class="ax-stat-value mb-2" data-ax-count="6">6</p><span class="badge ax-badge badge-warning">2 over a week</span></div></div>
+        <div class="col-sm-6 col-xl-3" data-ax-reveal="up"><div class="ax-card ax-glass ax-stat h-100"><p class="ax-stat-label">Unpaid invoices</p><p class="ax-stat-value mb-2"><small>R</small> <span data-ax-count="17049.5" data-ax-decimals="2">17 049.50</span></p><span class="badge ax-badge badge-danger">1 overdue</span></div></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="ax-card ax-glass h-100">
+            <div class="ax-card-header"><h3>Income</h3><a class="btn btn-ghost btn-sm" href="/design/charts">Report</a></div>
+            <div class="p-4">
+              <figure class="ax-chart" data-ax-chart="area" data-ax-prefix="R " data-ax-height="240" data-ax-label="Income per month, July to December 2026">
+                <table>
+                  <thead><tr><th scope="col">Month</th><th scope="col">Income</th></tr></thead>
+                  <tbody><tr><th scope="row">Jul</th><td>131000</td></tr><tr><th scope="row">Aug</th><td>138500</td></tr><tr><th scope="row">Sep</th><td>143300</td></tr><tr><th scope="row">Oct</th><td>158400</td></tr><tr><th scope="row">Nov</th><td>164300</td></tr><tr><th scope="row">Dec</th><td>184250</td></tr></tbody>
+                </table>
+              </figure>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="ax-card h-100">
+            <div class="ax-card-header"><h3>Needs attention</h3><span class="ax-count">3</span></div>
+            <div class="list-group list-group-flush">
+              <a class="list-group-item list-group-item-action d-flex gap-3 align-items-start" href="#dash-h"><i class="bi bi-exclamation-triangle text-warning mt-1" aria-hidden="true"></i><span><strong class="d-block">2 jobs waiting over a week</strong><span class="small text-body-secondary">Parts ordered, not yet delivered</span></span></a>
+              <a class="list-group-item list-group-item-action d-flex gap-3 align-items-start" href="#dash-h"><i class="bi bi-x-octagon text-danger mt-1" aria-hidden="true"></i><span><strong class="d-block">INV-000138 is overdue</strong><span class="small text-body-secondary">R 1 499.50, due 2 Jan 2027</span></span></a>
+              <a class="list-group-item list-group-item-action d-flex gap-3 align-items-start" href="#dash-h"><i class="bi bi-info-circle text-info mt-1" aria-hidden="true"></i><span><strong class="d-block">Licence renews in 9 days</strong><span class="small text-body-secondary">Nothing to do if billing is up to date</span></span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="list-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">03 · List</p>
+      <h2 id="list-h" class="ax-heading mb-2">Search and filters above, rows below, pages at the foot</h2>
+      <p class="text-body-secondary mb-0">The main action ("New…") sits at the top right. Filters are one row. Lists are always paged; the count says how many there are in all.</p>
+    </div>
+    <div class="ax-card">
+      <div class="p-3 p-md-4 border-bottom d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group flex-grow-1 ax-prose"><span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span><input type="search" class="form-control" placeholder="Search jobs" aria-label="Search jobs"></div>
+        <select class="form-select w-auto" aria-label="Status"><option>Any status</option><option>Booked</option><option>In progress</option><option>Done</option></select>
+        <button type="button" class="btn btn-primary ms-md-auto"><i class="bi bi-plus-lg" aria-hidden="true"></i>New job</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th scope="col" class="ps-4">Job</th><th scope="col">Booked by</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col" class="ax-num pe-4">Estimate</th></tr></thead>
+          <tbody>
+            <tr><td class="ps-4"><a href="#list-h" class="fw-semibold text-decoration-none">Full service</a><br><span class="font-monospace small text-body-secondary">JOB-000512</span></td><td>Customer A</td><td>17 Dec 2026, 08:00</td><td><span class="badge ax-badge badge-info">In progress</span></td><td class="ax-num pe-4">R 3 150.00</td></tr>
+            <tr><td class="ps-4"><a href="#list-h" class="fw-semibold text-decoration-none">Brake check</a><br><span class="font-monospace small text-body-secondary">JOB-000511</span></td><td>Customer B</td><td>17 Dec 2026, 10:30</td><td><span class="badge ax-badge badge-neutral">Booked</span></td><td class="ax-num pe-4">R 850.00</td></tr>
+            <tr><td class="ps-4"><a href="#list-h" class="fw-semibold text-decoration-none">Wheel alignment</a><br><span class="font-monospace small text-body-secondary">JOB-000509</span></td><td>Customer C</td><td>16 Dec 2026, 14:00</td><td><span class="badge ax-badge badge-success">Done</span></td><td class="ax-num pe-4">R 620.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="p-3 px-md-4 d-flex flex-wrap gap-2 justify-content-between align-items-center border-top">
+        <span class="small text-body-secondary">1 to 3 of 37 jobs</span>
+        <nav aria-label="Pages of jobs"><ul class="pagination pagination-sm mb-0"><li class="page-item disabled"><span class="page-link">Previous</span></li><li class="page-item active" aria-current="page"><span class="page-link">1</span></li><li class="page-item"><a class="page-link" href="#list-h">2</a></li><li class="page-item"><a class="page-link" href="#list-h">Next</a></li></ul></nav>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="form-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">04 · Form</p>
+      <h2 id="form-h" class="ax-heading mb-2">A narrow column, grouped, with the actions at the end</h2>
+      <p class="text-body-secondary mb-0">Forms are never wider than is comfortable to read. Related fields share a card with a heading. Save is on the right, Cancel beside it.</p>
+    </div>
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="ax-card">
+          <div class="ax-card-header"><h3>Customer</h3></div>
+          <div class="p-4 row g-3">
+            <div class="col-md-6"><label class="form-label" for="pat-name">Name</label><input class="form-control" id="pat-name" type="text" autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label" for="pat-phone">Mobile number</label><input class="form-control" id="pat-phone" type="tel" placeholder="082 555 0142" autocomplete="off"></div>
+          </div>
+          <div class="ax-card-header border-top"><h3>Job</h3></div>
+          <div class="p-4 row g-3">
+            <div class="col-md-6"><label class="form-label" for="pat-service">Service</label><select class="form-select" id="pat-service"><option>Full service</option><option>Brake check</option></select></div>
+            <div class="col-md-6"><label class="form-label" for="pat-date">Date</label><input class="form-control" id="pat-date" type="date"></div>
+            <div class="col-12"><label class="form-label" for="pat-note">Note for the workshop</label><textarea class="form-control" id="pat-note" rows="2"></textarea></div>
+          </div>
+          <div class="p-4 border-top d-flex flex-column-reverse flex-sm-row gap-2 justify-content-end">
+            <button type="button" class="btn btn-outline-light">Cancel</button>
+            <button type="button" class="btn btn-primary" data-ax-busy-demo>Book job</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

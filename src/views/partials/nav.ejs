@@ -11,6 +11,16 @@
     <div class="collapse navbar-collapse" id="mainNav">
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
         <li class="nav-item"><a class="nav-link<%= path === '/' ? ' active' : '' %>" href="/"<%- path === '/' ? ' aria-current="page"' : '' %>>Brand</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle<%= path.startsWith('/design') ? ' active' : '' %>" href="/design" role="button" data-bs-toggle="dropdown" aria-expanded="false">Design system</a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/design"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Overview</a></li>
+            <% let navGroup = ''; designPages.forEach((p) => { %>
+            <% if (p.group !== navGroup) { navGroup = p.group; %><li><hr class="dropdown-divider"></li><li><h6 class="dropdown-header"><%= p.group %></h6></li><% } %>
+            <li><a class="dropdown-item<%= path === '/design/' + p.slug ? ' active' : '' %>" href="/design/<%= p.slug %>"<%- path === '/design/' + p.slug ? ' aria-current="page"' : '' %>><i class="bi <%= p.icon %>" aria-hidden="true"></i><%= p.title %></a></li>
+            <% }) %>
+          </ul>
+        </li>
         <% if (currentUser && atLeast(currentUser, 'admin')) { %>
         <li class="nav-item"><a class="nav-link<%= path.startsWith('/admin') ? ' active' : '' %>" href="/admin">Admin</a></li>
         <% } %>

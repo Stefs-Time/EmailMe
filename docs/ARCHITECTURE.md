@@ -11,7 +11,7 @@ src/
   db.js            the connection pool and a transaction helper
   logger.js        JSON log lines
   validation.js    Zod schemas for every form and API body
-  content/         words, not logic: app.js (identity), brand.js (the brand), pitch.js (About this app), emails.js
+  content/         words, not logic: app.js (identity), brand.js (the brand), design.js (the design system), pitch.js (About this app), emails.js
   middleware/      request id, CSRF, auth and roles, licence gate, errors
   services/        business rules and parameterised SQL: users, audit, licence, sign-in limit, mail (outbox)
   routes/          validate input, check the role, call a service, render or answer JSON
@@ -66,5 +66,6 @@ record inside it) for anything that must succeed together.
    same transaction.
 3. Zod schemas in `src/validation.js`.
 4. Routes in `src/routes/`, mounted in `src/app.js`, with `requireRole(...)`.
-5. Views in `src/views/` using the layout partials and brand classes (`ax-card`, `ax-eyebrow`, `btn-primary`…).
+5. Views in `src/views/` using the layout partials and the design system's classes (`ax-card`, `ax-eyebrow`,
+   `btn-primary`…). `/design` shows every one, live; [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) lists them.
 6. Tests in `test/`, then `npm run verify`.

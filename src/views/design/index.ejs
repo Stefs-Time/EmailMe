@@ -1,0 +1,143 @@
+<%- include('../partials/head') %>
+<header class="ax-scene ax-hero-tall border-bottom" data-ax-scene>
+  <div class="ax-scene-layer ax-layer-stars" data-ax-parallax="-0.12" data-ax-depth="6"></div>
+  <div class="ax-scene-layer ax-layer-grid" data-ax-parallax="-0.2" data-ax-depth="12"></div>
+  <div class="ax-scene-layer ax-layer-traces" data-ax-parallax="-0.3" data-ax-depth="20"></div>
+  <div class="ax-scene-layer ax-layer-glow" data-ax-depth="30"></div>
+  <div class="ax-orb ax-orb-a" data-ax-parallax="0.18" data-ax-depth="44"></div>
+  <div class="ax-orb ax-orb-b" data-ax-parallax="0.3" data-ax-depth="60"></div>
+  <div class="ax-scene-layer ax-layer-fade"></div>
+  <div class="container ax-scene-content">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <p class="ax-eyebrow mb-3">The Axiom design system</p>
+        <h1 class="ax-display mb-4" data-ax-construct="chars">One system. Every Axiom app.</h1>
+        <p class="lead text-body-secondary mb-4 ax-prose" data-ax-reveal="up">The buttons, colours, type, charts and motion that every Axiom product is built from. Open this page in any Axiom app and you will find the same building blocks, behaving the same way.</p>
+        <div class="d-flex flex-wrap gap-2" data-ax-reveal="up">
+          <a class="btn btn-primary btn-lg" href="/design/components">Browse components<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          <a class="btn btn-outline-light btn-lg" href="/design/motion">See it move</a>
+        </div>
+      </div>
+      <div class="col-lg-5 text-center d-none d-lg-block">
+        <img class="ax-scene-emblem" src="/img/logo-full-alpha.webp" alt="" width="420" height="280" data-ax-depth="-18">
+      </div>
+    </div>
+  </div>
+</header>
+<%- include('../partials/design-subnav') %>
+
+<section class="ax-section">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">Start here</p>
+      <h2 class="ax-heading mb-2">Everything in one place</h2>
+      <p class="text-body-secondary mb-0">The <a href="/">brand guide</a> says what Axiom looks and sounds like. These pages show how to build with it and how it moves.</p>
+    </div>
+    <div class="row g-4" data-ax-stagger>
+      <div class="col-md-6 col-xl-4" data-ax-reveal="up">
+        <a class="ax-card ax-card-spot p-4 h-100" href="/">
+          <span class="ax-icon mb-3"><i class="bi bi-palette" aria-hidden="true"></i></span>
+          <h3 class="h5">Brand guide</h3>
+          <p class="text-body-secondary small">Colour, type, logo, voice and accessibility: the rules everything else follows.</p>
+          <span class="ax-card-go">Open<i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </a>
+      </div>
+      <% design.pages.forEach((p) => { %>
+      <div class="col-md-6 col-xl-4" data-ax-reveal="up">
+        <a class="ax-card ax-card-spot p-4 h-100" href="/design/<%= p.slug %>">
+          <span class="ax-icon mb-3"><i class="bi <%= p.icon %>" aria-hidden="true"></i></span>
+          <h3 class="h5"><%= p.title %></h3>
+          <p class="text-body-secondary small"><%= p.summary %></p>
+          <span class="ax-card-go">Open<i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </a>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" id="foundations" aria-labelledby="foundations-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">Foundations</p>
+      <h2 id="foundations-h" class="ax-heading mb-2">The measurements behind every screen</h2>
+      <p class="text-body-secondary mb-0">Each one is a named value in <code>public/css/app.css</code>. Use the name, never the raw number, so a change in one place reaches every app.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-6" data-ax-reveal="up">
+        <div class="ax-card p-4 h-100">
+          <h3 class="h5 mb-3">Spacing</h3>
+          <table class="ax-spec">
+            <% design.spacing.forEach((s, i) => { %>
+            <tr><th scope="row"><code><%= s.token %></code></th><td class="pe-3 text-nowrap ax-num text-body-secondary"><%= s.px %> px</td><td class="pe-3"><span class="ax-scale-bar d-block ax-w-s<%= i + 1 %>"></span></td><td class="small text-body-secondary"><%= s.use %></td></tr>
+            <% }) %>
+          </table>
+        </div>
+      </div>
+      <div class="col-lg-6" data-ax-reveal="up">
+        <div class="ax-card p-4 mb-4">
+          <h3 class="h5 mb-3">Corners</h3>
+          <div class="row g-3">
+            <% design.radius.forEach((r) => { %>
+            <div class="col-6 col-sm-3"><div class="ax-radius-demo <%= r.cls %> mb-2"></div><code><%= r.value %></code><p class="small text-body-secondary mb-0"><%= r.use %></p></div>
+            <% }) %>
+          </div>
+        </div>
+        <div class="ax-card p-4">
+          <h3 class="h5 mb-3">Light</h3>
+          <p class="small text-body-secondary">Depth comes from blue light, never grey shadow. The strongest glow is for hover and focus on the main action.</p>
+          <div class="row g-3">
+            <div class="col-6 col-sm-3"><div class="ax-glow-demo gl-sm mb-2"></div><code>--ax-glow-sm</code></div>
+            <div class="col-6 col-sm-3"><div class="ax-glow-demo gl-md mb-2"></div><code>--ax-glow</code></div>
+            <div class="col-6 col-sm-3"><div class="ax-glow-demo gl-lg mb-2"></div><code>--ax-glow-lg</code></div>
+            <div class="col-6 col-sm-3"><div class="ax-glow-demo gl-lift mb-2"></div><code>--ax-lift</code></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6" data-ax-reveal="up">
+        <div class="ax-card p-4 h-100">
+          <h3 class="h5 mb-3">Type scale</h3>
+          <p class="ax-display mb-1">Display</p><p class="small text-body-secondary mb-3"><code>.ax-display</code> · one per brand page</p>
+          <p class="ax-title mb-1">Page title</p><p class="small text-body-secondary mb-3"><code>.ax-title</code> · the heading of a screen</p>
+          <p class="ax-heading mb-1">Section heading</p><p class="small text-body-secondary mb-3"><code>.ax-heading</code></p>
+          <p class="h5 mb-1">Card heading</p><p class="small text-body-secondary mb-3"><code>.h5</code></p>
+          <p class="lead mb-1">Lead paragraph, in the light weight.</p><p class="small text-body-secondary mb-3"><code>.lead</code></p>
+          <p class="mb-1">Body text, 16 px, regular weight.</p><p class="small text-body-secondary mb-3">default</p>
+          <p class="ax-eyebrow mb-1">Small label</p><p class="small text-body-secondary mb-0"><code>.ax-eyebrow</code></p>
+        </div>
+      </div>
+      <div class="col-lg-6" data-ax-reveal="up">
+        <div class="ax-card p-4 h-100">
+          <h3 class="h5 mb-3">Time</h3>
+          <table class="ax-spec mb-4">
+            <% design.timing.forEach((t) => { %>
+            <tr><th scope="row"><code><%= t.token %></code></th><td class="pe-3 ax-num"><%= t.value %></td><td class="small text-body-secondary"><%= t.use %></td></tr>
+            <% }) %>
+          </table>
+          <h3 class="h5 mb-3">Easing</h3>
+          <table class="ax-spec">
+            <% design.easing.forEach((e) => { %>
+            <tr><th scope="row"><%= e.name %><br><code><%= e.token %></code></th><td class="small text-body-secondary"><%= e.use %></td></tr>
+            <% }) %>
+          </table>
+          <a class="btn btn-outline-light btn-sm mt-4" href="/design/motion">Motion basics<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="using-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">In an app</p>
+      <h2 id="using-h" class="ax-heading mb-0">How to build a screen with it</h2>
+    </div>
+    <div class="row g-4" data-ax-stagger>
+      <div class="col-md-4" data-ax-reveal="up"><div class="ax-card p-4 h-100"><p class="ax-eyebrow mb-2">01</p><h3 class="h5">Start from a pattern</h3><p class="text-body-secondary mb-0">Pick the closest screen on <a href="/design/patterns">Screen patterns</a> and copy its structure: header, section, cards.</p></div></div>
+      <div class="col-md-4" data-ax-reveal="up"><div class="ax-card p-4 h-100"><p class="ax-eyebrow mb-2">02</p><h3 class="h5">Fill it with components</h3><p class="text-body-secondary mb-0">Use the classes shown on <a href="/design/components">Components</a> and <a href="/design/charts">Charts</a>. If something is missing, add it to the framework, not to one app.</p></div></div>
+      <div class="col-md-4" data-ax-reveal="up"><div class="ax-card p-4 h-100"><p class="ax-eyebrow mb-2">03</p><h3 class="h5">Add motion last</h3><p class="text-body-secondary mb-0">One attribute per effect. Each flow has a meaning; use it only when that meaning is true.</p></div></div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

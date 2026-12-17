@@ -1,0 +1,132 @@
+/* Axiom motion: reveal, parallax, and the construct / destroy / explode flows. public/js/motion.js drives it.
+   Rules: the page must read without any of this (no script, or a device asking for less motion), flows move and
+   fade and never bounce, and nothing here is needed to understand or use a screen. */
+
+@property --ax-p { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --ax-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+/* ---- Reveal on scroll. Hidden only when the script is running (html.ax-js), so no-script pages show everything. */
+.ax-js [data-ax-reveal] { opacity: 0; transition: opacity var(--ax-t-slow) var(--ax-ease), transform var(--ax-t-slow) var(--ax-ease); transition-delay: calc(var(--ax-i, 0) * 70ms); will-change: opacity, transform; }
+.ax-js [data-ax-reveal=up], .ax-js [data-ax-reveal=''] { transform: translate3d(0, 28px, 0); }
+.ax-js [data-ax-reveal=down] { transform: translate3d(0, -28px, 0); }
+.ax-js [data-ax-reveal=left] { transform: translate3d(36px, 0, 0); }
+.ax-js [data-ax-reveal=right] { transform: translate3d(-36px, 0, 0); }
+.ax-js [data-ax-reveal=zoom] { transform: scale(.94); }
+.ax-js [data-ax-reveal].is-in { opacity: 1; transform: none; }
+/* Elements that build themselves wait unseen until they scroll into view. */
+.ax-js [data-ax-construct]:not(.is-in) { visibility: hidden; }
+
+/* ---- Parallax and pointer depth: one transform, fed by --ax-py (scroll) and --ax-dx / --ax-dy (pointer). */
+[data-ax-parallax], [data-ax-depth] { transform: translate3d(calc(var(--ax-dx, 0) * 1px), calc((var(--ax-py, 0) + var(--ax-dy, 0)) * 1px), 0); will-change: transform; }
+[data-ax-depth]:not([data-ax-parallax]) { transition: transform .35s var(--ax-ease); }
+
+/* A scene: stacked layers in a clipped box. Put text in .ax-scene-content so it always sits above the art. */
+.ax-scene { position: relative; overflow: hidden; isolation: isolate; background: var(--ax-space); }
+.ax-scene-layer { position: absolute; inset: -12% -6%; pointer-events: none; z-index: -1; }
+.ax-scene-content { position: relative; z-index: 1; }
+.ax-layer-grid { background: linear-gradient(rgba(0, 174, 239, .09) 1px, transparent 1px) 0 0 / 100% 64px, linear-gradient(90deg, rgba(0, 174, 239, .09) 1px, transparent 1px) 0 0 / 64px 100%;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 72%); mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 72%); }
+.ax-layer-stars { background-image: radial-gradient(1.2px 1.2px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 28% 64%, var(--ax-silver) 50%, transparent 51%), radial-gradient(1.4px 1.4px at 44% 14%, var(--ax-cyan) 50%, transparent 51%),
+  radial-gradient(1px 1px at 58% 78%, #fff 50%, transparent 51%), radial-gradient(1.3px 1.3px at 71% 33%, var(--ax-silver) 50%, transparent 51%), radial-gradient(1px 1px at 84% 58%, var(--ax-cyan) 50%, transparent 51%),
+  radial-gradient(1.2px 1.2px at 92% 18%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 6% 84%, var(--ax-silver) 50%, transparent 51%), radial-gradient(1.2px 1.2px at 36% 40%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 65% 8%, var(--ax-silver) 50%, transparent 51%); opacity: .55; }
+.ax-layer-traces { background: url('/img/circuit-traces.svg') center / cover no-repeat; opacity: .5; }
+.ax-layer-glow { background: radial-gradient(ellipse at 68% 34%, rgba(0, 174, 239, .28), transparent 55%), radial-gradient(ellipse at 18% 80%, rgba(0, 229, 255, .1), transparent 50%); }
+.ax-layer-fade { inset: 0; background: linear-gradient(180deg, transparent 55%, var(--ax-space)); }
+.ax-orb { position: absolute; border-radius: 50%; pointer-events: none; z-index: -1; background: radial-gradient(circle at 35% 30%, rgba(0, 229, 255, .5), rgba(0, 174, 239, .12) 55%, transparent 70%); }
+.ax-orb-a { width: 220px; height: 220px; top: 12%; right: 8%; } .ax-orb-b { width: 110px; height: 110px; bottom: 16%; left: 10%; opacity: .7; } .ax-orb-c { width: 56px; height: 56px; top: 22%; left: 38%; opacity: .5; }
+.ax-scene-emblem { max-width: min(100%, 420px); height: auto; filter: drop-shadow(0 0 30px rgba(0, 174, 239, .35)); }
+
+/* Pinned scene: a tall wrapper whose inside stays put while you scroll through it. --ax-p runs 0 to 1. */
+.ax-pin { position: relative; height: 320vh; }
+.ax-pin-inner { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; align-items: center; }
+.ax-pin-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--ax-blue), var(--ax-cyan)); transform-origin: left; transform: scaleX(var(--ax-p)); box-shadow: 0 0 10px var(--ax-cyan); }
+/* Sideways track: cards travel left as you scroll down. */
+.ax-track { display: flex; gap: 1.5rem; width: max-content; padding: 0 max(1.5rem, calc((100vw - 1140px) / 2)); transform: translate3d(calc(var(--ax-p) * (100vw - 100%)), 0, 0); will-change: transform; }
+.ax-track > * { width: min(78vw, 26rem); flex: 0 0 auto; }
+/* Steps that take turns as the scene scrolls: step n shows while --ax-p is in its slice. */
+.ax-pin-steps { position: relative; min-height: 11rem; }
+.ax-pin-step { position: absolute; inset: 0; opacity: clamp(0, calc(1.5 - max(var(--ax-p) * var(--ax-n) - var(--ax-step), var(--ax-step) - var(--ax-p) * var(--ax-n)) * 3), 1); transform: translate3d(0, calc((var(--ax-step) - var(--ax-p) * var(--ax-n)) * 60px), 0); }
+/* --ax-n is the number of steps minus one, so the first step shows at the start and the last at the end. */
+.ax-n-3 { --ax-n: 2; } .ax-n-4 { --ax-n: 3; }
+.ax-step-0 { --ax-step: 0; } .ax-step-1 { --ax-step: 1; } .ax-step-2 { --ax-step: 2; } .ax-step-3 { --ax-step: 3; }
+
+/* Tilt: leans towards the pointer, with a soft glare. */
+[data-ax-tilt] { transform: perspective(900px) rotateX(calc(var(--ax-ry, 0) * 1deg)) rotateY(calc(var(--ax-rx, 0) * 1deg)); transition: transform var(--ax-t) var(--ax-ease); transform-style: preserve-3d; }
+[data-ax-tilt]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity var(--ax-t);
+  background: radial-gradient(360px circle at var(--ax-mx, 50%) var(--ax-my, 50%), rgba(255, 255, 255, .12), transparent 60%); }
+[data-ax-tilt]:hover::after { opacity: 1; }
+.ax-tilt-pop { transform: translateZ(36px); }
+
+/* ---- Flow pieces made by motion.js */
+.ax-fx-layer { position: absolute; z-index: var(--ax-z-fx); pointer-events: none; }
+.ax-shard { position: absolute; inset: 0; will-change: transform, opacity; }
+.ax-shard-copy { position: absolute !important; inset: 0 !important; margin: 0 !important; transform: none !important; opacity: 1 !important; animation: none !important; transition: none !important; }
+.ax-fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--ax-z-fx); pointer-events: none; }
+.ax-shock { position: fixed; z-index: var(--ax-z-fx); width: 340px; height: 340px; border-radius: 50%; pointer-events: none; border: 2px solid var(--ax-cyan);
+  box-shadow: 0 0 24px rgba(0, 229, 255, .6), inset 0 0 24px rgba(0, 229, 255, .35); transform: translate(-50%, -50%) scale(.1); }
+.ax-word { display: inline-block; white-space: nowrap; }
+.ax-char { display: inline-block; will-change: transform, opacity; }
+.ax-char.is-noise { color: var(--ax-cyan); opacity: .75; font-family: var(--bs-font-monospace); }
+.ax-wire-host { position: relative; }
+.ax-wire { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ax-wire rect { fill: none; stroke: var(--ax-cyan); stroke-width: 1.5; stroke-dasharray: 1; filter: drop-shadow(0 0 6px var(--ax-cyan)); }
+
+/* ---- Exploded view: layers of one thing pulled apart so each can be named. --ax-p (0 to 1) sets the gap:
+   add .is-exploded, or let scroll drive it with data-ax-progress. */
+.ax-stack { --ax-gap: 64px; position: relative; width: min(100%, 20rem); aspect-ratio: 1.15; margin: 7rem auto 3rem; transform: rotateX(56deg) rotateZ(-38deg); transform-style: preserve-3d; transition: --ax-p var(--ax-t-flow) var(--ax-ease-io); }
+.ax-stack.is-exploded { --ax-p: 1; }
+.ax-stack-layer { position: absolute; inset: 0; border-radius: var(--ax-r-xl); border: 1px solid rgba(0, 174, 239, .55); background: linear-gradient(160deg, rgba(22, 33, 46, .92), rgba(17, 26, 36, .92));
+  transform: translateZ(calc((var(--ax-layer) * 10px) + (var(--ax-layer) * var(--ax-gap) * var(--ax-p)))); box-shadow: 0 0 calc(18px * var(--ax-p)) rgba(0, 174, 239, .3); display: grid; place-items: center; color: var(--ax-cyan); font-size: 2rem; }
+.ax-layer-0 { --ax-layer: 0; } .ax-layer-1 { --ax-layer: 1; } .ax-layer-2 { --ax-layer: 2; } .ax-layer-3 { --ax-layer: 3; }
+.ax-layer-1 { background: linear-gradient(rgba(0, 174, 239, .16) 1px, transparent 1px) 0 0 / 100% 22px, linear-gradient(90deg, rgba(0, 174, 239, .16) 1px, transparent 1px) 0 0 / 22px 100%, rgba(17, 26, 36, .92); }
+.ax-layer-3 { border-color: var(--ax-cyan); }
+.ax-stack-labels { list-style: none; padding: 0; margin: 0; }
+.ax-stack-labels li { display: flex; gap: .85rem; align-items: flex-start; padding: .85rem 0; border-top: 1px solid var(--ax-line); opacity: calc(.35 + var(--ax-p) * .65); transform: translate3d(calc((1 - var(--ax-p)) * 18px), 0, 0); transition: opacity var(--ax-t-flow), transform var(--ax-t-flow) var(--ax-ease); }
+.ax-explode-scope { transition: --ax-p var(--ax-t-flow) var(--ax-ease-io); }
+.ax-explode-scope.is-exploded { --ax-p: 1; }
+
+/* Parts that drift apart and come back: give each child a direction class. */
+.ax-parts { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; width: min(100%, 22rem); }
+.ax-parts > * { aspect-ratio: 1; border-radius: var(--ax-r-md); display: grid; place-items: center; font-size: 1.4rem; color: var(--ax-cyan); background: linear-gradient(160deg, var(--ax-panel-2), var(--ax-panel)); border: 1px solid rgba(0, 174, 239, .4);
+  transform: translate3d(calc(var(--ax-x, 0) * var(--ax-p) * 46px), calc(var(--ax-y, 0) * var(--ax-p) * 46px), 0) rotate(calc(var(--ax-x, 0) * var(--ax-y, 0) * var(--ax-p) * 14deg)); }
+.ax-x-n { --ax-x: -1; } .ax-x-p { --ax-x: 1; } .ax-y-n { --ax-y: -1; } .ax-y-p { --ax-y: 1; }
+
+/* ---- Always-on accents (use sparingly: one live thing per screen) */
+/* A light that travels round the border: for the one card that is "live". */
+.ax-trace { position: relative; }
+.ax-trace::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; background: conic-gradient(from var(--ax-angle), transparent 0 70%, var(--ax-blue) 85%, var(--ax-cyan) 96%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: ax-orbit 4s linear infinite; }
+@keyframes ax-orbit { to { --ax-angle: 360deg; } }
+/* A scan line passing down a panel: something is being checked or read. */
+.ax-scan { position: relative; overflow: hidden; }
+.ax-scan::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 30%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(0, 229, 255, .12) 85%, rgba(0, 229, 255, .5)); transform: translateY(-100%); animation: ax-scan 2.8s var(--ax-ease-io) infinite; }
+@keyframes ax-scan { to { transform: translateY(340%); } }
+/* An energy line that draws itself under a heading when it scrolls into view. */
+.ax-js .ax-energy[data-ax-reveal] { opacity: 1; transform: scaleX(0); transform-origin: left; }
+.ax-js .ax-energy[data-ax-reveal].is-in { transform: scaleX(1); }
+.ax-float { animation: ax-float 6s ease-in-out infinite alternate; }
+@keyframes ax-float { to { transform: translate3d(0, -12px, 0); } }
+
+/* Phones: scroll-driven depth stays, pinned sideways scenes become ordinary stacked content. */
+@media (max-width: 767.98px) {
+  .ax-pin { height: auto; }
+  .ax-pin-inner { position: static; height: auto; display: block; padding: 3rem 0; }
+  .ax-track { width: auto; flex-direction: column; transform: none; padding: 0 1rem; }
+  .ax-track > * { width: auto; }
+  .ax-pin-steps { min-height: 0; }
+  .ax-pin-step { position: static; opacity: 1; transform: none; margin-bottom: 1.5rem; }
+  .ax-pin-meter { display: none; }
+  .ax-stack { --ax-gap: 44px; width: min(70%, 15rem); }
+}
+
+/* Less motion: everything is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .ax-js [data-ax-reveal], .ax-js .ax-energy[data-ax-reveal] { opacity: 1; transform: none; }
+  .ax-js [data-ax-construct]:not(.is-in) { visibility: visible; }
+  [data-ax-parallax], [data-ax-depth], [data-ax-tilt] { transform: none; }
+  .ax-pin { height: auto; }
+  .ax-pin-inner { position: static; height: auto; display: block; padding: 3rem 0; }
+  .ax-track { width: auto; flex-wrap: wrap; transform: none; }
+  .ax-pin-step { position: static; opacity: 1; transform: none; margin-bottom: 1.5rem; }
+  .ax-pin-meter, .ax-trace::before, .ax-scan::after { display: none; }
+}

@@ -1,0 +1,133 @@
+<%- include('../partials/head') %>
+<%- include('../partials/design-header') %>
+
+<section class="ax-section" aria-labelledby="guide-h">
+  <div class="container">
+    <h2 id="guide-h" class="visually-hidden">When to use parallax</h2>
+    <%- include('../partials/flow-guide', { flow: design.flows.parallax }) %>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="scene-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">01 · Depth scene</p>
+      <h2 id="scene-h" class="ax-heading mb-2">Layers that answer the scroll and the pointer</h2>
+      <p class="text-body-secondary mb-0">Scroll past it, then move the pointer over it. Far layers barely move; near ones move most. The words never move against the page.</p>
+    </div>
+  </div>
+  <div class="ax-scene ax-hero-tall border-top border-bottom" data-ax-scene>
+    <div class="ax-scene-layer ax-layer-stars" data-ax-parallax="-0.1" data-ax-depth="6"></div>
+    <div class="ax-scene-layer ax-layer-grid" data-ax-parallax="-0.18" data-ax-depth="14"></div>
+    <div class="ax-scene-layer ax-layer-traces" data-ax-parallax="-0.28" data-ax-depth="24"></div>
+    <div class="ax-scene-layer ax-layer-glow" data-ax-depth="34"></div>
+    <div class="ax-orb ax-orb-a" data-ax-parallax="0.2" data-ax-depth="48"></div>
+    <div class="ax-orb ax-orb-b" data-ax-parallax="0.32" data-ax-depth="64"></div>
+    <div class="ax-orb ax-orb-c" data-ax-parallax="0.12" data-ax-depth="30"></div>
+    <div class="ax-scene-layer ax-layer-fade"></div>
+    <div class="container ax-scene-content text-center">
+      <p class="ax-eyebrow mb-3">Structure · Innovate · Transform</p>
+      <p class="ax-display mb-3"><span class="ax-gradient-text">We become your IT team</span></p>
+      <p class="lead text-body-secondary mx-auto ax-prose mb-4">Seven layers behind one sentence. The sentence stays put.</p>
+      <a class="btn btn-primary btn-lg" href="#scene-code">How it is built</a>
+    </div>
+  </div>
+  <div class="container mt-4" id="scene-code">
+    <div class="ax-demo">
+      <pre class="ax-code"><code><%= `<header class="ax-scene ax-hero-tall" data-ax-scene>
+  <div class="ax-scene-layer ax-layer-stars"  data-ax-parallax="-0.1"  data-ax-depth="6"></div>
+  <div class="ax-scene-layer ax-layer-grid"   data-ax-parallax="-0.18" data-ax-depth="14"></div>
+  <div class="ax-scene-layer ax-layer-traces" data-ax-parallax="-0.28" data-ax-depth="24"></div>
+  <div class="ax-orb ax-orb-a"                data-ax-parallax="0.2"   data-ax-depth="48"></div>
+  <div class="ax-scene-layer ax-layer-fade"></div>
+  <div class="container ax-scene-content"> … heading and buttons … </div>
+</header>
+<!-- data-ax-parallax: how far it drifts against the scroll. Negative lags behind the page (far away);
+     positive runs ahead (near). Keep between -0.3 and 0.35.
+     data-ax-depth: how many pixels it shifts with the pointer. -->` %></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="speed-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">02 · Different speeds</p>
+      <h2 id="speed-h" class="ax-heading mb-2">Cards that drift apart as you scroll</h2>
+      <p class="text-body-secondary mb-0">For a short brand section, a little speed difference between neighbours gives depth without a scene. Keep the values small.</p>
+    </div>
+    <div class="row g-4 py-5">
+      <div class="col-md-4" data-ax-parallax="0.12"><div class="ax-card p-4"><span class="ax-icon mb-3"><i class="bi bi-diagram-3" aria-hidden="true"></i></span><h3 class="h5">Structure</h3><p class="text-body-secondary mb-2">Nearer: runs slightly ahead of the page.</p><code>data-ax-parallax="0.12"</code></div></div>
+      <div class="col-md-4" data-ax-parallax="0"><div class="ax-card p-4"><span class="ax-icon mb-3"><i class="bi bi-lightbulb" aria-hidden="true"></i></span><h3 class="h5">Innovate</h3><p class="text-body-secondary mb-2">Level with the page: does not drift.</p><code>(none)</code></div></div>
+      <div class="col-md-4" data-ax-parallax="-0.12"><div class="ax-card p-4"><span class="ax-icon mb-3"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><h3 class="h5">Transform</h3><p class="text-body-secondary mb-2">Further away: lags slightly behind.</p><code>data-ax-parallax="-0.12"</code></div></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="pin-h" class="border-top">
+  <div class="container ax-section pb-0">
+    <div class="ax-section-head mb-0">
+      <p class="ax-eyebrow mb-2">03 · Pinned scene</p>
+      <h2 id="pin-h" class="ax-heading mb-2">The page holds still while the story moves</h2>
+      <p class="text-body-secondary mb-0">Keep scrolling: the section below stays in place, the steps take turns and the cards travel sideways. On phones it becomes an ordinary list. One per page.</p>
+    </div>
+  </div>
+  <div class="ax-pin" data-ax-progress="pin">
+    <div class="ax-pin-inner">
+      <div class="w-100">
+        <div class="container mb-4">
+          <div class="ax-pin-steps ax-n-3">
+            <div class="ax-pin-step ax-step-0"><p class="ax-eyebrow mb-2">Step 01</p><p class="ax-title mb-2">We learn how you work</p><p class="lead text-body-secondary mb-0">One idea is on screen at a time.</p></div>
+            <div class="ax-pin-step ax-step-1"><p class="ax-eyebrow mb-2">Step 02</p><p class="ax-title mb-2">We build what fits</p><p class="lead text-body-secondary mb-0">The next takes its place as you scroll.</p></div>
+            <div class="ax-pin-step ax-step-2"><p class="ax-eyebrow mb-2">Step 03</p><p class="ax-title mb-2">We keep it running</p><p class="lead text-body-secondary mb-0">Then the page lets go and carries on.</p></div>
+          </div>
+        </div>
+        <div class="ax-track">
+          <% [['bi-shield-check', 'Security'], ['bi-hdd-network', 'Networks'], ['bi-cloud-check', 'Cloud'], ['bi-headset', 'Support'], ['bi-code-slash', 'Software'], ['bi-graph-up-arrow', 'Reporting']].forEach(([icon, label]) => { %>
+          <div class="ax-card p-4"><span class="ax-icon mb-3"><i class="bi <%= icon %>" aria-hidden="true"></i></span><h3 class="h5 mb-1"><%= label %></h3><p class="text-body-secondary mb-0">A card in the sideways track.</p></div>
+          <% }) %>
+        </div>
+      </div>
+      <div class="ax-pin-meter" aria-hidden="true"></div>
+    </div>
+  </div>
+  <div class="container ax-section pt-4">
+    <div class="ax-demo">
+      <pre class="ax-code"><code><%= `<div class="ax-pin" data-ax-progress="pin">          <!-- tall wrapper: sets --ax-p from 0 to 1 -->
+  <div class="ax-pin-inner">                           <!-- stays on screen while you scroll through -->
+    <div class="ax-pin-steps ax-n-3">
+      <div class="ax-pin-step ax-step-0"> … </div>
+      <div class="ax-pin-step ax-step-1"> … </div>
+      <div class="ax-pin-step ax-step-2"> … </div>
+    </div>
+    <div class="ax-track"> … cards … </div>            <!-- travels sideways with --ax-p -->
+    <div class="ax-pin-meter" aria-hidden="true"></div>
+  </div>
+</div>
+<!-- Your own CSS can use the number too:  opacity: var(--ax-p);  transform: scale(calc(1 + var(--ax-p))); -->` %></code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="tilt-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">04 · Tilt</p>
+      <h2 id="tilt-h" class="ax-heading mb-2">One card that leans towards you</h2>
+      <p class="text-body-secondary mb-0">Move the pointer over it. For the single featured thing on a brand page: a product, a plan, a device.</p>
+    </div>
+    <div class="ax-demo">
+      <div class="ax-demo-stage ax-demo-stage-tall">
+        <div class="ax-card ax-card-hud p-5 text-center" data-ax-tilt="9">
+          <img class="ax-hero-logo ax-tilt-pop mb-3" src="/img/emblem-alpha.webp" alt="" width="200" height="137">
+          <h3 class="h4 ax-tilt-pop">Featured</h3>
+          <p class="text-body-secondary mb-0">The emblem and heading sit nearer than the card.</p>
+        </div>
+      </div>
+      <pre class="ax-code"><code><%= `<div class="ax-card ax-card-hud p-5" data-ax-tilt="9">      <!-- the number is the most it leans, in degrees -->
+  <img class="ax-tilt-pop" …>                              <!-- .ax-tilt-pop lifts a child towards the viewer -->
+</div>` %></code></pre>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

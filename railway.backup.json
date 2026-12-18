@@ -1,0 +1,8 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "deploy": {
+    "startCommand": "node scripts/backup.js",
+    "cronSchedule": "0 0 * * *",
+    "restartPolicyType": "NEVER"
+  }
+}

@@ -1,122 +1,124 @@
 # Changelog
 
-All notable changes to MailHarbor. Versions follow [semantic versioning](https://semver.org/); before 1.0, minor
-versions may change behaviour.
+Framework versions follow semantic versioning. The current one is in `SHELL_VERSION`.
 
-## Unreleased
+## 3.0.0
 
-### Added
-- **A/B tests of the subject line:** send two subjects to a test group (10–50 % of the audience), then send the one
-  with more opens or clicks to everyone else after 1 hour to 3 days, or choose the winner yourself. *Everyone* (100 %)
-  splits the whole audience without a winner send. The campaign page, the PDF report and the campaign export show both
-  subjects, each one's results and the winner.
-- **Automations (email series):** a series of up to 20 emails sent to everyone who joins a list, each after a wait you
-  set (for example welcome now, tips after 2 days, an offer after a week). Start, pause and edit; each email has its
-  own report. Automation emails are kept out of campaign lists and totals. New *Automations* screen.
-- **Attachments in Inbox answers:** up to 10 files, 10 MB each and 20 MB together; programs and scripts are refused.
-- **Automatic handling of emailed unsubscribe requests** (Settings → Replies, on by default): a clear, short request
-  from the contact's own address unsubscribes them straight away, closes the conversation and leaves a note marked
-  *Processed automatically*. Unclear requests stay in *Unsubscribe requests* for a person.
-- **Retention period for conversations** (Settings → Replies): closed conversations without activity for the chosen
-  number of months are deleted automatically, hourly, and each run is recorded in the audit log. Off (keep) by default.
-- **Detailed campaign reports:** a plain-language summary with bounce and complaint checks; a sent → delivered →
-  opened → clicked chart; comparison with the previous 10 campaigns; opens and clicks over time; how soon people
-  responded; results by email provider; each link's share of clickers; delivered and click-to-open rates; print or
-  save as PDF.
-- **Campaign performance** (Insights): every campaign in a period side by side, with totals, weighted averages, rate
-  and volume charts, and a sortable table. Small sends (under 50 emails) are left out by default.
-- Report details can filter recipients by email domain and show *Delivered* recipients.
-- **Downloadable PDF report per campaign** (*Download PDF report* on the campaign page): numbers, summary,
-  deliverability checks, funnel, comparison with previous campaigns, opens and clicks over time, links, email
-  providers and delivery problems, on A4 with the organisation name on every page. Viewers can download it too; it
-  contains totals only, no recipient addresses.
+Licensing under the Axiom Licence Validation Spec v1 (`axiom-licensing/1`). A major version: the licence settings
+change and a lapsed licence now locks the app instead of making it read-only.
 
-### Fixed
-- After an update, an open browser could mix old and new app files and show *"does not provide an export named …"*.
-  App files are now revalidated on every load, and if it still happens the page offers a **Reload** button instead
-  of an error.
-- **Review queue:** *Valid – release* and *Suppress* did nothing and the contact link was broken (the screen read a
-  field the API no longer returns).
-- **Test emails and sending without a mail server:** a test was reported as "sent" but could never leave, and a
-  campaign could be started only to pause. Both now say *Set up your mail server* first.
-- **Closed sign-up forms:** embedded copies on websites (and the editor preview) showed a browser "refused to connect"
-  box instead of *"This sign-up form is closed"*. The editor now also says the form is closed.
-- **Phones:** several screens scrolled sideways (Lists, Segments, Sign-up forms, Import history, Suppression list,
-  Users); wide tables now scroll inside their card and keep readable columns.
-- **Accessibility:** the account menu button had no name on phones; the menu button reports whether the menu is
-  open; *Suppress* buttons met the contrast minimum.
+* **`licensing/`**: the spec, its OpenAPI contract, the test vectors and the Node.js and .NET reference clients,
+  as unchanged copies from the Axiom website repository, with a manifest of where they came from. Every app made
+  from the framework now carries them. `npm run sync-licensing -- ../axiom-website` takes a newer version;
+  `test/licensing-vendor.test.js` fails if a copy was edited or a vector stops passing.
+* **The check** is now `POST /api/licensing/v1/check` through the unmodified reference client: signed answers
+  verified against pinned public keys, bound to the installation and the licence key. No API key any more.
+* **Built-in settings** in `src/content/licensing.js`: the app code (each app sets its own), the issuer and the
+  pinned public keys (kept in the framework for every app). No key is pinned yet: the back office has no signing
+  key yet. See docs/LICENSING.md.
+* **Variables**: `LICENCE_KEY`, `LICENCE_REQUIRED` and the new `LICENCE_LOCK_MINUTES`. No longer read (a warning is
+  logged while they are set): `AXIOM_LICENCE_API_URL`, `AXIOM_LICENCE_API_KEY`, `PRODUCT_CODE`,
+  `LICENCE_CHECK_MINUTES`, `LICENCE_GRACE_DAYS`, `LICENCE_TIMEOUT_MS`.
+* **Behaviour**: the licence is decided before the app listens. `run: false` shows the licence screen on every page
+  (`/licence`, with a public Try again) and `403 LICENCE_BLOCKED` from the API; a licence withdrawn while the app
+  runs gives people up to 15 minutes to save first (mode `locking`). The audit log export stays open.
+  Offline time now comes from the signed answer (7 days by default, set per app in the back office).
+* **Migration `004_licensing_v1.sql`**: `licence_installation` keeps the installation ID and the last signed answer
+  in the database, so a deploy takes no new seat. `licence_state` is left in place, unused.
+* "Check now" on `/admin/licence` is open to administrators as well as support. `/api/v1/licence` also returns
+  `modules`, `offline` and `lockAt`.
 
-- **Personalised subjects** show as readable placeholders in campaign lists, reports, the dashboard and the PDF
-  (*"[First name], this month's specials"* instead of `{{ first_name | "Hi" }}`).
-- **Permission requests are sent only once per person** (POPIA s69): a campaign with the *Give permission* link leaves
-  out everyone an earlier permission request reached, and the editor shows how many.
-- **Images embedded in Inbox replies** are shown in place (for replies collected from now on), and listed as
-  "shown in the email".
-- **Unfinished imports** can be cancelled from Import history; after 30 days, when their uploaded rows are deleted,
-  they show as cancelled instead of offering *Continue*.
-- The dashboard's configuration warnings update as soon as Settings are saved or setup completes, instead of up to a
-  minute later.
-- **Audience & deliverability** shows "No contacts yet" / "No bounces" instead of empty charts; months read "Jan 26".
-- Erased contacts show as *[erased]* everywhere, without a link to a contact page that no longer exists.
-- An invalid id in an API address returns "Not a valid id".
+Taking this into an app: follow "Coming from framework 2.x" in docs/LICENSING.md. The app needs to be registered
+in the back office and its customers need licences under the new scheme before the new version is deployed.
 
-### Changed
-- The audit log shows the user's email, or the campaign, list or contact name (with a link), instead of a bare id.
+## 2.0.0
 
-### Removed
-- `GET /api/campaigns/:id/estimate`: unused; the editor reads the recipient count from the campaign.
+The design system. One reference, live in every app at `/design`, for how Axiom screens are built and how they move.
+Existing class names still work; the version is a major one because the look of every screen changes with it.
 
-### Upgrade notes (operators)
-- Migration `010_ab_tests_automations` runs automatically on start. It only adds columns, tables and an index; take a
-  backup first as usual. New dependency: `multer` (file uploads for Inbox answers).
-- Automatic unsubscribe handling is **on** after the upgrade. Tell customers, and switch it off in Settings → Replies
-  for any customer that wants to confirm each request by hand.
-- Conversation retention is off (0 = keep) until a customer sets it.
+* **Pages**: `/design` (overview and foundations), `components`, `charts`, `patterns`, `motion`, `parallax`,
+  `construct`, `destroy`, `explode`. Each shows the thing working, the markup to copy, and when to use it and when
+  not to. A "Design system" menu in the navigation bar.
+* **Tokens** in `public/css/app.css`: spacing, corners, timing, easing, light, layers, a field colour and six chart
+  series colours. `src/content/design.js` holds the same tables in words; `test/design.test.js` fails if they drift.
+* **Components**: the full button set (quiet, accent outline, confirm removal, positive, link, icon-only, busy
+  state, three sizes), restyled forms with valid and invalid states, card variants (link with pointer light,
+  featured, live, header, well), figure tiles, chips, avatars, counts, messages, toasts (`Axiom.toast`), dialogs,
+  tabs, pills, breadcrumbs, pages, steps, lists, accordions, progress meters, loading shapes, empty states.
+  A fluid type scale (`.ax-display`, `.ax-title`, `.ax-heading`). A glass navigation bar and a section menu.
+* **Charts** (`public/js/charts.js`, no new dependency): line, area, bar, stacked, ranked and donut charts drawn
+  from an HTML table, plus trend lines and gauges. Keyboard and pointer read-outs, a legend, and "Show the numbers".
+  Glass styling: `.ax-glass` cards over `.ax-ambient` light, gradient fills, glowing lines and a blurred read-out.
+  Hovering a legend name picks that series out.
+* **Motion** (`public/js/motion.js`, no new dependency): reveal on scroll, stagger, count-up, parallax by scroll
+  and by pointer, pinned scenes, tilt; seven construct flows, five destroy flows, burst, explode and exploded
+  views. Everything is one attribute or one call, works with scripts off, and stops for "reduce motion".
+* A form with `data-ax-busy` shows its button as busy and can't be sent twice.
+* `docs/DESIGN_SYSTEM.md`. The brand guide's motion rules now name the four flows.
+* The service worker cache is now `axiom-static-v2` and includes the new files.
+* Fixed: section padding no longer removes a container's side padding; pages no longer scroll sideways on phones.
 
-## 0.9.0: soft release for testing (23 Nov 2026)
+Taking this into an app: merge as usual. If the app replaced `src/views/partials/head.ejs` or `nav.ejs`, add the
+new stylesheet and script lines from the framework's `head.ejs`, and the "Design system" menu from `nav.ejs`.
 
-First version released to test customers. It replaces the internal development builds.
+## 1.3.0
 
-### Added
-- **Customer-managed mail server:** the customer sets their SMTP server, port, security, username and password in
-  Settings → Sending (password encrypted, write-only), checks the connection before saving, and switches sending
-  instantly. The `SMTP_*` variables become an optional default. Mail servers typed in Settings (SMTP and IMAP) must be
-  public addresses (SSRF protection).
-- **Inbox:** replies to campaigns are collected from a replies mailbox (Settings → Replies), linked to the contact and
-  the campaign, and read, answered, noted, assigned and closed inside MailHarbor. Out-of-office replies are filed
-  separately; "please remove me" replies are flagged and turned into a recorded unsubscribe in one click.
-- **Email design** (Settings → Email design): logo, brand and heading colours, background, font and footer line for
-  every email, with a live preview.
-- **Clickable reports:** every number on campaign reports, the dashboard, Mail usage and Audience & bounces opens the
-  recipients, emails, bounces or contacts behind it, with search, paging and CSV download.
-- **Introduction & permission request** sample and the *Give permission* page, recording consent evidence.
-- Image library, sign-up forms, saved segments, Google Analytics (UTM) tags.
-- Version shown on System health and in the user menu.
+Email.
 
-### Changed
-- **Templates removed.** Campaigns contain only their content; the header and footer come from the email design.
-  Campaigns already sent keep exactly what was sent.
-- **Campaign editor** in three steps (Audience → Email → Review & send), one drag-and-drop builder (raw HTML through
-  the HTML block); the sender comes from Settings unless a campaign sets its own; the plain-text part is generated.
-- Reply-To moved from Settings → Sending to Settings → Replies.
-- Customer documentation describes MailHarbor as a hosted service; operator material is in `docs/internal/`.
+* Sending through any SMTP server (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`,
+  `MAIL_REPLY_TO`), with nodemailer. Off while `SMTP_HOST` is empty. STARTTLS or TLS with verified certificates;
+  production refuses unencrypted email and needs `BASE_URL`.
+* An outbox (`003_email_outbox.sql`): emails are written in the same transaction as the change they report, then sent
+  in the background with retries after 1, 5, 15, 60 and 240 minutes. After 6 attempts a message is given up and
+  audited (`email.failed`). Safe with several app instances. Bodies are cleared once sent; rows go after 30 days.
+* Branded HTML and plain-text emails with the email emblem (`/img/email/axiom-emblem-v1.jpg`, the website's file) and
+  the legal line.
+* Emails: welcome when an administrator adds a person, and notices when a password is reset or changed. None
+  contains a password.
+* `/admin/email`: whether email is on, the mail server (never the password), counts, the latest 25 emails, a
+  connection check and a test email.
+* `docs/EMAIL.md`, including Railway's rule that outbound SMTP needs the Pro plan. Privacy notice updated.
 
-### Fixed
-- Human emails that reached the bounce mailbox were discarded; they now reach the Inbox.
-- The recipient pages' rate limit also counted staff API requests.
-- Invalid settings returned a server error instead of naming the field.
-- Broken contact links in "Recent bounce activity" and on the suppression list.
-- The reason given when erasing a contact was not recorded in the audit log.
+## 1.2.0
 
-### Upgrade notes (operators)
-- Migrations `007_email_design` and `008_inbox` run automatically on start. Both only add tables and columns.
-- A one-time step on first start (recorded in `sync_state.email_design_upgrade`):
-  - freezes the template of every campaign that already started;
-  - copies the default template's look into the email design (settings not already set);
-  - converts drafts written in the old visual/HTML editors into builder documents.
-- `portal.templates` and `campaigns.template_id` stay in the database, unused, so the upgrade can be rolled back.
-- **Take a backup before upgrading** (see `docs/internal/SOFT_RELEASE.md`).
-- New optional variables `SUPPORT_EMAIL` and `MAIL_ALLOW_PRIVATE_HOSTS` (development only). `SMTP_HOST` is no longer
-  required: existing instances keep using their `SMTP_*` values until the customer saves a server in Settings.
-- Each customer needs a replies mailbox (IMAP) for the Inbox; without one, replies go to the Reply-To/From address
-  as before and System health shows a warning.
+Brought in line with the Axiom website's brand guide (`docs/BRAND_AND_ENGINEERING.md`, as of 2026-12-17):
+
+* The animated circuit background (`circuit-pulse.svg`) on wide screens, as on the website. Phones and reduced motion
+  keep the still version.
+* Link previews: every page carries `og:` tags with the Axiom preview picture (`og-default.jpg`) and absolute
+  addresses from `BASE_URL`, so a link shared in WhatsApp, Teams or email shows the brand. Pages stay `noindex`.
+* Voice rules updated: services are quoted (only the website shows a few starting prices), no VAT wording, and no
+  wording about food manufacturing plants, cold store management or yield management until the end of August 2027.
+* `test/brand-assets.test.js` holds the website's checksums for every brand file, so a changed, missing or extra file
+  fails the tests. `docs/NEW_APP.md` explains how to take new artwork from the website.
+
+## 1.1.0
+
+* Per-account sign-in limit. The per-address limit alone let guesses spread over many addresses try one account
+  without end. Now each email gets `LOGIN_MAX_ATTEMPTS` tries (5) per `LOGIN_LOCK_MINUTES` (15), then a lock of the
+  same length. Attempts are counted in PostgreSQL before the password is checked, so parallel guesses can't slip past,
+  and the count works across app instances. Unknown emails are limited too, so the lock reveals nothing. A successful
+  sign-in resets the count; an admin password reset lifts a lock. The lock is audited as `auth.login_locked`.
+* New migration `002_login_throttle.sql`. Rows are pruned a day after their last attempt; the privacy notice says so.
+
+## 1.0.1
+
+Fixes:
+
+* While the app was read-only, Axiom support's **Check now** on `/admin/licence` was itself refused, so a restored
+  licence only unlocked the app at the next scheduled check. It now works while blocked (still support only).
+* `npm run migrate` ignored `DATABASE_SSL`, so on a database that needs verified TLS the pre-deploy migrations did not
+  use it while the app did. Migrations now follow the same setting.
+
+## 1.0.0
+
+First release:
+
+* Brand guide page in plain words, with live components and the Axiom palette, type, logo, voice and accessibility rules.
+* Sign-in, password change, temporary passwords, four roles and user management.
+* Append-only audit log with CSV export.
+* Licence checks against the Axiom website with notice, grace period and read-only mode.
+* `/healthz`, `/readyz`, `/version`; JSON logs; graceful shutdown; migrations under an advisory lock.
+* Strict security headers, CSRF, rate limits, Zod validation.
+* Optional installable app (off by default).
+* Tests, ESLint, lockfile check, GitHub Actions CI and Dependabot.

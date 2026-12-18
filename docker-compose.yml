@@ -1,63 +1,65 @@
-# MailHarbor — self-hosted stack (Ubuntu Server + Docker Compose).
+# Axiom Mail: self-hosted stack (Ubuntu Server + Docker Compose). Railway deployments do not use this file.
 #
-#   cp .env.example .env   # fill in the database password, domain and SMTP details
+#   cp .env.compose.example .env   # fill in the domain, database password, session secret and SMTP details
 #   docker compose up -d --build
-#   docker compose logs portal | grep "setup code"    # then open https://$DOMAIN
+#   # first administrator, once (the password is read from the environment, not the command line):
+#   docker compose run --rm -e ADMIN_PASSWORD app node scripts/create-admin.js --email you@example.co.za --name "Your Name"
 #
 # Services:
 #   caddy   - HTTPS (automatic Let's Encrypt certificates)
-#   portal  - MailHarbor (app + background sending/bounce worker)
+#   app     - Axiom Mail (web app + background sending/bounce worker; applies migrations at start)
 #   db      - PostgreSQL (internal network only, never published)
 #   backup  - nightly verified pg_dump with retention (optional S3 copy)
 #
 # Only ports 80 and 443 are exposed to the internet.
 
-name: mailharbor
+name: axiom-mail
 
 services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: mailharbor
-      POSTGRES_USER: mailharbor
+      POSTGRES_DB: axiom_mail
+      POSTGRES_USER: axiom_mail
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U mailharbor -d mailharbor"]
+      test: ["CMD-SHELL", "pg_isready -U axiom_mail -d axiom_mail"]
       interval: 10s
       timeout: 5s
       retries: 6
     networks: [internal]
 
-  portal:
+  app:
     build: .
-    image: mailharbor-portal:latest
+    image: axiom-mail:latest
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://mailharbor:${POSTGRES_PASSWORD}@db:5432/mailharbor
-      SMTP_HOST: ${SMTP_HOST:-}  # optional default; the customer sets their server in Settings → Sending
+      DATABASE_URL: postgres://axiom_mail:${POSTGRES_PASSWORD}@db:5432/axiom_mail
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env (openssl rand -hex 32)}
+      BASE_URL: https://${DOMAIN:?set DOMAIN in .env}
+      STATUS_TOKEN: ${STATUS_TOKEN:-}
+      # The app's own notices, and the default for campaigns until a mail server is entered under Email settings.
+      SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-}
-      PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
-      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
-      # Optional support and recovery administrator (re-applied on every start).
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      LICENCE_KEY: ${LICENCE_KEY:-}
+      LICENCE_REQUIRED: ${LICENCE_REQUIRED:-false}
       TZ: ${TZ:-Africa/Johannesburg}
-    # egress: the portal must reach your SMTP server and IMAP bounce mailbox.
+    # egress: the app must reach your SMTP server, the IMAP mailboxes and the Axiom licence service.
     networks: [internal, egress]
 
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    depends_on: [portal]
+    depends_on: [app]
     ports:
       - "80:80"
       - "443:443"
@@ -72,9 +74,9 @@ services:
     networks: [internal, egress]
 
   backup:
-    # Same image as the portal; runs scripts/backup.js daily (pg_dump, verify,
+    # Same image as the app; runs scripts/backup.js daily (pg_dump, verify,
     # retention, heartbeat shown on System health).
-    image: mailharbor-portal:latest
+    image: axiom-mail:latest
     restart: unless-stopped
     depends_on:
       db:
@@ -82,13 +84,14 @@ services:
     command: ["node", "scripts/backup.js", "--loop"]
     user: "0:0"
     environment:
-      BACKUP_DATABASE_URL: postgres://mailharbor:${POSTGRES_PASSWORD}@db:5432/mailharbor
+      BACKUP_DATABASE_URL: postgres://axiom_mail:${POSTGRES_PASSWORD}@db:5432/axiom_mail
       BACKUP_DIR: /backups
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
       BACKUP_HOUR: ${BACKUP_HOUR:-2}
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
       BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
       BACKUP_S3_REGION: ${BACKUP_S3_REGION:-auto}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-axiom-mail/}
       BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
       BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
       TZ: ${TZ:-Africa/Johannesburg}

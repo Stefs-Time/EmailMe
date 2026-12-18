@@ -1,0 +1,76 @@
+<%- include('../partials/head') %>
+<%- include('../partials/design-header') %>
+
+<section class="ax-section" aria-labelledby="guide-h">
+  <div class="container">
+    <h2 id="guide-h" class="visually-hidden">When to use construct</h2>
+    <%- include('../partials/flow-guide', { flow: design.flows.construct }) %>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="types-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">The seven ways to arrive</p>
+      <h2 id="types-h" class="ax-heading mb-2">Pick by what is arriving</h2>
+      <p class="text-body-secondary mb-0">Each one plays by itself when it scrolls into view. Press Replay to see it again.</p>
+    </div>
+
+    <% design.constructTypes.forEach((t, i) => { %>
+    <div class="row g-4 align-items-center mb-5">
+      <div class="col-lg-4">
+        <p class="ax-eyebrow mb-2"><%= String(i + 1).padStart(2, '0') %> · <%= t.name %></p>
+        <h3 class="h4"><%= t.what %></h3>
+        <p class="text-body-secondary mb-0"><strong class="text-body">Use it for:</strong> <%= t.when %></p>
+      </div>
+      <div class="col-lg-8">
+        <div class="ax-demo">
+          <div class="ax-demo-stage ax-demo-stage-tall">
+            <% if (t.type === 'chars') { %>
+            <p class="ax-title mb-0 text-center" id="demo-<%= t.type %>" data-ax-construct="chars">Structure. Innovate. Transform.</p>
+            <% } else if (t.type === 'decode') { %>
+            <div class="text-center"><p class="ax-eyebrow mb-2">Reference</p><p class="h2 font-monospace mb-0" id="demo-<%= t.type %>" data-ax-construct="decode">AXM-2026-000142 VERIFIED</p></div>
+            <% } else if (t.type === 'expand') { %>
+            <div class="list-group w-100 ax-prose">
+              <div class="list-group-item d-flex align-items-center gap-3"><span class="ax-avatar" aria-hidden="true">TM</span><span><strong class="d-block">Thandi Mokoena</strong><span class="small text-body-secondary">Manager</span></span></div>
+              <div class="list-group-item d-flex align-items-center gap-3" id="demo-<%= t.type %>" data-ax-construct="expand"><span class="ax-avatar" aria-hidden="true">NP</span><span class="me-auto"><strong class="d-block">New person</strong><span class="small text-body-secondary">Staff · just added</span></span><span class="badge ax-badge badge-info">New</span></div>
+              <div class="list-group-item d-flex align-items-center gap-3"><span class="ax-avatar" aria-hidden="true">JN</span><span><strong class="d-block">Johan Nel</strong><span class="small text-body-secondary">Staff</span></span></div>
+            </div>
+            <% } else { %>
+            <div class="ax-card ax-card-hud p-4 demo-build" id="demo-<%= t.type %>" data-ax-construct="<%= t.type %>">
+              <div class="d-flex gap-3 align-items-center mb-3"><span class="ax-icon"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i></span><div><h4 class="h5 mb-0">Monthly report</h4><span class="small text-body-secondary">December 2026 · ready</span></div></div>
+              <p class="text-body-secondary">Income is up 12% on last month and every job booked was closed on time.</p>
+              <div class="d-flex gap-2"><button type="button" class="btn btn-primary btn-sm">Open report</button><button type="button" class="btn btn-outline-light btn-sm">Download</button></div>
+            </div>
+            <% } %>
+          </div>
+          <div class="ax-demo-bar"><span class="ax-demo-name">data-ax-construct="<%= t.type %>"</span><button type="button" class="btn btn-outline-light btn-sm" data-ax-do="replay" data-ax-target="#demo-<%= t.type %>"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Replay</button></div>
+        </div>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="code-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">In an app</p>
+      <h2 id="code-h" class="ax-heading mb-2">Two ways to start it</h2>
+      <p class="text-body-secondary mb-0">In the page, for something that builds when it is first seen. From a script, for something that appears after an action, such as a new row once the server has saved it.</p>
+    </div>
+    <div class="ax-demo">
+      <pre class="ax-code"><code><%= `<!-- In the page: builds itself the first time it scrolls into view -->
+<div class="ax-card p-4" data-ax-construct="tiles"> … </div>
+
+<!-- From a script: after the server says the row was saved -->
+<script src="/js/your-page.js" defer></script>
+
+// your-page.js
+list.append(row);
+await Axiom.construct(row, 'expand');      // returns a promise that settles when the flow has finished
+Axiom.toast('Person added.', { tone: 'success' });` %></code></pre>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

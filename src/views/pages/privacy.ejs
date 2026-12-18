@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Privacy', heading: 'Privacy notice', lead: `How ${app.name} handles personal information, in line with the Protection of Personal Information Act (POPIA).` }) %>
+<section class="ax-section">
+  <div class="container">
+    <div class="row"><div class="col-lg-8">
+      <p>Axiom Mail holds two kinds of personal information: the people who sign in to use it, and the contacts your organisation emails with it. The organisation that uses this app decides what is collected and why, and is the responsible party under POPIA. <%= app.legalName %> hosts and supports the app on its behalf, as its operator.</p>
+      <h2 class="h5 mt-4">People who sign in</h2>
+      <p>Name, email address, role, a protected (one-way) version of the password, and when they last signed in. Each change made in the app is kept in the audit log with who made it, when, and from which network address. When the app emails you (for example when an account is made or a password is reset), your email address and the message are kept until it is sent, and the address and subject for 30 days after. To slow down password guessing, the email address typed at sign-in and a count of attempts are kept for up to a day.</p>
+      <h2 class="h5 mt-4">Contacts who receive emails</h2>
+      <p>For each contact: their email address and the details the organisation holds about them (such as name, company and the lists they belong to); where the contact came from and the record of their consent; every email sent to them; and whether it was delivered, bounced, opened or clicked. Replies sent to the organisation's reply address are kept in the Inbox with the conversation.</p>
+      <p>Emails carry a small image and rewritten links so the sender can see whether a message was opened and which links were used. An organisation can turn this off for a campaign. Loading the image or following a link records the time, and does not place a cookie.</p>
+      <h2 class="h5 mt-4">Unsubscribing and objecting</h2>
+      <p>Every marketing email has an unsubscribe link that works at once, with no sign-in. An unsubscribe, a complaint or a failed address is placed on a suppression list so the address is not emailed again, and that entry is kept for as long as needed to honour the request.</p>
+      <h2 class="h5 mt-4">Why</h2>
+      <p>To let the right people sign in, to keep the app secure, to send the emails the organisation's contacts agreed to receive, to respect the choices of those who did not, and to keep a record the organisation can rely on.</p>
+      <h2 class="h5 mt-4">Cookies</h2>
+      <p>One cookie keeps you signed in. It is needed for the app to work. There are no advertising cookies, and the pages a contact sees (unsubscribe, sign-up and view-in-browser pages) set no cookies.</p>
+      <h2 class="h5 mt-4">Who can see it</h2>
+      <p>The organisation's own people, according to their role, and <%= app.company %> support staff when they help the organisation. Emails leave through the mail server the organisation chooses. Information is stored in South Africa or with hosting providers that protect it to the same standard, and is never sold.</p>
+      <h2 class="h5 mt-4">How long</h2>
+      <p>Accounts are kept while they are in use. Contact records are kept until the organisation removes them or a contact asks for erasure; the organisation sets how long Inbox messages are kept. Audit records are kept for as long as the organisation's records policy requires.</p>
+      <h2 class="h5 mt-4">Your rights</h2>
+      <p>You may ask to see, correct or delete your personal information, or object to how it is used. If you received an email sent with this app, contact the organisation that sent it: its details are at the foot of the email. People who sign in can contact their administrator, or <a href="mailto:<%= app.supportEmail %>"><%= app.supportEmail %></a>. You may also complain to the Information Regulator of South Africa.</p>
+    </div></div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

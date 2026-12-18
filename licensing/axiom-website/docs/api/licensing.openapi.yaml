@@ -1,0 +1,188 @@
+openapi: 3.1.0
+info:
+  title: Axiom Licence Validation API
+  version: 1.0.0
+  summary: The licence check every Axiom app makes on launch and in the background.
+  description: |
+    Contract for `axiom-licensing/1`. The rules apps must follow (verification, offline grace, background checks,
+    screens, security, privacy, conformance) are in `docs/LICENSING_SPEC.md`; this file only describes the HTTP
+    surface. Reference clients: `clients/node/axiom-licence.js` and `clients/dotnet/AxiomLicence.cs`.
+
+    There is no API key: the licence key in the body is the credential, so no shared secret ships in an app.
+    Every decision, including refusals, is a signed token (JWS, ES256, `typ: axl+jwt`) that the app verifies with
+    public keys pinned in its build.
+  license:
+    name: Proprietary, Axiom IT Solution (Pty) Ltd
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://web.axiom-it.co.za/api/licensing/v1
+    description: Production
+tags:
+  - name: Licence check
+    description: Used by apps.
+  - name: Keys
+    description: Public signing keys, for tooling.
+paths:
+  /check:
+    post:
+      tags: [Licence check]
+      operationId: checkLicence
+      summary: Check a licence and get a signed decision
+      description: |
+        Call on every launch (5 s timeout with a saved token, 15 s without) and every `rfs` seconds while running.
+        Always 200 with a token for any decision; refusals are tokens with `run: false`. Treat 400, 429, 503, other
+        5xx, timeouts and network errors as "unreachable" and fall back to the saved token. Do not follow redirects.
+        Rate limit: 300 requests per 15 minutes per IP address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckRequest' }
+            example:
+              licenceKey: axl_EXAMPLEexampleEXAMPLEexampleEXAMPLEexampl
+              appCode: pos-liquor
+              instanceId: 3f0c9a8e-1b2d-4c5e-9f60-7a8b9c0d1e2f
+              nonce: Zk2v3uQ0bXo1nYc8sWq7aLp4
+              appVersion: 1.4.2
+              platform: windows
+      responses:
+        '200':
+          description: A signed decision. Verify it (spec §4.3) before acting on it.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckResponse' }
+        '400':
+          description: Missing, invalid or extra fields, or a body that is not JSON (at most 4 KB). A bug in the app.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Too many checks from this address. Wait at least Retry-After seconds.
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: The licence service is not configured or unavailable (LICENSING_UNAVAILABLE). Run on the saved token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: Server error (INTERNAL_ERROR). Run on the saved token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /keys:
+    get:
+      tags: [Keys]
+      operationId: getSigningKeys
+      summary: Public signing keys as a JWK set
+      description: For tooling and checking only. Apps must pin keys in their build and never fetch them at run time.
+      security: []
+      responses:
+        '200':
+          description: The current key first, then the next key during a rotation. Empty when signing is not configured.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JwkSet' }
+components:
+  schemas:
+    CheckRequest:
+      type: object
+      additionalProperties: false
+      required: [licenceKey, appCode, instanceId, nonce]
+      properties:
+        licenceKey: { type: string, minLength: 1, maxLength: 100, description: 'The key entered at installation (axl_ + 43 characters).' }
+        appCode: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,39}$', description: The app code built into the app. }
+        instanceId: { type: string, format: uuid, description: Random UUID created once per installation. Not derived from hardware. }
+        nonce: { type: string, pattern: '^[A-Za-z0-9_-]{16,64}$', description: New for every request; echoed in the token. }
+        appVersion: { type: string, maxLength: 40, pattern: '^[0-9A-Za-z.+_-]*$' }
+        platform: { type: string, enum: [windows, macos, linux, android, ios, web, server, other] }
+    CheckResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: { type: boolean, const: true }
+        data:
+          type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+              description: JWS compact serialisation. Header {"alg":"ES256","typ":"axl+jwt","kid":...}; payload is TokenClaims.
+              pattern: '^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$'
+    TokenClaims:
+      description: The decoded token payload (for reference; only trust it after verification).
+      type: object
+      required: [ver, iss, aud, iat, nbf, exp, jti, nonce, kfp, inst, st, run, rfs, env]
+      properties:
+        ver: { type: integer, const: 1 }
+        iss: { type: string, example: 'https://web.axiom-it.co.za' }
+        aud: { type: string, description: The app code. }
+        sub: { type: string, format: uuid, description: Licence ID. Absent for unknown keys. }
+        iat: { type: integer }
+        nbf: { type: integer }
+        exp: { type: integer, description: 'iat + the app''s offline grace (default 7 days), never past the licence expiry or the end of an annual notice period.' }
+        jti: { type: string, format: uuid }
+        nonce: { type: string }
+        kfp: { type: string, minLength: 22, maxLength: 22, description: 'First 22 characters of base64url(SHA-256(licence key)).' }
+        inst: { type: string, format: uuid }
+        st: { type: string, enum: [active, notice, blocked, suspended, revoked, expired, retired, seat_limit, unknown] }
+        run: { type: boolean, description: true only with active or notice. The decision. }
+        msg: { type: [string, 'null'], description: 'Message for the user, written by Axiom.' }
+        rfs: { type: integer, description: Seconds until the next background check. }
+        env: { type: string, enum: [production, development] }
+        lic:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, kind, app, customer, modules, seats, expiresAt, noticeEndsAt]
+              properties:
+                id: { type: string, format: uuid }
+                kind: { type: string, enum: [production, development] }
+                app: { type: string }
+                customer: { type: [string, 'null'] }
+                modules: { type: array, items: { type: string } }
+                seats: { type: [integer, 'null'] }
+                expiresAt: { type: [string, 'null'], format: date-time }
+                noticeEndsAt: { type: [string, 'null'], format: date-time }
+    JwkSet:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, crv, x, y, kid, alg, use]
+            properties:
+              kty: { type: string, const: EC }
+              crv: { type: string, const: P-256 }
+              x: { type: string }
+              y: { type: string }
+              kid: { type: string }
+              alg: { type: string, const: ES256 }
+              use: { type: string, const: sig }
+    Error:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, const: false }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [VALIDATION_ERROR, RATE_LIMITED, LICENSING_UNAVAILABLE, NOT_FOUND, INTERNAL_ERROR] }
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: [string, 'null'] }
+                  message: { type: string }
+            requestId: { type: string }

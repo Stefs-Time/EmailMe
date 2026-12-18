@@ -1,18 +1,36 @@
-# MailHarbor user guide
+# Axiom Mail user guide
 
-The same guidance is available inside MailHarbor under **Guides**.
+The same guidance is available inside Axiom Mail under **Help → Guides**.
 
-## What MailHarbor is for
+## What Axiom Mail is for
 
-MailHarbor is where you **manage your contact database and send email campaigns to it**. You can:
+Axiom Mail is where you **manage your contact database and send email campaigns to it**. You can:
 - import and sort contacts;
 - keep them clean and prove consent;
 - write and send newsletters;
 - see who opened, clicked, bounced or unsubscribed.
 
 **The golden rule:** once someone unsubscribes, bounces permanently or complains, they are **suppressed**. Nothing
-quietly emails them again: not an import, a list change or a new campaign. MailHarbor even re-checks each person a second
+quietly emails them again: not an import, a list change or a new campaign. Axiom Mail even re-checks each person a second
 before sending. Only an administrator can reactivate them, and only with documented new consent.
+
+## Signing in and finding your way
+
+Open your organisation's Axiom Mail address and sign in with your email address and password. An administrator
+creates your account and gives you a temporary password; you choose your own the first time you sign in (at least 12
+characters). To change it later, open the menu under your name and choose **Change password**. After too many wrong
+passwords an email address is locked for a while; an administrator can lift the lock by resetting the password.
+
+The menu at the top is the same on every screen. You only see the entries your role allows:
+
+| Menu | What is there |
+|---|---|
+| **Dashboard** | The overview, with any alerts |
+| **Contacts** | Contacts, Import (or Import history), Lists, Segments, Sign-up forms, Review queue, Suppression list |
+| **Email** | Inbox, Campaigns, Automations, Images |
+| **Insights** | Campaign performance, Audience and bounces, Mail usage, Exports |
+| **Help** | Guides; About Axiom Mail (administrators) |
+| **Admin** | System health; for administrators also Email settings, Users, Audit log, Licence and Administration |
 
 ## Daily tasks
 
@@ -27,7 +45,7 @@ date, purpose, evidence): having someone's address is not permission to market t
 
 ### Import a spreadsheet
 1. Save the file as **CSV UTF-8** (Excel: *File → Save As → CSV UTF-8*). The first row holds the column names.
-2. Go to **Import** and drop the file in.
+2. Go to **Contacts → Import** and drop the file in.
 3. Check the column matching. Choose the lists, and a default consent basis for rows that have no consent column.
 4. Click **Check my data**. Every row is sorted into a group, and nothing is saved yet. The groups are:
    - new;
@@ -100,7 +118,7 @@ To stop sign-ups, set the form to **Closed**.
 
 ### Images
 **Images** is your library of logos, banners and product photos. Upload up to 10 at a time, by button or drag and
-drop. MailHarbor:
+drop. Axiom Mail:
 - resizes each image for email (at most 1200px wide);
 - turns phone photos the right way up;
 - removes hidden photo data such as GPS location;
@@ -128,10 +146,12 @@ Every email has the same structure, so a campaign is only its content:
 
 | Part | Where it comes from |
 |---|---|
-| Header: your logo, or your organisation name | **Settings → Email design** (administrators) |
+| Header: your logo, or your organisation name | **Email settings → Email design** (administrators) |
 | Content: headings, text, images, buttons… | The campaign, built in the drag-and-drop builder |
-| Footer: organisation name and postal address, a footer line, Unsubscribe · Manage preferences · View in browser | **Settings → General** and **Email design** |
-| Sender (From, Reply-to) | **Settings → Sending**, unless the campaign sets its own |
+| Footer: organisation name and postal address, a footer line, Unsubscribe · Manage preferences · View in browser | **Email settings → General** and **Email design** |
+| Sender (From, Reply-to) | **Email settings → Sending** and **Replies**, unless the campaign sets its own |
+
+*Email settings* is in the **Admin** menu and is for administrators.
 
 Headings, buttons and links use your brand colours unless you pick a colour for a block. When a campaign is sent, its
 content and design are frozen: changing the design later never changes emails that were already sent.
@@ -153,7 +173,7 @@ Go to **Campaigns → New campaign** and pick a starting design:
 
 **Asking new contacts for permission.** For people who aren't customers yet and haven't agreed to your emails (for
 example, business cards from an event), use *Introduction & permission request*. POPIA (s69) allows you to ask them
-**once**, so MailHarbor leaves out everyone an earlier permission request already reached; the editor shows how many.
+**once**, so Axiom Mail leaves out everyone an earlier permission request already reached; the editor shows how many.
 *Yes, you may contact me* records consent on the contact (method *Said yes to a permission email*, with the campaign,
 time and IP address); *No thanks* unsubscribes them for good. People who don't answer have **not** given consent: send
 later campaigns only to a segment with *Consent method* = *Permission email*.
@@ -166,7 +186,7 @@ The editor has three steps:
 2. **Email.**
    - **Subject** and **Preview text** (the grey text next to the subject in the inbox).
    - **Campaign name**: internal, used in reports.
-   - **From**: shows the sender from Settings. Open it only to use a different sender for this campaign.
+   - **From**: shows the sender from Email settings. Open it only to use a different sender for this campaign.
    - **Tracking**: opens, clicks and Google Analytics tags are on by default. Open it to switch them off or rename the
      campaign in Google Analytics.
    - **Content**: build the email in the builder (see below). **Start from a sample** replaces the content with a
@@ -180,7 +200,7 @@ The editor has three steps:
 tag such as `{{ first_name | "there" }}`. The text after `|` is used when a contact has no first name. The Preview
 shows real names.
 
-MailHarbor saves as you type. The plain-text version of the email is generated automatically.
+Axiom Mail saves as you type. The plain-text version of the email is generated automatically.
 
 ### The drag-and-drop builder
 New campaigns open in the builder. It has three parts:
@@ -198,8 +218,8 @@ New campaigns open in the builder. It has three parts:
 - **Format text:** select words in a text block, then use **B**, *I*, U, lists or the link button in Settings.
   Pasted text loses its formatting on purpose, because Word and web formatting breaks email layouts.
 - **Two columns:** drag blocks into each column. On phones the columns stack automatically.
-- **Images** are added by web address (https://…), for example from your website or file storage. Use JPG or PNG,
-  about 1200px wide, and always fill in the description (alt text).
+- **Images:** select the image block and press **Choose or upload an image** to pick one from your image library or
+  upload a new one, or paste a web address (https://…). Always fill in the description (alt text).
 - **Where a button or link goes:** select the button (or select words and press the link button) and choose:
 
   | Goes to | What happens |
@@ -211,7 +231,7 @@ New campaigns open in the builder. It has three parts:
   | Give permission | The person agrees that you may email them. Recorded on the contact as consent, with the campaign, time and IP address |
   | View in browser | Opens the email as a web page |
 
-  For everything except a web address, MailHarbor creates each person's own link when it sends. There's nothing to
+  For everything except a web address, Axiom Mail creates each person's own link when it sends. There's nothing to
   copy or set up. Everything those pages do is recorded on the contact and in the campaign report.
 - The builder warns when text and background colours are hard to read. The *Review & send* checklist also warns about
   web-address buttons without a link and images without a description.
@@ -227,7 +247,7 @@ While a campaign is sending you can:
 - **Pause** and **Resume** it;
 - **Cancel** it: people who have not received it yet will not get it.
 
-If the mail server stops responding, MailHarbor **pauses the campaign automatically** and alerts the administrators.
+If the mail server stops responding, Axiom Mail **pauses the campaign automatically** and alerts the administrators.
 Nothing is lost: once the problem is fixed, press **Resume**.
 
 ### A/B test the subject line
@@ -246,13 +266,13 @@ Not sure which subject works better? Test two before sending to everyone.
 
 What happens: the test group gets A or B at random. Everyone else waits. When the time is up, the subject with the
 higher open (or click) rate goes to them; a tie goes to A. On the campaign page you can follow the result and, if you
-don't want to wait, press **Choose A now** or **Choose B now** (managers and administrators).
+don't want to wait, press **Choose A now** or **Choose B now** (staff and administrators).
 
 The campaign page, the PDF report and the campaign export show both subjects, how each did, and which one won. With
 small lists a difference is often chance: the test needs at least 10 recipients and works best from about 1 000.
 
 ### Read the results
-Open the campaign, or go to **Reports**:
+Open the campaign from **Email → Campaigns**, or use the **Insights** menu:
 
 | Measure | What it means |
 |---|---|
@@ -269,7 +289,7 @@ Open the campaign, or go to **Reports**:
 
 **Every number opens the people behind it.** Click *Hard bounces* to see who bounced and why, *Unique clicks* to see
 who clicked, or a link's *People* count to see who clicked that link. Each list shows delivery status, opens, clicks,
-bounces and what the person did, links to the contact, and can be downloaded as CSV (managers and administrators).
+bounces and what the person did, links to the contact, and can be downloaded as CSV (staff and administrators).
 
 Above the numbers, each campaign report has:
 - a **Summary** in plain language: how many were delivered, opened and clicked, how this campaign compares with your
@@ -295,7 +315,7 @@ chart of emails per campaign, and a table you can sort by any column. Every numb
 to fewer than 50 people (such as tests) are left out by default because a handful of recipients gives misleading
 rates; **Include them** shows them.
 
-**Mail usage** (menu → Insights) shows everything MailHarbor sends through your SMTP server:
+**Mail usage** (menu → Insights) shows everything Axiom Mail sends through your mail server (SMTP):
 - emails sent today, this month and in the last hour, compared with your hourly limit;
 - emails waiting to be sent;
 - emails per day by kind (campaigns, opt-in confirmations, tests);
@@ -306,10 +326,10 @@ rates; **Include them** shows them.
 Every number and every day in the chart opens the emails behind it. Compare these numbers with your SMTP provider's
 limits.
 
-**Google Analytics.** Links in your campaigns get UTM tags automatically. For example, `?utm_source=mailharbor&utm_medium=email&utm_campaign=november-specials`.
+**Google Analytics.** Links in your campaigns get UTM tags automatically. For example, `?utm_source=axiom-mail&utm_medium=email&utm_campaign=november-specials`.
 In Google Analytics you then see visits and sales from each campaign under *Traffic acquisition*, as
-*mailharbor / email*. Under the campaign's **Tracking** options you can switch tags off, or give the campaign its own name in Google
-Analytics. Administrators set the defaults, or limit tagging to your own website, in **Settings → Sending**.
+*axiom-mail / email*. Under the campaign's **Tracking** options you can switch tags off, or give the campaign its own name in Google
+Analytics. Administrators set the defaults, or limit tagging to your own website, in **Email settings → Sending**.
 
 Benchmarks:
 - A bounce rate above **2%** deserves attention. Above **5%**, the list needs cleaning.
@@ -317,7 +337,7 @@ Benchmarks:
 - Opens are only indicative: Apple Mail and security scanners open emails automatically, and many people block images.
   Clicks are more reliable.
 
-**Reports → Audience & bounces** shows:
+**Insights → Audience and bounces** shows:
 - where contacts come from;
 - their consent basis;
 - growth;
@@ -327,7 +347,7 @@ Here too, every number opens its contacts or bounces: a source, a consent method
 a domain.
 
 ### Review queue
-When a mail server rejects an email as **policy or spam** (code 5.7.x), the person is not wrongly marked as bounced. They
+**Contacts → Review queue.** When a mail server rejects an email as **policy or spam** (code 5.7.x), the person is not wrongly marked as bounced. They
 are **held for review** and receive nothing until someone decides:
 - **Release**: it was a temporary block or a content problem;
 - **Suppress**: the address really should not be emailed.
@@ -336,7 +356,7 @@ If many contacts at the same domain appear here, the problem is usually your sen
 Tell your administrator.
 
 ### Email design (administrators)
-**Settings → Email design** sets the look of every email:
+**Admin → Email settings → Email design** sets the look of every email:
 - **Logo**: choose one from Images or paste its address, with its width and position. Without a logo, your
   organisation name is shown.
 - **Brand colour** (buttons and links), **heading colour** and **background**.
@@ -394,7 +414,7 @@ addresses, subjects and text.
 *Show original formatting* displays the email as it was sent, safely isolated; remote images (often tracking pixels)
 stay blocked until you press *Load images*. Attachments are listed for download.
 
-**Answering** (managers and administrators):
+**Answering** (staff and administrators):
 - Write in the box under the conversation. It starts with a greeting and your signature. **Send reply** emails the person
   from your sender address, threaded with their message in their mail client; **Send and close** also closes the
   conversation. If they answer again, it joins the same conversation and reopens it.
@@ -415,16 +435,16 @@ stay blocked until you press *Load images*. Attachments are listed for download.
 Each campaign report has a **Replies** number that opens that campaign's conversations, and each contact page lists the
 person's conversations. Replies are part of POPIA access requests (data export) and are deleted when a contact is erased.
 
-**How long conversations are kept** is set by an administrator (Settings → Replies). With a retention period, closed
+**How long conversations are kept** is set by an administrator (Email settings → Replies). With a retention period, closed
 conversations with no activity for that many months are deleted, with their messages and attachments. Open
 conversations are never deleted, so close the ones you have finished. The unsubscribe and consent records on the
 contact are always kept.
 
 If the Inbox says replies aren't being collected, an administrator needs to connect the replies mailbox
-(Settings → Replies).
+(Email settings → Replies).
 
 ## Exports
-**Exports** offers:
+**Insights → Exports** (staff and administrators) offers:
 - contacts (for any filter);
 - eligible contacts;
 - the suppression list;
@@ -433,7 +453,8 @@ If the Inbox says replies aren't being collected, an administrator needs to conn
 - bounces;
 - campaigns.
 
-Files are CSV and open in Excel. Each export is recorded in the audit log.
+Files are CSV and open in Excel. Each export is recorded in the audit log. Administrators can download the audit
+log itself from **Admin → Audit log**.
 
 ## Statuses
 
@@ -454,8 +475,11 @@ Files are CSV and open in Excel. Each export is recorded in the audit log.
 | Role | Can |
 |---|---|
 | Viewer | View dashboards, contacts, lists, campaigns, reports and the Inbox (read-only, no exports or replies) |
-| Manager | Everything a viewer can, plus: add and edit contacts and lists, import, export, write and send campaigns, answer replies in the Inbox, manage images, unsubscribe, suppress, resolve reviews, view System health |
-| Administrator | Everything a manager can, plus: Settings, users, reactivate suppressed contacts, erase contacts, delete lists, audit log |
+| Staff | Everything a viewer can, plus: add and edit contacts and lists, import, export, write and send campaigns, choose A/B winners, build and start automations, answer replies in the Inbox, manage images, segments and sign-up forms, unsubscribe, suppress, resolve reviews, view System health |
+| Administrator | Everything staff can, plus: Email settings, users, reactivate suppressed contacts, erase contacts, delete lists, the audit log and the licence page |
+| Axiom support | Axiom IT Solution's own account for helping your organisation; it can do what an administrator can. Only Axiom support can create or change it |
+
+Administrators manage people under **Admin → Users**.
 
 ## FAQ
 
@@ -471,4 +495,5 @@ Files are CSV and open in Excel. Each export is recorded in the audit log.
 - **Some export values start with an apostrophe.**
   Values beginning with `= + - @` are prefixed so that spreadsheets cannot run them as formulas.
 - **I forgot my password.**
-  Ask an administrator to reset it (Users → Edit).
+  Ask an administrator to reset it (Admin → Users → **Reset password**). You get a temporary password and choose
+  your own when you sign in.

@@ -1,0 +1,24 @@
+<%# The working screens. The menu above comes from the server; everything inside #view is drawn by public/js/mail. %>
+<%- include('../partials/head') %>
+<div class="mail-bar no-print">
+  <div class="container-xxl d-flex flex-wrap align-items-center gap-3">
+    <p class="ax-eyebrow mb-0 me-auto" id="org-name"></p>
+    <form class="mail-search" id="quick-search" role="search" aria-label="Find a contact">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+        <input class="form-control" name="q" type="search" placeholder="Find a contact by email, name or company" aria-label="Find a contact" autocomplete="off">
+      </div>
+    </form>
+    <% if (canDo('campaigns:write')) { %><a class="btn btn-outline-primary btn-sm" href="#/campaigns?new=1"><i class="bi bi-plus-lg" aria-hidden="true"></i>New campaign</a><% } %>
+  </div>
+</div>
+<div class="mail-app container-xxl" id="view" aria-live="off">
+  <div class="mail-boot" role="status"><span class="spinner-border" aria-hidden="true"></span><span class="visually-hidden">Loading</span></div>
+  <noscript><div class="alert alert-warning mt-4"><%= app.name %> needs JavaScript. Turn it on in your browser and reload this page.</div></noscript>
+</div>
+<div class="toast-container position-fixed top-0 end-0 p-3 toast-stack" id="toasts" aria-live="polite" aria-atomic="true"></div>
+<div class="modal fade" id="modal" tabindex="-1" aria-hidden="true" aria-labelledby="modal-title">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content" id="modal-content"></div></div>
+</div>
+<script type="module" src="/js/mail/app.js"></script>
+<%- include('../partials/foot') %>

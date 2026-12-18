@@ -1,0 +1,93 @@
+<%- include('../partials/head') %>
+<%- include('../partials/design-header') %>
+
+<section class="ax-section" aria-labelledby="guide-h">
+  <div class="container">
+    <h2 id="guide-h" class="visually-hidden">When to use destroy</h2>
+    <%- include('../partials/flow-guide', { flow: design.flows.destroy }) %>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="types-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">The five ways to leave</p>
+      <h2 id="types-h" class="ax-heading mb-2">From everyday to rare</h2>
+      <p class="text-body-secondary mb-0">The list starts with the one you will use daily and ends with the one you will use almost never. Each demo can be brought back so you can watch it again.</p>
+    </div>
+
+    <% const back = { collapse: 'expand', dissolve: 'materialise', powerdown: 'boot', shatter: 'tiles', scatter: 'chars' }; %>
+    <% design.destroyTypes.forEach((t, i) => { %>
+    <div class="row g-4 align-items-center mb-5">
+      <div class="col-lg-4">
+        <p class="ax-eyebrow mb-2"><%= String(i + 1).padStart(2, '0') %> · <%= t.name %></p>
+        <h3 class="h4"><%= t.what %></h3>
+        <p class="text-body-secondary mb-0"><strong class="text-body">Use it for:</strong> <%= t.when %></p>
+      </div>
+      <div class="col-lg-8">
+        <div class="ax-demo">
+          <div class="ax-demo-stage ax-demo-stage-tall">
+            <% if (t.type === 'scatter') { %>
+            <p class="ax-title mb-0 text-center" id="demo-<%= t.type %>">The old way of working</p>
+            <% } else if (t.type === 'collapse') { %>
+            <div class="list-group w-100 ax-prose">
+              <div class="list-group-item d-flex align-items-center gap-3"><span class="ax-avatar" aria-hidden="true">TM</span><span><strong class="d-block">Thandi Mokoena</strong><span class="small text-body-secondary">Manager</span></span></div>
+              <div class="list-group-item d-flex align-items-center gap-3" id="demo-<%= t.type %>"><span class="ax-avatar" aria-hidden="true">JN</span><span class="me-auto"><strong class="d-block">Johan Nel</strong><span class="small text-body-secondary">Staff</span></span><button type="button" class="btn btn-outline-danger btn-sm" data-ax-do="destroy" data-ax-type="collapse" data-ax-target="#demo-collapse"><i class="bi bi-trash" aria-hidden="true"></i>Remove</button></div>
+              <div class="list-group-item d-flex align-items-center gap-3"><span class="ax-avatar" aria-hidden="true">LD</span><span><strong class="d-block">Lerato Dlamini</strong><span class="small text-body-secondary">Staff</span></span></div>
+            </div>
+            <% } else if (t.type === 'dissolve') { %>
+            <div class="alert alert-info mb-0 ax-prose" role="status" id="demo-<%= t.type %>"><i class="bi bi-info-circle" aria-hidden="true"></i><div><strong>Backup finished at 02:00.</strong> Everything from yesterday is safe. You can dismiss this message.</div></div>
+            <% } else { %>
+            <div class="ax-card p-4 demo-build" id="demo-<%= t.type %>">
+              <div class="d-flex gap-3 align-items-center mb-3"><span class="ax-icon"><i class="bi <%= t.type === 'powerdown' ? 'bi-display' : 'bi-archive' %>" aria-hidden="true"></i></span><div><h4 class="h5 mb-0"><%= t.type === 'powerdown' ? 'Gate 2 display' : 'Old price list' %></h4><span class="small text-body-secondary"><%= t.type === 'powerdown' ? 'Connected · reception' : 'Replaced in November 2026' %></span></div></div>
+              <p class="text-body-secondary mb-0"><%= t.type === 'powerdown' ? 'Disconnecting ends the session on that screen.' : 'Deleting it is permanent. Nothing else refers to it.' %></p>
+            </div>
+            <% } %>
+          </div>
+          <div class="ax-demo-bar">
+            <span class="ax-demo-name">Axiom.destroy(el, '<%= t.type %>')</span>
+            <span class="d-flex gap-2">
+              <button type="button" class="btn btn-outline-danger btn-sm" data-ax-do="destroy" data-ax-type="<%= t.type %>" data-ax-target="#demo-<%= t.type %>"><i class="bi bi-x-lg" aria-hidden="true"></i><%= t.name %></button>
+              <button type="button" class="btn btn-outline-light btn-sm" data-ax-do="construct" data-ax-type="<%= back[t.type] %>" data-ax-target="#demo-<%= t.type %>[data-ax-gone]"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Bring back</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+</section>
+
+<section class="ax-section" aria-labelledby="confirm-h">
+  <div class="container">
+    <div class="ax-section-head">
+      <p class="ax-eyebrow mb-2">The whole sequence</p>
+      <h2 id="confirm-h" class="ax-heading mb-2">Ask, do, show, offer a way back</h2>
+      <p class="text-body-secondary mb-0">Destroy is the third step of four. It never plays before the server has confirmed, and it is never the only sign that something was deleted.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <ol class="ax-steps flex-column gap-3">
+          <li class="is-done pt-2">Ask in words, naming the thing and the consequence.</li>
+          <li class="is-done pt-2">Send the request; the button shows it is busy.</li>
+          <li aria-current="step" class="pt-2">On success, play the flow from the thing itself.</li>
+          <li class="pt-2">Say it in a message, with Undo where that is possible.</li>
+        </ol>
+      </div>
+      <div class="col-lg-7">
+        <div class="ax-demo">
+          <pre class="ax-code"><code><%= `const res = await fetch('/api/people/' + id, { method: 'DELETE', headers: { 'x-csrf-token': token } });
+if (!res.ok) return Axiom.toast("We couldn't remove that person. Try again.", { tone: 'danger' });
+
+await Axiom.destroy(row, 'collapse');     // plays only after the server said yes
+row.remove();
+Axiom.toast('Person removed.', { tone: 'success' });
+
+// Options: { collapse: true } closes the gap afterwards; { origin: [x, y] } breaks from the click.
+// The element stays in the page, hidden and marked data-ax-gone, until you remove it.` %></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

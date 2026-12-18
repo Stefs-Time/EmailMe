@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<%- include('../partials/page-hero', { eyebrow: 'Admin', heading: 'Audit log', lead: 'Every sign-in and change, newest first. Records can be added to but never changed or removed.' }) %>
+<section class="ax-section">
+  <div class="container">
+    <div class="d-flex justify-content-end mb-3"><a class="btn btn-outline-light btn-sm" href="/admin/audit.csv"><i class="bi bi-download me-1" aria-hidden="true"></i>Export all as CSV</a></div>
+    <% if (!items.length) { %><p class="text-body-secondary">Nothing recorded yet.</p><% } else { %>
+    <div class="table-responsive">
+      <table class="table align-top small">
+        <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Details</th></tr></thead>
+        <tbody>
+          <% items.forEach((e) => { %>
+          <tr>
+            <td class="text-nowrap"><%= fmtDate(e.occurred_at) %></td>
+            <td><%= e.actor_email || 'System' %><% if (e.ip) { %><br><span class="text-body-secondary font-monospace"><%= e.ip %></span><% } %></td>
+            <td><span class="font-monospace"><%= e.action %></span><% if (e.target_type) { %><br><span class="text-body-secondary"><%= e.target_type %> <%= e.target_id || '' %></span><% } %></td>
+            <td><% if (Object.keys(e.details || {}).length) { %><code class="ax-details"><%= JSON.stringify(e.details) %></code><% } %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (nextBeforeId) { %><a class="btn btn-outline-light btn-sm" href="/admin/audit?before=<%= nextBeforeId %>">Older entries</a><% } %>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/foot') %>

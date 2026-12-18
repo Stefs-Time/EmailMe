@@ -1,0 +1,11 @@
+<%- include('../partials/head') %>
+<section class="ax-section">
+  <div class="container text-center py-4">
+    <p class="ax-eyebrow mb-2">Error <%= status %></p>
+    <h1 class="h2 mb-3"><%= heading %></h1>
+    <p class="lead text-body-secondary mb-4"><%= message %></p>
+    <a class="btn btn-primary" href="/">Back to the start</a>
+    <p class="small text-body-secondary mt-4 mb-0">If this keeps happening, quote reference <code><%= requestId %></code> when you contact us.</p>
+  </div>
+</section>
+<%- include('../partials/foot') %>

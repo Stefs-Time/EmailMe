@@ -2,7 +2,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.compose.example
 backups/
-*.log
 coverage/
+*.log
 .DS_Store

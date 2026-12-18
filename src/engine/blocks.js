@@ -28,7 +28,7 @@ const url = z.string().trim().max(2000).refine(
 );
 const imageUrl = z.string().trim().max(2000).refine((u) => u === '' || /^https?:\/\/[^\s"<>]+$/i.test(u), 'Use an image address starting with https://');
 const plain = (max) => z.string().max(max);
-/** Platform-managed destinations: MailHarbor creates each recipient's own link at send time. */
+/** Platform-managed destinations: Axiom Mail creates each recipient's own link at send time. */
 const LINK_TAGS = {
   unsubscribe: '{{ unsubscribe_url }}',
   preferences: '{{ preferences_url }}',

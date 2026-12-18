@@ -10,7 +10,7 @@
  */
 const crypto = require('node:crypto');
 const { z } = require('zod');
-const { withTransaction } = require('./db');
+const { withTransaction } = require('../../db');
 const { emailHash, normalizeEmail } = require('./email');
 const { recipientEvent } = require('./records');
 const { activeForEmail } = require('./suppression');

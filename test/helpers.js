@@ -19,7 +19,7 @@ const PASSWORD = 'correct horse battery staple';
 async function resetDatabase() {
   const pool = new Pool({ connectionString: TEST_DB });
   try {
-    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await pool.query('DROP SCHEMA IF EXISTS portal CASCADE; DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   } finally {
     await pool.end();
   }

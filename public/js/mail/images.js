@@ -25,7 +25,7 @@ export const imageCard = (img, { selectable = false } = {}) => html`
   <${raw(selectable ? 'label' : 'div')} class="img-card" ${selectable ? raw(`for="img-${img.id}"`) : ''}>
     <span class="img-thumb"><img src="${img.path}" alt="" loading="lazy"></span>
     <span class="img-meta"><span class="img-name" title="${img.name}">${img.name}</span>
-      <span class="small text-muted-2">${img.width}×${img.height} · ${kb(img.bytes)}</span></span>
+      <span class="small text-body-secondary">${img.width}×${img.height} · ${kb(img.bytes)}</span></span>
   </${raw(selectable ? 'label' : 'div')}>`;
 
 /**
@@ -36,14 +36,14 @@ export async function pickImage({ onPick }) {
   let images = (await get('/images?per_page=60')).data;
   const grid = () => (images.length
     ? html`<div class="img-grid">${images.map((i) => html`<div>${imageCard(i, { selectable: true })}</div>`)}</div>`
-    : html`<div class="text-center text-muted-2 py-4"><i class="bi bi-images fs-2 d-block mb-2"></i>No images yet. Upload your first one above.</div>`);
+    : html`<div class="text-center text-body-secondary py-4"><i class="bi bi-images fs-2 d-block mb-2"></i>No images yet. Upload your first one above.</div>`);
   formModal({
     title: 'Choose an image', submitLabel: 'Use this image', size: 'modal-lg',
     body: html`<div class="img-drop mb-3" id="img-drop">
         <i class="bi bi-cloud-arrow-up fs-4"></i>
         <div><label class="btn btn-sm btn-outline-primary mb-0" for="img-file">Upload images</label>
           <input class="visually-hidden" type="file" id="img-file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
-          <span class="small text-muted-2 ms-2">or drop them here. JPG, PNG, GIF or WebP, up to 15 MB. Compressed automatically for email.</span></div>
+          <span class="small text-body-secondary ms-2">or drop them here. JPG, PNG, GIF or WebP, up to 15 MB. Compressed automatically for email.</span></div>
       </div>
       <fieldset><legend class="visually-hidden">Library</legend><div id="img-grid">${grid()}</div></fieldset>`,
     onSubmit: async (fd) => {

@@ -136,7 +136,7 @@ export function formModal({ title, body, submitLabel = 'Save', danger = false, s
     <div class="modal-header"><h2 class="modal-title fs-5" id="modal-title">${title}</h2>
       <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
     <div class="modal-body">${body}<div class="alert alert-danger d-none mt-3 mb-0" data-error></div></div>
-    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button>
       <button type="submit" class="btn ${danger ? 'btn-danger' : 'btn-primary'}">${submitLabel}</button></div></form>`);
   const form = $('form', content);
   form.addEventListener('submit', async (e) => {
@@ -176,7 +176,7 @@ export function confirmModal({ title, message, confirmLabel = 'Confirm', danger 
 }
 
 export function loading(text = 'Loading…') {
-  return html`<div class="py-5 text-center text-muted-2"><div class="spinner-border spinner-border-sm me-2" role="status"></div>${text}</div>`;
+  return html`<div class="py-5 text-center text-body-secondary"><div class="spinner-border spinner-border-sm me-2" role="status"></div>${text}</div>`;
 }
 export function empty(icon, title, text = '', action = '') {
   return html`<div class="empty"><i class="bi bi-${icon}"></i><div class="fw-semibold text-body">${title}</div><div class="small">${text}</div>${action ? html`<div class="mt-3">${action}</div>` : ''}</div>`;
@@ -200,13 +200,13 @@ export function pager(meta, onPage) {
   const from = meta.total ? (p - 1) * meta.perPage + 1 : 0;
   const to = Math.min(p * meta.perPage, meta.total || 0);
   return html`<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-top" id="${id}">
-    <span class="small text-muted-2">${num(from)}–${num(to)} of ${num(meta.total)}</span>
+    <span class="small text-body-secondary">${num(from)}–${num(to)} of ${num(meta.total)}</span>
     <div class="btn-group btn-group-sm">
-      <button class="btn btn-outline-secondary" data-page="1" ${p <= 1 ? raw('disabled') : ''} aria-label="First page"><i class="bi bi-chevron-double-left"></i></button>
-      <button class="btn btn-outline-secondary" data-page="${p - 1}" ${p <= 1 ? raw('disabled') : ''} aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
-      <span class="btn btn-outline-secondary pager-label" aria-live="polite">Page ${p} of ${num(pages)}</span>
-      <button class="btn btn-outline-secondary" data-page="${p + 1}" ${p >= pages ? raw('disabled') : ''} aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
-      <button class="btn btn-outline-secondary" data-page="${pages}" ${p >= pages ? raw('disabled') : ''} aria-label="Last page"><i class="bi bi-chevron-double-right"></i></button>
+      <button class="btn btn-outline-light" data-page="1" ${p <= 1 ? raw('disabled') : ''} aria-label="First page"><i class="bi bi-chevron-double-left"></i></button>
+      <button class="btn btn-outline-light" data-page="${p - 1}" ${p <= 1 ? raw('disabled') : ''} aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+      <span class="btn btn-outline-light pager-label" aria-live="polite">Page ${p} of ${num(pages)}</span>
+      <button class="btn btn-outline-light" data-page="${p + 1}" ${p >= pages ? raw('disabled') : ''} aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+      <button class="btn btn-outline-light" data-page="${pages}" ${p >= pages ? raw('disabled') : ''} aria-label="Last page"><i class="bi bi-chevron-double-right"></i></button>
     </div></div>`;
 }
 

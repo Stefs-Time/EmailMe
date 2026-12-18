@@ -3,8 +3,8 @@ import { html, raw, mount } from '../ui.js';
 // In-app user guides. Static, trusted content.
 const G = {
   start: ['Getting started', raw(`
-    <h2>Getting started with MailHarbor</h2>
-    <p>MailHarbor is your complete email marketing system: it holds your <strong>contact database</strong>, sends your
+    <h2>Getting started with Axiom Mail</h2>
+    <p>Axiom Mail is your complete email marketing system: it holds your <strong>contact database</strong>, sends your
     <strong>campaigns</strong> through your own email server, and automatically handles <strong>bounces, unsubscribes and consent</strong>.</p>
     <h3>Your first 15 minutes</h3>
     <ol>
@@ -26,7 +26,7 @@ const G = {
       <li>Any other column (e.g. <code>city</code>, <code>account_manager</code>) becomes a custom attribute you can use for personalisation, e.g. <code>{{ attribs.city }}</code> in a campaign.</li>
       <li><a href="/samples/contacts-template.csv" download>Download the template</a> to start from.</li></ul>
     <h3>2. Match columns</h3>
-    <p>MailHarbor guesses what each column is. Correct anything wrong, choose the lists, and set a <strong>consent basis</strong> for rows that have no consent column.</p>
+    <p>Axiom Mail guesses what each column is. Correct anything wrong, choose the lists, and set a <strong>consent basis</strong> for rows that have no consent column.</p>
     <h3>3. Review</h3>
     <p>Every row is checked and placed in one group:</p>
     <table class="table table-sm w-auto"><tbody>
@@ -101,17 +101,17 @@ const G = {
       <li>Google Analytics: links get UTM tags automatically, so visits from each campaign show up in Analytics. Rename or switch this off per
         campaign under <em>Tracking</em>; administrators set the defaults in Settings → Sending.</li>
     </ul>
-    <h3>Unsubscribe, preferences, "stay subscribed" and permission: handled by MailHarbor</h3>
+    <h3>Unsubscribe, preferences, "stay subscribed" and permission: handled by Axiom Mail</h3>
     <p>Select a button (or select words and press the link button) and choose where it goes: <em>Unsubscribe page</em>,
       <em>Manage preferences</em> (the person picks which lists to keep), <em>Stay subscribed</em> (for "Are you still interested?" emails),
-      <em>Give permission</em> (the person agrees that you may email them; recorded as consent with the time and IP address) or <em>View in browser</em>. MailHarbor creates each person's own link when it sends, so there is nothing to set up, and everything they do
+      <em>Give permission</em> (the person agrees that you may email them; recorded as consent with the time and IP address) or <em>View in browser</em>. Axiom Mail creates each person's own link when it sends, so there is nothing to set up, and everything they do
       is recorded on the contact and in the campaign report. The footer of every email already links to Unsubscribe and Manage preferences.</p>
     <h3>Asking new contacts for permission</h3>
     <p>For people who aren't customers yet and haven't agreed to your emails (for example, business cards from an event), use the
       <strong>Introduction &amp; permission request</strong> sample. POPIA (s69) allows you to ask them <strong>once</strong>. Everyone who clicks
       <em>Yes, you may contact me</em> gets a consent record (method <em>Said yes to a permission email</em>); <em>No thanks</em> unsubscribes them for good.
       People who don't answer have <strong>not</strong> given consent: send later campaigns only to a <a href="#/segments">segment</a> with
-      <em>Consent method</em> = <em>Permission email</em>. MailHarbor never sends a second permission request to someone an earlier one reached.</p>
+      <em>Consent method</em> = <em>Permission email</em>. Axiom Mail never sends a second permission request to someone an earlier one reached.</p>
     <p><a href="#/usage">Mail usage</a> shows how many emails go through your SMTP server per day, this month and in the last hour.</p>
     <h3>While it sends</h3>
     <p>The campaign page updates every few seconds. You can <strong>pause</strong>, <strong>resume</strong> or <strong>cancel</strong>. If your email server
@@ -145,7 +145,7 @@ const G = {
       <li><strong>Create:</strong> Automations → <em>New automation</em>. Give it a name and choose the list. The first email is created for you.</li>
       <li><strong>Write the emails:</strong> open each email to write it, exactly like a campaign. Set the wait for each one: the first email's wait
         counts from when the person joins; later emails count from when the previous email was sent. Add up to 20 emails.</li>
-      <li><strong>Start:</strong> press <em>Start automation</em>. MailHarbor checks every email first (subject, content, unsubscribe link) and marks anything left to do.</li>
+      <li><strong>Start:</strong> press <em>Start automation</em>. Axiom Mail checks every email first (subject, content, unsubscribe link) and marks anything left to do.</li>
     </ol>
     <h3>Who gets it</h3>
     <p>People who join the list <strong>after</strong> you start the automation (or confirm, for double opt-in lists). People already on the list are not
@@ -169,7 +169,7 @@ const G = {
       <li><strong>Organise:</strong> assign a conversation to a colleague, add an <em>internal note</em> (never emailed), and close it when done.</li>
       <li><strong>Unsubscribe requests</strong> ("please remove me") are handled automatically when the request is clear and comes from the contact's
         own address: the contact is unsubscribed, the conversation is closed and a note marked <em>Processed automatically</em> says so.
-        Requests MailHarbor isn't sure about (long emails, a different sender address, "I don't want to unsubscribe") are flagged in red under
+        Requests Axiom Mail isn't sure about (long emails, a different sender address, "I don't want to unsubscribe") are flagged in red under
         <em>Unsubscribe requests</em>. Press <em>Unsubscribe</em>: the opt-out is recorded on the contact with the conversation as the reason.
         Check this view daily: POPIA requires you to honour these.</li>
     </ol>
@@ -179,10 +179,10 @@ const G = {
     If the Inbox says replies aren't being collected, an administrator connects the replies mailbox in Settings → Replies.</div>`)],
   bounces: ['Bounces explained', raw(`
     <h2>How bounces are handled</h2>
-    <p>MailHarbor learns about failed deliveries in three ways:</p>
+    <p>Axiom Mail learns about failed deliveries in three ways:</p>
     <ul>
       <li><strong>While sending:</strong> the receiving server refuses the address immediately (most hard bounces).</li>
-      <li><strong>Bounce mailbox:</strong> some servers accept the email and send a failure notice later. MailHarbor reads these from the
+      <li><strong>Bounce mailbox:</strong> some servers accept the email and send a failure notice later. Axiom Mail reads these from the
         dedicated bounce mailbox set in Settings → Bounces, and also picks up spam complaints (feedback reports).</li>
       <li><strong>Provider webhook:</strong> if your email provider can post bounce events, they arrive directly.</li>
     </ul>
@@ -235,10 +235,10 @@ const G = {
     <h2>Exports and POPIA requests</h2>
     <h3>Everyday exports</h3><p>Under <a href="#/exports">Exports</a> you can download contacts, the suppression list, consent history, status history, bounces and campaign reports as CSV files. Every export is logged.</p>
     <h3>Access request ("what do you hold about me?")</h3><p>Open the contact and click <strong>Data export</strong>. You get a file with their profile, lists, consent records, bounces, engagement and history.</p>
-    <h3>Deletion request</h3><p>Administrators open the contact and click <strong>Erase</strong>. The contact and their personal details are deleted from MailHarbor, keeping only a one-way code on the suppression list so the person is never contacted again.</p>
+    <h3>Deletion request</h3><p>Administrators open the contact and click <strong>Erase</strong>. The contact and their personal details are deleted from Axiom Mail, keeping only a one-way code on the suppression list so the person is never contacted again.</p>
     <h3>Opt-out by phone or email</h3><p>Open the contact → Actions → <strong>Unsubscribe</strong>, and note how the request arrived.</p>
     <h3>Proving consent</h3><p>Download <em>Consent & unsubscribe history</em>. It shows how and when each permission was obtained or withdrawn, and who recorded it.</p>
-    <div class="warn">MailHarbor supports POPIA compliance but does not make you compliant by itself. Your marketing practices and any reliance on the existing-customer exception (s69(3)) should be reviewed by your information officer.</div>`)],
+    <div class="warn">Axiom Mail supports POPIA compliance but does not make you compliant by itself. Your marketing practices and any reliance on the existing-customer exception (s69(3)) should be reviewed by your information officer.</div>`)],
 
   deliverability: ['Deliverability setup', raw(`
     <h2>Deliverability: getting into the inbox</h2>
@@ -247,11 +247,11 @@ const G = {
       <tr><td><strong>SPF</strong></td><td>Lists the servers allowed to send for your domain. Include your SMTP provider.</td></tr>
       <tr><td><strong>DKIM</strong></td><td>Cryptographically signs each email. Turn it on in your SMTP provider's dashboard for your domain.</td></tr>
       <tr><td><strong>DMARC</strong></td><td>Tells receivers what to do when SPF/DKIM fail. Start with <code>p=none</code> and a reporting address. Required by Gmail and Yahoo for bulk mail.</td></tr>
-      <tr><td><strong>Bounce address</strong></td><td>A dedicated mailbox on your domain (Settings → Bounces) so failures come back to MailHarbor.</td></tr></tbody></table>
+      <tr><td><strong>Bounce address</strong></td><td>A dedicated mailbox on your domain (Settings → Bounces) so failures come back to Axiom Mail.</td></tr></tbody></table>
     <ul><li>Send at a steady, moderate rate (Settings → Sending): 2–5 per second on a new domain, more once your reputation is established.</li>
       <li>Never buy lists. Remove contacts who have not engaged for a long time.</li>
       <li>Keep the bounce rate under 2% and complaints under 0.1%.</li></ul>
-    <div class="tip">There is no reliable way to check that a mailbox exists without sending to it. The real delivery result is the source of truth, which is exactly what MailHarbor tracks.</div>`)],
+    <div class="tip">There is no reliable way to check that a mailbox exists without sending to it. The real delivery result is the source of truth, which is exactly what Axiom Mail tracks.</div>`)],
   roles: ['Users & roles', raw(`
     <h2>Users and roles</h2>
     <table class="table table-sm"><thead><tr><th>Role</th><th>Can</th></tr></thead><tbody>
@@ -259,14 +259,14 @@ const G = {
       <tr><td><strong>Manager</strong></td><td>Everything a viewer can, plus add/edit contacts, manage lists, import, export, write and send campaigns, choose A/B winners,
         build, start and pause automations, answer replies (with attachments), unsubscribe, suppress and resolve reviews.</td></tr>
       <tr><td><strong>Administrator</strong></td><td>Everything, plus Settings (including Inbox automatic unsubscribe and retention), manage users, lift suppressions, erase contacts, view the audit log.</td></tr></tbody></table>
-    <p>Accounts lock for 15 minutes after 10 wrong passwords. Administrators reset passwords under <a href="#/users">Users</a>. An account marked <em>Managed by MailHarbor</em> is the support and recovery account; MailHarbor manages it.</p>`)],
+    <p>Accounts lock for 15 minutes after 10 wrong passwords. Administrators reset passwords under <a href="#/users">Users</a>. An account marked <em>Managed by Axiom Mail</em> is the support and recovery account; Axiom Mail manages it.</p>`)],
 
   admin: ['For administrators', raw(`
     <h2>For administrators</h2>
     <h3>Your service</h3>
-    <p>MailHarbor is a hosted service: your organisation has its own private MailHarbor and its own database, which MailHarbor runs, updates,
+    <p>Axiom Mail is a hosted service: your organisation has its own private Axiom Mail and its own database, which Axiom Mail runs, updates,
     monitors and backs up. You manage everything in the application from these screens. Emails go out through <strong>your own mail server</strong> (SMTP).</p>
-    <ul><li><strong>Managed by MailHarbor</strong>: hosting, the database, daily backups, updates, monitoring and your web address.</li>
+    <ul><li><strong>Managed by Axiom Mail</strong>: hosting, the database, daily backups, updates, monitoring and your web address.</li>
       <li><strong>Managed by you</strong> in <a href="#/settings">Settings</a>: organisation and postal address, email design (logo, colours, footer),
       <strong>your mail server</strong> (Settings → Sending), sender and sending speed, replies and bounce mailboxes (with automatic unsubscribe handling and how long conversations are kept), webhook, Google Analytics tags and
       compliance options. Under <a href="#/users">Users</a>: who has access. <a href="#/system">System health</a> shows whether everything works.</li></ul>
@@ -277,10 +277,10 @@ const G = {
     it is used until you save your own.</p>
     <h3>Users and recovery</h3>
     <p>Create a personal account for everyone who needs access under <a href="#/users">Users</a>, with the lowest role they need. Keep at least two
-    administrators. If every administrator is locked out, contact MailHarbor support: the account marked <em>Managed by MailHarbor</em> is used to restore access.</p>
+    administrators. If every administrator is locked out, contact Axiom Mail support: the account marked <em>Managed by Axiom Mail</em> is used to restore access.</p>
     <h3>Bounce mailbox</h3>
     <p>Use a mailbox that receives nothing but bounces (for example <code>bounces@yourdomain</code>), set it as the bounce address, and connect it with IMAP.
-    Processed messages are moved to a "MailHarbor-Processed" folder (or deleted). Never connect a personal inbox.</p>
+    Processed messages are moved to a "Axiom-Mail-Processed" folder (or deleted). Never connect a personal inbox.</p>
     <h3>Backups</h3>
     <p><a href="#/system">System health</a> shows the last backup and raises an alert if it failed or is overdue. Set up and restore are described in the administrator guide.
     Test a restore at least once a quarter.</p>`)],
@@ -299,7 +299,7 @@ export async function render(el, ctx, [topic]) {
   const key = G[topic] ? topic : 'start';
   mount(el, html`<div class="page-head"><div><h1>Guides</h1><p>Short, practical help for everyday tasks.</p></div>
       <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary" href="#/overview"><i class="bi bi-file-earmark-richtext me-1"></i>Product overview</a>
-        <a class="btn btn-primary" href="/downloads/mailharbor-overview.pdf" download="MailHarbor-product-overview.pdf"><i class="bi bi-file-earmark-arrow-down me-1"></i>Download PDF</a></div></div>
+        <a class="btn btn-primary" href="/downloads/mailharbor-overview.pdf" download="Axiom Mail-product-overview.pdf"><i class="bi bi-file-earmark-arrow-down me-1"></i>Download PDF</a></div></div>
     <div class="row g-3"><div class="col-lg-3"><div class="card"><div class="card-body guide-nav p-2">
       ${Object.entries(G).map(([k, [t]]) => html`<a href="#/guides/${k}" class="${k === key ? 'active' : ''}">${t}</a>`)}</div></div></div>
     <div class="col-lg-9"><div class="card"><div class="card-body guide p-4">${G[key][1]}</div></div></div></div>`);

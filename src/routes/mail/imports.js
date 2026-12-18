@@ -18,7 +18,7 @@ function importRoutes(deps) {
   const ctx = (req) => ({ ...deps, user: req.user, req });
   const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: deps.config.IMPORT_MAX_MB * 1024 * 1024, files: 1, fields: 5 },
+    limits: { fileSize: deps.config.mail.importMaxMb * 1024 * 1024, files: 1, fields: 5 },
     fileFilter: (_req, file, cb) => {
       const okName = /\.(csv|txt)$/i.test(file.originalname);
       const okType = /^(text\/|application\/(vnd\.ms-excel|csv|octet-stream))/.test(file.mimetype);
@@ -29,16 +29,16 @@ function importRoutes(deps) {
   r.get('/', requirePermission('contacts:read'), async (req, res) => {
     const q = parse(z.object({ page: z.coerce.number().int().min(1).default(1) }), req.query);
     const { rows } = await deps.pool.query(
-      `SELECT i.id, i.filename, i.status, i.total_rows, i.summary, i.error, i.created_at, i.completed_at, u.name AS created_by_name,
+      `SELECT i.id, i.filename, i.status, i.total_rows, i.summary, i.error, i.created_at, i.completed_at, u.full_name AS created_by_name,
               COUNT(*) OVER() AS total
-         FROM portal.imports i LEFT JOIN portal.users u ON u.id = i.created_by
+         FROM portal.imports i LEFT JOIN users u ON u.id = i.created_by
         ORDER BY i.created_at DESC LIMIT 25 OFFSET $1`, [(q.page - 1) * 25]);
     res.json({ success: true, data: rows.map(({ total, ...x }) => x), meta: { total: Number(rows[0]?.total || 0), page: q.page, perPage: 25 } });
   });
 
   r.get('/meta', requirePermission('contacts:read'), (_req, res) => {
     res.json({ success: true, data: { fields: FIELDS, consentMethods: CONSENT_METHODS, labels: service.CLASS_LABELS,
-      blocking: service.BLOCKING, maxRows: deps.config.IMPORT_MAX_ROWS, maxMb: deps.config.IMPORT_MAX_MB } });
+      blocking: service.BLOCKING, maxRows: deps.config.mail.importMaxRows, maxMb: deps.config.mail.importMaxMb } });
   });
 
   r.post('/', requirePermission('imports:write'), upload.single('file'), async (req, res) => {

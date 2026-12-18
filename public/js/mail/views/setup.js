@@ -3,21 +3,21 @@ import { html, mount, $, $$ } from '../ui.js';
 
 /** First-run setup: creates the first administrator and the basic settings. */
 export async function renderSetup(root, onDone) {
-  document.title = 'Set up · MailHarbor';
+  document.title = 'Set up · Axiom Mail';
   const status = await api('GET', '/setup/status');
   mount(root, html`<div class="login-wrap">
     <div class="login-side">
       <img src="/img/logo-mark.svg" alt="" width="52" height="52">
-      <div><h2>Welcome to MailHarbor</h2>
+      <div><h2>Welcome to Axiom Mail</h2>
         <p class="mt-3 opacity-75">Two minutes of setup and you're ready to import contacts and send your first campaign.</p>
-        <ol class="mt-4"><li class="mb-2">Enter the <strong>setup code</strong> MailHarbor sent you<br><small class="opacity-75">${status.data.supportEmail ? `Can't find it? Ask ${status.data.supportEmail}` : 'It came with your welcome details'}</small></li>
+        <ol class="mt-4"><li class="mb-2">Enter the <strong>setup code</strong> Axiom Mail sent you<br><small class="opacity-75">${status.data.supportEmail ? `Can't find it? Ask ${status.data.supportEmail}` : 'It came with your welcome details'}</small></li>
           <li class="mb-2">Create your administrator account</li><li>Confirm your organisation and sender details</li></ol></div>
       <small class="opacity-75">This screen disappears once setup is complete.</small>
     </div>
     <div class="login-form">
       <form id="setup" novalidate class="py-4">
-        <img src="/img/logo.svg" alt="MailHarbor" class="mb-4" width="220" height="44">
-        <h1 class="h4 fw-bold mb-3">Set up MailHarbor</h1>
+        <img src="/img/logo.svg" alt="Axiom Mail" class="mb-4" width="220" height="44">
+        <h1 class="h4 fw-bold mb-3">Set up Axiom Mail</h1>
         <div class="mb-3"><label class="form-label" for="code">Setup code (from your welcome details)</label>
           <input class="form-control text-uppercase mono" id="code" name="code" autocomplete="off" required></div>
         <h2 class="h6 fw-semibold mt-4">Your administrator account</h2>

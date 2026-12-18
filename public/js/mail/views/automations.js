@@ -5,9 +5,9 @@ import { html, raw, mount, $, num, pct, datetime, loading, empty, toast, errorTo
 import { readableTags } from '../tags.js';
 
 const STATUS = {
-  draft: ['Draft', 'text-bg-light border'],
-  active: ['Active', 'text-bg-success'],
-  paused: ['Paused', 'text-bg-warning'],
+  draft: ['Draft', 'badge-neutral'],
+  active: ['Active', 'badge-success'],
+  paused: ['Paused', 'badge-warning'],
 };
 const badge = (s) => html`<span class="badge ${STATUS[s][1]}">${STATUS[s][0]}</span>`;
 const delayText = (h) => (!h ? 'straight away' : h % 24 === 0 ? `${h / 24} day${h === 24 ? '' : 's'}` : `${h} hour${h === 1 ? '' : 's'}`);
@@ -27,8 +27,8 @@ export async function render(el, ctx, [autoId]) {
     mount($('#t', el), html`<div class="table-responsive"><table class="table table-hover align-middle mb-0">
       <thead><tr><th>Automation</th><th>Status</th><th>Starts when someone joins</th><th class="num">Emails</th><th class="num">People in it</th><th class="num">Emails sent</th></tr></thead><tbody>
       ${data.map((a) => html`<tr class="row-link" data-href="#/automations/${a.id}"><td><a class="fw-semibold text-decoration-none" href="#/automations/${a.id}">${a.name}</a>
-          ${a.starts_from ? html`<div class="small text-muted-2">Since ${datetime(a.starts_from)}</div>` : ''}</td>
-        <td>${badge(a.status)}</td><td>${a.list_name || html`<span class="text-muted-2">–</span>`}</td>
+          ${a.starts_from ? html`<div class="small text-body-secondary">Since ${datetime(a.starts_from)}</div>` : ''}</td>
+        <td>${badge(a.status)}</td><td>${a.list_name || html`<span class="text-body-secondary">–</span>`}</td>
         <td class="num">${num(a.steps)}</td><td class="num">${num(a.enrolled)}</td><td class="num">${num(a.sent)}</td></tr>`)}
       </tbody></table></div>`);
   }
@@ -75,10 +75,10 @@ async function renderOne(el, ctx, id) {
           : a.status === 'paused' ? html`Paused: nobody new starts the series and nothing is sent. ${num(a.enrolled)} ${a.enrolled === 1 ? 'person is' : 'people are'} in it.`
             : 'Not started yet. Write the emails, send yourself a test of each, then start it.'}</p></div>
         <div class="d-flex gap-2 flex-wrap">
-          ${canWrite ? html`<button class="btn btn-light" data-act="rename"><i class="bi bi-pencil me-1"></i>Rename</button>` : ''}
-          ${canWrite && editable && !a.steps.some((s) => s.campaign.sent) ? html`<button class="btn btn-light" data-act="delete"><i class="bi bi-trash3 me-1"></i>Delete</button>` : ''}
+          ${canWrite ? html`<button class="btn btn-outline-light" data-act="rename"><i class="bi bi-pencil me-1"></i>Rename</button>` : ''}
+          ${canWrite && editable && !a.steps.some((s) => s.campaign.sent) ? html`<button class="btn btn-outline-light" data-act="delete"><i class="bi bi-trash3 me-1"></i>Delete</button>` : ''}
           ${canSend && a.status === 'active' ? html`<button class="btn btn-outline-primary" data-act="pause"><i class="bi bi-pause-fill me-1"></i>Pause</button>` : ''}
-          ${canSend && a.status !== 'active' ? html`<button class="btn btn-teal" data-act="activate"><i class="bi bi-play-fill me-1"></i>${a.status === 'paused' ? 'Resume' : 'Start automation'}</button>` : ''}
+          ${canSend && a.status !== 'active' ? html`<button class="btn btn-outline-primary" data-act="activate"><i class="bi bi-play-fill me-1"></i>${a.status === 'paused' ? 'Resume' : 'Start automation'}</button>` : ''}
         </div></div>
       ${a.status === 'active' ? html`<div class="alert-item info"><i class="bi bi-info-circle"></i><div>To change an email or the timing, pause the automation first. Emails that fall due while it is paused are sent when you resume.</div></div>` : ''}
       ${editable && problemCount ? html`<div class="alert-item warning" id="not-ready"><i class="bi bi-exclamation-triangle"></i><div>${problemCount} thing(s) to finish before the automation can ${a.status === 'paused' ? 'resume' : 'start'}${common.length ? ':' : ': see the emails below.'}
@@ -86,39 +86,39 @@ async function renderOne(el, ctx, id) {
       <div class="card mb-3"><div class="card-header">Trigger</div><div class="card-body d-flex gap-3 align-items-center flex-wrap">
         <i class="bi bi-person-plus fs-4 text-teal" aria-hidden="true"></i>
         <div class="flex-grow-1">When someone joins <strong>${a.list_name || '–'}</strong>${a.list_optin === 'double' ? ' (after confirming)' : ''}
-          <div class="small text-muted-2">${a.starts_from ? `People who joined after ${datetime(a.starts_from)}. Each person gets the series once; anyone who unsubscribes, is suppressed or leaves the list gets nothing more.`
+          <div class="small text-body-secondary">${a.starts_from ? `People who joined after ${datetime(a.starts_from)}. Each person gets the series once; anyone who unsubscribes, is suppressed or leaves the list gets nothing more.`
             : 'Only people who join after you start the automation. Each person gets the series once.'}</div></div>
-        ${canWrite && !a.starts_from ? html`<button class="btn btn-sm btn-light" data-act="list">Change list</button>` : ''}
+        ${canWrite && !a.starts_from ? html`<button class="btn btn-sm btn-outline-light" data-act="list">Change list</button>` : ''}
       </div></div>
       <ol class="list-unstyled automation-steps mb-3">${a.steps.map((s, i) => {
         const c = s.campaign;
         const problems = own(s.id);
         return html`<li class="automation-step">
-          <div class="automation-wait small text-muted-2"><i class="bi bi-hourglass-split me-1"></i>${i === 0 ? (s.delay_hours ? `Wait ${delayText(s.delay_hours)} after joining` : 'Straight after joining') : `Wait ${delayText(s.delay_hours)} after email ${i}`}
+          <div class="automation-wait small text-body-secondary"><i class="bi bi-hourglass-split me-1"></i>${i === 0 ? (s.delay_hours ? `Wait ${delayText(s.delay_hours)} after joining` : 'Straight after joining') : `Wait ${delayText(s.delay_hours)} after email ${i}`}
             ${canWrite && editable ? html`<button type="button" class="btn btn-link btn-sm p-0 ms-2 align-baseline" data-delay="${s.id}">Change</button>` : ''}</div>
           <div class="card"><div class="card-body">
             <div class="d-flex gap-2 align-items-start flex-wrap">
-              <div class="flex-grow-1 min-w-0"><div class="small text-muted-2">Email ${s.position}</div>
-                <div class="fw-semibold text-break">${c.subject ? readableTags(c.subject) : html`<span class="text-muted-2">No subject yet</span>`}</div></div>
+              <div class="flex-grow-1 min-w-0"><div class="small text-body-secondary">Email ${s.position}</div>
+                <div class="fw-semibold text-break">${c.subject ? readableTags(c.subject) : html`<span class="text-body-secondary">No subject yet</span>`}</div></div>
               <div class="d-flex gap-1 flex-wrap">
                 ${canWrite && editable ? html`<a class="btn btn-sm btn-outline-primary" href="#/campaigns/${c.id}/edit"><i class="bi bi-pencil me-1"></i>Edit email</a>` : ''}
-                <a class="btn btn-sm btn-light" href="/api/campaigns/${c.id}/preview" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>View</a>
-                ${c.targeted ? html`<a class="btn btn-sm btn-light" href="#/campaigns/${c.id}"><i class="bi bi-bar-chart me-1"></i>Report</a>` : ''}
-                ${canWrite && editable && a.steps.length > 1 && !c.targeted ? html`<button type="button" class="btn btn-sm btn-light" data-remove="${s.id}" aria-label="Remove email ${s.position}"><i class="bi bi-trash3"></i></button>` : ''}
+                <a class="btn btn-sm btn-outline-light" href="/api/v1/campaigns/${c.id}/preview" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>View</a>
+                ${c.targeted ? html`<a class="btn btn-sm btn-outline-light" href="#/campaigns/${c.id}"><i class="bi bi-bar-chart me-1"></i>Report</a>` : ''}
+                ${canWrite && editable && a.steps.length > 1 && !c.targeted ? html`<button type="button" class="btn btn-sm btn-outline-light" data-remove="${s.id}" aria-label="Remove email ${s.position}"><i class="bi bi-trash3"></i></button>` : ''}
               </div></div>
-            ${problems.length ? html`<ul class="small mb-0 mt-2 ps-3 text-warning-emphasis">${problems.map((p) => html`<li>${p}</li>`)}</ul>` : ''}
+            ${problems.length ? html`<ul class="small mb-0 mt-2 ps-3 text-warning">${problems.map((p) => html`<li>${p}</li>`)}</ul>` : ''}
             ${c.targeted || s.waiting ? html`<div class="row g-2 mt-2 small automation-stats">
-              <div class="col-6 col-md"><div class="text-muted-2">Sent</div><div class="fw-semibold">${num(c.sent)}</div></div>
-              <div class="col-6 col-md"><div class="text-muted-2">Opened</div><div class="fw-semibold">${num(c.unique_opens)} <span class="fw-normal text-muted-2">${pct(c.rates.open)}</span></div></div>
-              <div class="col-6 col-md"><div class="text-muted-2">Clicked</div><div class="fw-semibold">${num(c.unique_clicks)} <span class="fw-normal text-muted-2">${pct(c.rates.click)}</span></div></div>
-              <div class="col-6 col-md"><div class="text-muted-2">Unsubscribed</div><div class="fw-semibold">${num(c.unsubscribes)}</div></div>
-              <div class="col-6 col-md"><div class="text-muted-2">Not sent</div><div class="fw-semibold">${num(c.failed + c.skipped)}</div></div>
-              <div class="col-6 col-md"><div class="text-muted-2" title="In the series, not yet due or waiting to be sent">Still to come</div><div class="fw-semibold">${num(s.waiting + c.pending)}</div></div>
+              <div class="col-6 col-md"><div class="text-body-secondary">Sent</div><div class="fw-semibold">${num(c.sent)}</div></div>
+              <div class="col-6 col-md"><div class="text-body-secondary">Opened</div><div class="fw-semibold">${num(c.unique_opens)} <span class="fw-normal text-body-secondary">${pct(c.rates.open)}</span></div></div>
+              <div class="col-6 col-md"><div class="text-body-secondary">Clicked</div><div class="fw-semibold">${num(c.unique_clicks)} <span class="fw-normal text-body-secondary">${pct(c.rates.click)}</span></div></div>
+              <div class="col-6 col-md"><div class="text-body-secondary">Unsubscribed</div><div class="fw-semibold">${num(c.unsubscribes)}</div></div>
+              <div class="col-6 col-md"><div class="text-body-secondary">Not sent</div><div class="fw-semibold">${num(c.failed + c.skipped)}</div></div>
+              <div class="col-6 col-md"><div class="text-body-secondary" title="In the series, not yet due or waiting to be sent">Still to come</div><div class="fw-semibold">${num(s.waiting + c.pending)}</div></div>
             </div>` : ''}
           </div></div></li>`;
       })}</ol>
       ${canWrite && editable ? html`<button class="btn btn-outline-primary" data-act="add"><i class="bi bi-plus-lg me-1"></i>Add an email</button>` : ''}
-      ${canWrite && !editable ? html`<div class="small text-muted-2">Pause the automation to add or change emails.</div>` : ''}`);
+      ${canWrite && !editable ? html`<div class="small text-body-secondary">Pause the automation to add or change emails.</div>` : ''}`);
   }
 
   const delayModal = (title, current, submitLabel, onSave) => formModal({

@@ -7,16 +7,16 @@ export async function render(el, ctx) {
   const canWrite = ctx.can('campaigns:write');
   let q = '';
   mount(el, html`<div class="page-head"><div><h1>Images</h1>
-      <p>Your logos, banners and product photos. Uploads are resized for email and compressed automatically, then stored safely in MailHarbor (and included in backups).</p></div></div>
+      <p>Your logos, banners and product photos. Uploads are resized for email and compressed automatically, then stored safely in Axiom Mail (and included in backups).</p></div></div>
     ${canWrite ? html`<div class="img-drop mb-3" id="drop">
       <i class="bi bi-cloud-arrow-up fs-3"></i>
       <div><label class="btn btn-primary mb-0" for="file"><i class="bi bi-upload me-1"></i>Upload images</label>
         <input class="visually-hidden" type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
-        <span class="small text-muted-2 ms-2">or drag and drop up to 10 at a time. JPG, PNG, GIF or WebP, up to 15 MB each.</span></div>
+        <span class="small text-body-secondary ms-2">or drag and drop up to 10 at a time. JPG, PNG, GIF or WebP, up to 15 MB each.</span></div>
     </div>` : ''}
     <div class="card"><div class="card-body border-bottom d-flex flex-wrap gap-2 align-items-center">
       <input class="form-control search mw-520" id="q" placeholder="Search by name" aria-label="Search images">
-      <span class="small text-muted-2 ms-auto" id="usage"></span></div>
+      <span class="small text-body-secondary ms-auto" id="usage"></span></div>
       <div class="card-body" id="grid">${loading()}</div></div>`);
 
   async function load() {
@@ -31,8 +31,8 @@ export async function render(el, ctx) {
     }
     mount($('#grid', el), html`<div class="img-grid">${r.data.map((i) => html`<div class="img-item">${imageCard(i)}
       <div class="img-actions">
-        <button class="btn btn-sm btn-light" data-copy="${i.url}" title="Copy the image address"><i class="bi bi-link-45deg me-1"></i>Copy link</button>
-        ${canWrite ? html`<button class="btn btn-sm btn-light" data-del="${i.id}" data-name="${i.name}" aria-label="Delete ${i.name}"><i class="bi bi-trash3"></i></button>` : ''}
+        <button class="btn btn-sm btn-outline-light" data-copy="${i.url}" title="Copy the image address"><i class="bi bi-link-45deg me-1"></i>Copy link</button>
+        ${canWrite ? html`<button class="btn btn-sm btn-outline-light" data-del="${i.id}" data-name="${i.name}" aria-label="Delete ${i.name}"><i class="bi bi-trash3"></i></button>` : ''}
       </div></div>`)}</div>`);
   }
 

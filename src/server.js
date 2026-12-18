@@ -40,11 +40,16 @@ async function main() {
   }
   if (config.isProd && !config.statusToken) logger.warn('STATUS_TOKEN is not set: /version is public');
 
+  // The email product: one-time data steps, then the loops that send, schedule and read the mailboxes.
+  const { mailRuntime } = app.locals.services;
+  await mailRuntime.start();
+  if (!config.mail.workers) logger.warn('WORKERS=false: this instance serves pages only and sends nothing');
+
   const server = app.listen(config.port, '0.0.0.0', () => {
     logger.info('listening', { port: config.port, appVersion: config.appVersion, shellVersion: config.shellVersion });
   });
-  server.requestTimeout = 30_000;
-  server.headersTimeout = 35_000;
+  server.requestTimeout = 10 * 60_000; // large exports and imports
+  server.headersTimeout = 65_000;
   server.keepAliveTimeout = 65_000; // longer than the proxy's idle timeout, so the proxy closes idle connections first
 
   let shuttingDown = false;
@@ -54,12 +59,15 @@ async function main() {
     logger.info('shutting down', { signal });
     licence.stop();
     mail.stop();
-    const force = setTimeout(() => process.exit(1), 10_000);
+    const force = setTimeout(() => process.exit(1), 25_000);
     force.unref();
     server.close(async () => {
+      // Let the email in hand finish and an import that is being saved complete before the database closes.
+      await mailRuntime.stop().catch((err) => logger.error('email runtime did not stop cleanly', { err }));
       await pool.end().catch(() => {});
       process.exit(0);
     });
+    server.closeIdleConnections?.();
   };
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));

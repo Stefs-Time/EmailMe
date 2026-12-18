@@ -5,8 +5,8 @@
 module.exports = Object.freeze({
   // This app's code from the Axiom back office (Admin → Licensing → Register an app), e.g. 'gate-access'.
   // 2 to 40 lowercase letters, digits and hyphens. It never changes once the app is registered.
-  // The framework itself is not a licensed app, so it is empty here: every app made from the framework sets it.
-  appCode: '',
+  // Axiom Mail must be registered under exactly this code before a deployment is given a LICENCE_KEY.
+  appCode: 'axiom-mail',
 
   // The back office that signs licence answers. Every Axiom app uses the same one.
   issuer: 'https://web.axiom-it.co.za',

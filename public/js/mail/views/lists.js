@@ -15,12 +15,12 @@ export async function render(el, ctx) {
       <thead><tr><th>List</th><th>Opt-in</th><th class="num">Members</th><th class="num">Confirmed</th><th class="num">Unconfirmed</th><th class="num">Unsubscribed</th><th class="num">Will receive</th><th>Created</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
       ${lists.map((l) => html`<tr>
         <td><a class="fw-semibold" href="#/contacts?list_id=${l.id}">${l.name}</a>
-          ${l.description ? html`<div class="small text-muted-2">${l.description}</div>` : ''}</td>
-        <td>${l.optin === 'double' ? html`<span class="badge text-bg-info">Double</span>` : html`<span class="badge text-bg-light">Single</span>`}</td>
+          ${l.description ? html`<div class="small text-body-secondary">${l.description}</div>` : ''}</td>
+        <td>${l.optin === 'double' ? html`<span class="badge badge-info">Double</span>` : html`<span class="badge badge-neutral">Single</span>`}</td>
         <td class="num">${num(l.total)}</td><td class="num">${num(l.confirmed)}</td><td class="num">${num(l.unconfirmed)}</td>
         <td class="num">${num(l.unsubscribed)}</td><td class="num fw-semibold">${num(l.eligible)}</td><td class="small">${date(l.created_at)}</td>
-        <td class="text-end text-nowrap">${canWrite ? html`<button class="btn btn-sm btn-light" data-edit="${l.id}" aria-label="Edit ${l.name}"><i class="bi bi-pencil"></i></button>` : ''}
-          ${ctx.can('lists:delete') ? html`<button class="btn btn-sm btn-light text-danger" data-del="${l.id}" aria-label="Delete ${l.name}"><i class="bi bi-trash3"></i></button>` : ''}</td></tr>`)}
+        <td class="text-end text-nowrap">${canWrite ? html`<button class="btn btn-sm btn-outline-light" data-edit="${l.id}" aria-label="Edit ${l.name}"><i class="bi bi-pencil"></i></button>` : ''}
+          ${ctx.can('lists:delete') ? html`<button class="btn btn-sm btn-outline-light text-danger" data-del="${l.id}" aria-label="Delete ${l.name}"><i class="bi bi-trash3"></i></button>` : ''}</td></tr>`)}
       </tbody></table></div>`);
   }
 
@@ -32,7 +32,7 @@ export async function render(el, ctx) {
         <label class="form-label">Opt-in</label><select class="form-select" name="optin">
           <option value="single" ${l.optin !== 'double' ? raw('selected') : ''}>Single opt-in: contacts are subscribed straight away</option>
           <option value="double" ${l.optin === 'double' ? raw('selected') : ''}>Double opt-in: contacts must confirm by email first</option></select>
-        <div class="form-text">With double opt-in, MailHarbor emails each new member a confirmation link; they receive campaigns once confirmed.</div>`,
+        <div class="form-text">With double opt-in, Axiom Mail emails each new member a confirmation link; they receive campaigns once confirmed.</div>`,
       onSubmit: async (fd) => {
         const body = { name: fd.get('name'), description: fd.get('description'), optin: fd.get('optin'), tags: l.tags || [] };
         if (l.id) await put(`/lists/${l.id}`, body); else await post('/lists', body);

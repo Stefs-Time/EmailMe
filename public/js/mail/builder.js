@@ -39,7 +39,7 @@ const DEFAULTS = {
   content: {},
 };
 /**
- * Where a button or link can go. Everything except "url" is a MailHarbor page:
+ * Where a button or link can go. Everything except "url" is a Axiom Mail page:
  * each recipient gets their own link automatically when the email is sent.
  */
 export const DESTINATIONS = [
@@ -107,12 +107,12 @@ export function createBuilder(root, initial, { onChange, customTags = [], theme 
       </div></div>
       <div class="bb-stage">
         <div class="bb-bar">
-          <button type="button" class="btn btn-sm btn-light" id="bb-undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
-          <button type="button" class="btn btn-sm btn-light" id="bb-redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled><i class="bi bi-arrow-clockwise"></i></button>
-          <span class="small text-muted-2 ms-2 d-none d-xxl-inline">Drag blocks in · click to edit · type directly in the email</span>
+          <button type="button" class="btn btn-sm btn-outline-light" id="bb-undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-light" id="bb-redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled><i class="bi bi-arrow-clockwise"></i></button>
+          <span class="small text-body-secondary ms-2 d-none d-xxl-inline">Drag blocks in · click to edit · type directly in the email</span>
         </div>
         <div class="bb-tagrow">${tagBar({ custom: customTags, label: 'Personalise:' })}
-          <div class="small text-muted-2 mt-1">Click in a heading, text or button, then click a field to insert it. The preview shows real names.</div></div>
+          <div class="small text-body-secondary mt-1">Click in a heading, text or button, then click a field to insert it. The preview shows real names.</div></div>
         <div class="bb-canvas-wrap"><div class="bb-canvas"><div class="bb-list" data-list="root" aria-label="Email content"></div></div></div>
       </div>
       <aside class="bb-props" aria-label="Block settings"><div class="bb-props-inner"></div></aside>
@@ -219,13 +219,13 @@ export function createBuilder(root, initial, { onChange, customTags = [], theme 
         const link = p.link || 'url';
         if (link === 'url' && !p.url) {
           const warn = document.createElement('div');
-          warn.className = 'bb-hint text-warning-emphasis';
+          warn.className = 'bb-hint text-warning';
           warn.textContent = 'Choose where this button goes in the panel →';
           body.append(warn);
         } else if (link !== 'url') {
           const note = document.createElement('div');
           note.className = 'bb-hint';
-          note.textContent = `Goes to: ${DEST[link].label} (MailHarbor creates each person's link)`;
+          note.textContent = `Goes to: ${DEST[link].label} (Axiom Mail creates each person's link)`;
           body.append(note);
         }
         break;
@@ -329,7 +329,7 @@ export function createBuilder(root, initial, { onChange, customTags = [], theme 
     <div class="form-text">${stored && shown !== (name === 'bg' ? brand : headingColour) ? html`<button type="button" class="btn btn-link btn-sm p-0" data-brand="${name}">Use brand colour</button>` : 'Brand colour'}</div></div>`;
   const numberField = (name, value, lbl, min, max, step = 1) => html`<div class="col-6"><label class="form-label small">${lbl}</label><input type="number" class="form-control form-control-sm" data-prop="${name}" value="${value}" min="${min}" max="${max}" step="${step}"></div>`;
   const alignField = (value) => html`<div class="col-12"><span class="form-label small d-block">Alignment</span><div class="btn-group btn-group-sm w-100" role="group" aria-label="Alignment">
-    ${['left', 'center', 'right'].map((a) => html`<button type="button" class="btn btn-outline-secondary ${value === a ? 'active' : ''}" data-align="${a}" aria-pressed="${value === a}" aria-label="Align ${a}"><i class="bi bi-text-${a === 'center' ? 'center' : a}"></i></button>`)}</div></div>`;
+    ${['left', 'center', 'right'].map((a) => html`<button type="button" class="btn btn-outline-light ${value === a ? 'active' : ''}" data-align="${a}" aria-pressed="${value === a}" aria-label="Align ${a}"><i class="bi bi-text-${a === 'center' ? 'center' : a}"></i></button>`)}</div></div>`;
   const bgField = (p, key = 'bg') => html`<div class="col-12"><div class="form-check form-switch small"><input class="form-check-input" type="checkbox" role="switch" id="bb-bg-on" data-bg-toggle="${key}" ${p[key] ? raw('checked') : ''}><label class="form-check-label" for="bb-bg-on">Background colour</label></div>
     ${p[key] ? html`<input type="color" class="form-control form-control-color w-100 mt-1" data-prop="${key}" value="${p[key]}" aria-label="Background colour">` : ''}</div>`;
 
@@ -353,13 +353,13 @@ export function createBuilder(root, initial, { onChange, customTags = [], theme 
       case 'text':
         fields = html`<div class="col-12"><span class="form-label small d-block">Format selected text</span>
           <div class="btn-toolbar gap-1 bb-format" role="toolbar" aria-label="Text formatting">
-            <button type="button" class="btn btn-sm btn-light" data-cmd="bold" aria-label="Bold" title="Bold"><i class="bi bi-type-bold"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-cmd="italic" aria-label="Italic" title="Italic"><i class="bi bi-type-italic"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-cmd="underline" aria-label="Underline" title="Underline"><i class="bi bi-type-underline"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-cmd="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list"><i class="bi bi-list-ul"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-cmd="insertOrderedList" aria-label="Numbered list" title="Numbered list"><i class="bi bi-list-ol"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-link aria-label="Add link" title="Add link"><i class="bi bi-link-45deg"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-cmd="unlink" aria-label="Remove link" title="Remove link"><i class="bi bi-link"></i><i class="bi bi-x-lg small"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-cmd="bold" aria-label="Bold" title="Bold"><i class="bi bi-type-bold"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-cmd="italic" aria-label="Italic" title="Italic"><i class="bi bi-type-italic"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-cmd="underline" aria-label="Underline" title="Underline"><i class="bi bi-type-underline"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-cmd="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list"><i class="bi bi-list-ul"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-cmd="insertOrderedList" aria-label="Numbered list" title="Numbered list"><i class="bi bi-list-ol"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-link aria-label="Add link" title="Add link"><i class="bi bi-link-45deg"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-cmd="unlink" aria-label="Remove link" title="Remove link"><i class="bi bi-link"></i><i class="bi bi-x-lg small"></i></button>
           </div></div>
           ${alignField(p.align)}${colorField('color', p.color, 'Text colour')}${numberField('size', p.size, 'Text size (px)', 12, 22)}${numberField('pad', p.pad, 'Spacing (px)', 0, 64)}${bgField(p)}`;
         break;
@@ -402,7 +402,7 @@ export function createBuilder(root, initial, { onChange, customTags = [], theme 
       default: fields = '';
     }
     mount(props, html`<div class="bb-props-head"><strong>${LABEL[b.type]}</strong>
-        <button type="button" class="btn btn-sm btn-link text-muted-2 ms-auto" data-deselect>Done</button></div>
+        <button type="button" class="btn btn-sm btn-link text-body-secondary ms-auto" data-deselect>Done</button></div>
       <div class="row g-2">${fields}</div>
       <div class="alert alert-warning small py-2 px-2 mt-2 mb-0 d-none" data-contrast role="status"></div>`);
     updateContrast();

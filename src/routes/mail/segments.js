@@ -40,9 +40,9 @@ function segmentRoutes({ pool }) {
 
   r.get('/', requirePermission('contacts:read'), async (_req, res) => {
     const { rows } = await pool.query(
-      `SELECT s.id, s.name, s.description, s.rules, s.created_at, s.updated_at, u.name AS created_by_name,
+      `SELECT s.id, s.name, s.description, s.rules, s.created_at, s.updated_at, u.full_name AS created_by_name,
               (SELECT COUNT(*)::int FROM portal.campaigns c WHERE c.segment_id = s.id) AS used_by
-         FROM portal.segments s LEFT JOIN portal.users u ON u.id = s.created_by ORDER BY LOWER(s.name)`);
+         FROM portal.segments s LEFT JOIN users u ON u.id = s.created_by ORDER BY LOWER(s.name)`);
     const data = [];
     for (const s of rows) data.push({ ...s, counts: await countFor(pool, s.rules) });
     res.json({ success: true, data });

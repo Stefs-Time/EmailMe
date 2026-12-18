@@ -6,7 +6,7 @@ const emails = require('../content/emails');
 
 function authRoutes({ config, users, audit, limiters, loginThrottle, mail }) {
   const router = express.Router();
-  const home = '/';
+  const home = require('../content/app').homePath;
 
   router.get('/login', (req, res) => {
     if (req.user) return res.redirect(home);

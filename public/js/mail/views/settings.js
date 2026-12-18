@@ -25,7 +25,7 @@ export async function render(el, ctx, [tabArg]) {
         <div class="col-md-4"><label class="form-label" for="${px}-folder">Folder</label><input class="form-control" id="${px}-folder" name="${px}_folder" value="${box.folder}"></div>
         <div class="col-md-4"><label class="form-label" for="${px}-int">Check every (minutes)</label><input class="form-control" id="${px}-int" name="${px}_interval" type="number" min="1" max="1440" value="${box.interval_minutes}"></div>
         <div class="col-md-4"><label class="form-label" for="${px}-after">After processing</label><select class="form-select" id="${px}-after" name="${px}_after">
-          <option value="move" ${box.after === 'move' ? raw('selected') : ''}>Move to "MailHarbor-Processed"</option><option value="delete" ${box.after === 'delete' ? raw('selected') : ''}>Delete</option></select></div>
+          <option value="move" ${box.after === 'move' ? raw('selected') : ''}>Move to "Axiom-Mail-Processed"</option><option value="delete" ${box.after === 'delete' ? raw('selected') : ''}>Delete</option></select></div>
       </div>
       <button type="button" class="btn btn-outline-primary mt-3" id="${px}-test" data-kind="${px === 'rm' ? 'replies' : 'bounce'}">Test connection</button><span id="${px}-result" class="ms-2 small"></span>`;
   const check = (v) => (v ? raw('checked') : '');
@@ -39,15 +39,15 @@ export async function render(el, ctx, [tabArg]) {
         <div class="form-text">Required before sending: every marketing email must identify the sender.</div></div>
       <div class="col-12"><label class="form-label">Public web address</label>
         <input class="form-control" name="public_url" type="url" value="${s.public_url}" placeholder="${s.effective_public_url || 'https://mail.example.co.za'}" ${s.public_url_locked ? raw('disabled') : ''}>
-        <div class="form-text">${s.public_url_locked ? html`Set by MailHarbor for your service: <strong>${s.effective_public_url}</strong>. Contact support to change it.` : s.public_url || !s.effective_public_url ? 'Used in unsubscribe, tracking and "view in browser" links. Must be https:// in production.' : html`Leave empty to use the hosting platform's address (<strong>${s.effective_public_url}</strong>), or enter your custom domain.`}</div></div>
+        <div class="form-text">${s.public_url_locked ? html`Set by Axiom Mail for your service: <strong>${s.effective_public_url}</strong>. Contact support to change it.` : s.public_url || !s.effective_public_url ? 'Used in unsubscribe, tracking and "view in browser" links. Must be https:// in production.' : html`Leave empty to use the hosting platform's address (<strong>${s.effective_public_url}</strong>), or enter your custom domain.`}</div></div>
     </div></div></div>`,
     design: html`<div class="row g-3">
       <div class="col-xl-5"><div class="card"><div class="card-body"><div class="row g-3">
-        <div class="col-12"><p class="small text-muted-2 mb-0">Every email uses this design: your logo or name at the top, the campaign in a white card, and a footer with your
+        <div class="col-12"><p class="small text-body-secondary mb-0">Every email uses this design: your logo or name at the top, the campaign in a white card, and a footer with your
           address and the unsubscribe and preferences links. Campaigns only contain their content. Sent campaigns keep the design they were sent with.</p></div>
-        <div class="col-12"><label class="form-label" for="d-logo">Logo <span class="text-muted-2 small">(optional; without one, your organisation name is shown)</span></label>
+        <div class="col-12"><label class="form-label" for="d-logo">Logo <span class="text-body-secondary small">(optional; without one, your organisation name is shown)</span></label>
           <div class="input-group"><input class="form-control" id="d-logo" name="email_logo_url" type="url" value="${s.email_logo_url}" placeholder="https://…">
-            <button class="btn btn-outline-secondary" type="button" id="d-pick"><i class="bi bi-images me-1"></i>Images</button></div></div>
+            <button class="btn btn-outline-light" type="button" id="d-pick"><i class="bi bi-images me-1"></i>Images</button></div></div>
         <div class="col-6"><label class="form-label" for="d-lw">Logo width (px)</label><input class="form-control" id="d-lw" name="email_logo_width" type="number" min="40" max="300" value="${s.email_logo_width}"></div>
         <div class="col-6"><label class="form-label" for="d-al">Header position</label><select class="form-select" id="d-al" name="email_header_align">
           ${[['left', 'Left'], ['center', 'Centred']].map(([k, l]) => html`<option value="${k}" ${s.email_header_align === k ? raw('selected') : ''}>${l}</option>`)}</select></div>
@@ -63,14 +63,14 @@ export async function render(el, ctx, [tabArg]) {
         <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="d-prefs" name="email_show_preferences" ${check(s.email_show_preferences)}><label class="form-check-label" for="d-prefs">Show a "Manage preferences" link in the footer</label></div>
           <div class="form-text">The unsubscribe and "View in browser" links are always included.</div></div>
       </div></div></div></div>
-      <div class="col-xl-7"><div class="card"><div class="card-header">Preview <span class="small text-muted-2">· updates as you change the design (not saved until you press Save)</span></div>
+      <div class="col-xl-7"><div class="card"><div class="card-header">Preview <span class="small text-body-secondary">· updates as you change the design (not saved until you press Save)</span></div>
         <div class="card-body p-2"><iframe id="d-preview" class="design-preview" title="Email design preview" sandbox="allow-popups"></iframe></div></div></div>
     </div>`,
     sending: html`<div class="card mb-3"><div class="card-header">Sender</div><div class="card-body"><div class="row g-3">
       <div class="col-md-6"><label class="form-label">From name</label><input class="form-control" name="from_name" value="${s.from_name}" maxlength="120"></div>
       <div class="col-md-6"><label class="form-label">From address</label><input class="form-control" name="from_email" type="email" value="${s.from_email}">
         <div class="form-text">Your SMTP account must be allowed to send as this address, and its domain needs SPF, DKIM and DMARC.</div></div>
-      <div class="col-md-6"><label class="form-label">Reply-to</label><div class="form-control-plaintext">${s.reply_to || html`<span class="text-muted-2">the From address</span>`}
+      <div class="col-md-6"><label class="form-label">Reply-to</label><div class="form-control-plaintext">${s.reply_to || html`<span class="text-body-secondary">the From address</span>`}
         <a class="small ms-1" href="#/settings/replies">Change under Replies</a></div></div>
     </div></div></div>
     <div class="card mb-3"><div class="card-header">Speed &amp; tracking</div><div class="card-body"><div class="row g-3">
@@ -86,7 +86,7 @@ export async function render(el, ctx, [tabArg]) {
         <div class="form-text">Visits from your emails then show up in Google Analytics as <span class="mono">source / medium</span> with the campaign's name. Each campaign can switch this off or use its own name.</div></div>
       <div class="col-md-4"><label class="form-label">utm_source</label><input class="form-control" name="utm_source" maxlength="60" value="${s.utm_source}"></div>
       <div class="col-md-4"><label class="form-label">utm_medium</label><input class="form-control" name="utm_medium" maxlength="60" value="${s.utm_medium}"></div>
-      <div class="col-md-4"><label class="form-label">Only for these websites <span class="text-muted-2 small">(optional)</span></label><input class="form-control" name="utm_domains" maxlength="500" value="${s.utm_domains}" placeholder="acme.co.za, shop.acme.co.za">
+      <div class="col-md-4"><label class="form-label">Only for these websites <span class="text-body-secondary small">(optional)</span></label><input class="form-control" name="utm_domains" maxlength="500" value="${s.utm_domains}" placeholder="acme.co.za, shop.acme.co.za">
         <div class="form-text">Leave empty to tag every web link.</div></div>
     </div></div></div>
     <div class="card"><div class="card-header">Your mail server (SMTP)</div><div class="card-body">
@@ -118,10 +118,10 @@ export async function render(el, ctx, [tabArg]) {
     replies: html`<div class="card mb-3"><div class="card-header">Where replies go</div><div class="card-body"><div class="row g-3">
       <div class="col-md-6"><label class="form-label" for="r-to">Reply-To address</label><input class="form-control" id="r-to" name="reply_to" type="email" value="${s.reply_to}" placeholder="replies@yourdomain.co.za">
         <div class="form-text">When someone presses Reply on a campaign, their email goes here. Use the address of the mailbox below so replies arrive in the
-          <a href="#/inbox">Inbox</a>. Empty: replies go to the From address (${s.from_email || 'not set'}), outside MailHarbor.</div></div>
+          <a href="#/inbox">Inbox</a>. Empty: replies go to the From address (${s.from_email || 'not set'}), outside Axiom Mail.</div></div>
     </div></div></div>
     <div class="card mb-3"><div class="card-header d-flex align-items-center">Replies mailbox (IMAP)
-      ${rm.enabled ? html`<button type="button" class="btn btn-sm btn-light ms-auto" id="rm-poll"><i class="bi bi-arrow-repeat me-1"></i>Check now</button>` : ''}</div><div class="card-body">
+      ${rm.enabled ? html`<button type="button" class="btn btn-sm btn-outline-light ms-auto" id="rm-poll"><i class="bi bi-arrow-repeat me-1"></i>Check now</button>` : ''}</div><div class="card-body">
       ${imapFields('rm', rm, 'Collect replies from this mailbox into the Inbox')}
       <div class="alert alert-info small mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Every email in this folder is collected: replies appear in the Inbox, linked to the contact and the campaign
         they answer; out-of-office messages are filed separately; delivery reports are recorded as bounces. Use a mailbox dedicated to campaign replies
@@ -145,14 +145,14 @@ export async function render(el, ctx, [tabArg]) {
         <div class="form-text">After this many temporary failures (with no click in between) the address is suppressed.</div></div>
     </div></div></div>
     <div class="card mb-3"><div class="card-header d-flex align-items-center">Bounce mailbox (IMAP)
-      ${m.enabled ? html`<button type="button" class="btn btn-sm btn-light ms-auto" id="mb-poll"><i class="bi bi-arrow-repeat me-1"></i>Check now</button>` : ''}</div><div class="card-body">
+      ${m.enabled ? html`<button type="button" class="btn btn-sm btn-outline-light ms-auto" id="mb-poll"><i class="bi bi-arrow-repeat me-1"></i>Check now</button>` : ''}</div><div class="card-body">
       ${imapFields('mb', m, 'Read bounce notifications from this mailbox')}
       <div class="alert alert-warning small mt-3 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Every message in this folder is processed: delivery reports become bounces, and emails from people go to the <a href="#/inbox">Inbox</a>. Never connect a personal inbox.</div>
     </div></div>
     <div class="card"><div class="card-header">Provider webhook (optional)</div><div class="card-body small">
       <p>If your email provider can post bounce or complaint events, point it at this address (POST, JSON: <code>{"email","type":"hard|soft|complaint","reason","message_id"}</code>):</p>
-      <div class="input-group"><input class="form-control mono" readonly value="${webhookUrl}" aria-label="Webhook URL"><button class="btn btn-outline-secondary" type="button" id="wh-copy">Copy</button>
-        <button class="btn btn-outline-secondary" type="button" id="wh-rotate">New token</button></div>
+      <div class="input-group"><input class="form-control mono" readonly value="${webhookUrl}" aria-label="Webhook URL"><button class="btn btn-outline-light" type="button" id="wh-copy">Copy</button>
+        <button class="btn btn-outline-light" type="button" id="wh-rotate">New token</button></div>
     </div></div>`,
     compliance: html`<div class="card mb-3"><div class="card-header">Unsubscribes</div><div class="card-body">
       <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="gu" name="global_unsubscribe" ${check(s.global_unsubscribe)}><label class="form-check-label" for="gu">An unsubscribe stops <strong>all</strong> marketing (recommended under POPIA)</label></div>
@@ -160,14 +160,14 @@ export async function render(el, ctx, [tabArg]) {
     </div></div>
     <div class="card"><div class="card-header">Backups</div><div class="card-body">
       <label class="form-label">Alert when no successful backup in (hours, 0 = off)</label><input class="form-control mw-200" name="backup_stale_hours" type="number" min="0" max="744" value="${s.backup_stale_hours}">
-      <div class="form-text">MailHarbor backs up your database every day. This only controls when a missing backup is flagged on System health (26 is a good value).</div>
+      <div class="form-text">Axiom Mail backs up your database every day. This only controls when a missing backup is flagged on System health (26 is a good value).</div>
     </div></div>`,
   };
 
-  mount(el, html`<div class="page-head"><div><h1>Settings</h1><p>Organisation, email design, your mail server, replies, bounce handling and compliance. Hosting, the database and backups are managed by MailHarbor.</p></div></div>
+  mount(el, html`<div class="page-head"><div><h1>Settings</h1><p>Organisation, email design, your mail server, replies, bounce handling and compliance. Hosting, the database and backups are managed by Axiom Mail.</p></div></div>
     <ul class="nav nav-tabs mb-3">${TABS.map(([k, l]) => html`<li class="nav-item"><a class="nav-link ${k === tab ? 'active' : ''}" href="#/settings/${k}" ${k === tab ? raw('aria-current="page"') : ''}>${l}</a></li>`)}</ul>
     <form id="sf" novalidate>${sections[tab]}
-      <div class="mt-3 d-flex gap-2 align-items-center"><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save settings</button><span class="small text-muted-2" id="saved"></span></div></form>`);
+      <div class="mt-3 d-flex gap-2 align-items-center"><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save settings</button><span class="small text-body-secondary" id="saved"></span></div></form>`);
 
   const f = $('#sf', el);
   f.addEventListener('submit', async (e) => {
@@ -207,7 +207,7 @@ export async function render(el, ctx, [tabArg]) {
         const input = f.elements[k];
         if (input) q.set(k, input.type === 'checkbox' ? String(input.checked) : input.value.trim());
       }
-      preview.src = `/api/settings/email-preview?${q}`;
+      preview.src = `/api/v1/settings/email-preview?${q}`;
     };
     f.addEventListener('input', () => { clearTimeout(t); t = setTimeout(refresh, 400); });
     f.addEventListener('change', () => { clearTimeout(t); t = setTimeout(refresh, 100); });

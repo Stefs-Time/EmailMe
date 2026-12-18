@@ -2,7 +2,7 @@
 
 /**
  * Server-side request forgery (SSRF) protection for hosts that customers type in
- * (their SMTP server, bounce and replies mailboxes). MailHarbor connects to them
+ * (their SMTP server, bounce and replies mailboxes). Axiom Mail connects to them
  * from inside the hosting network, so an internal address could be used to probe
  * services that are not meant to be reachable (the database, platform metadata).
  *

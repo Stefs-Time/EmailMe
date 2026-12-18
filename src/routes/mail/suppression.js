@@ -4,7 +4,7 @@ const express = require('express');
 const { z } = require('zod');
 const { parse, notFound, validation, conflict, idParam } = require('../../services/mail/errors');
 const { requirePermission } = require('../../services/mail/permissions');
-const { withTransaction } = require('../../services/mail/db');
+const { withTransaction } = require('../../db');
 const { audit, recipientEvent } = require('../../services/mail/records');
 const { normalizeEmail, isValidEmail, emailHash } = require('../../services/mail/email');
 const { addSuppression, REASONS } = require('../../services/mail/suppression');
@@ -33,8 +33,8 @@ function suppressionRoutes({ pool }) {
     params.push(q.per_page, (q.page - 1) * q.per_page);
     const { rows } = await pool.query(
       `SELECT p.id, p.email, p.reason, p.source, p.details, p.contact_id, p.created_at, p.lifted_at, p.lift_reason,
-              u.name AS created_by_name, COUNT(*) OVER() AS total
-         FROM portal.suppressions p LEFT JOIN portal.users u ON u.id = p.created_by
+              u.full_name AS created_by_name, COUNT(*) OVER() AS total
+         FROM portal.suppressions p LEFT JOIN users u ON u.id = p.created_by
         ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
         ORDER BY p.created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`, params);
     res.json({ success: true, data: rows.map(({ total, ...x }) => x),

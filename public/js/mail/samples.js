@@ -9,16 +9,16 @@ const load = async (url) => { cache[url] ||= (await get(url)).data; return cache
 function gallery({ title, intro, submitLabel, items, note, onPick }) {
   formModal({
     title, submitLabel, size: 'modal-lg',
-    body: html`${intro ? html`<p class="small text-muted-2">${intro}</p>` : ''}
+    body: html`${intro ? html`<p class="small text-body-secondary">${intro}</p>` : ''}
       <fieldset><legend class="visually-hidden">Choose a starting design</legend>
       <div class="row g-2 sample-grid">${items.map((s, i) => html`<div class="col-sm-6">
         <input type="radio" class="btn-check" name="sample" id="smp-${s.id}" value="${s.id}" ${i === 0 ? raw('checked') : ''}>
         <label class="sample-card" for="smp-${s.id}">
           <i class="bi bi-${s.icon}" aria-hidden="true"></i>
-          <span><strong>${s.name}</strong><span class="d-block small text-muted-2">${s.description}</span>
+          <span><strong>${s.name}</strong><span class="d-block small text-body-secondary">${s.description}</span>
 </span>
         </label></div>`)}</div></fieldset>
-      ${note ? html`<p class="small text-muted-2 mt-3 mb-0">${note}</p>` : ''}`,
+      ${note ? html`<p class="small text-body-secondary mt-3 mb-0">${note}</p>` : ''}`,
     onSubmit: async (fd) => {
       const id = String(fd.get('sample') || items[0].id);
       return onPick(id, items.find((s) => s.id === id));

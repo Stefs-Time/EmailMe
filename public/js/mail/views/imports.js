@@ -6,7 +6,7 @@ const STATUS = { uploaded: 'Awaiting mapping', previewed: 'Awaiting confirmation
 export async function render(el, ctx) {
   let page = 1;
   mount(el, html`<div class="page-head"><div><h1>Import history</h1><p>Every import, who ran it and what happened to each row.</p></div>
-    ${ctx.can('imports:write') ? html`<a class="btn btn-teal" href="#/import"><i class="bi bi-cloud-arrow-up me-1"></i>New import</a>` : ''}</div>
+    ${ctx.can('imports:write') ? html`<a class="btn btn-outline-primary" href="#/import"><i class="bi bi-cloud-arrow-up me-1"></i>New import</a>` : ''}</div>
     <div class="card" id="t">${loading()}</div>`);
   async function load() {
     const r = await get(`/imports?page=${page}`);
@@ -23,8 +23,8 @@ export async function render(el, ctx) {
           <td class="num">${i.status === 'completed' ? num(excluded) : '–'}</td><td class="small">${i.created_by_name || '–'}</td>
           <td class="small text-nowrap">${datetime(i.created_at)}</td>
           <td class="text-end text-nowrap">${resumable ? html`<a class="btn btn-sm btn-outline-primary" href="#/import/${i.id}">Continue</a>` : ''}
-            ${resumable && i.status !== 'committing' ? html`<button class="btn btn-sm btn-light" data-cancel="${i.id}" data-file="${i.filename}">Cancel</button>` : ''}
-            ${i.status === 'completed' && ctx.can('exports:read') ? html`<button class="btn btn-sm btn-light" data-dl="${i.id}" title="Row report"><i class="bi bi-download"></i></button>` : ''}</td></tr>`;
+            ${resumable && i.status !== 'committing' ? html`<button class="btn btn-sm btn-outline-light" data-cancel="${i.id}" data-file="${i.filename}">Cancel</button>` : ''}
+            ${i.status === 'completed' && ctx.can('exports:read') ? html`<button class="btn btn-sm btn-outline-light" data-dl="${i.id}" title="Row report"><i class="bi bi-download"></i></button>` : ''}</td></tr>`;
       })}</tbody></table></div>${pager(r.meta, (p) => { page = p; load(); })}`);
   }
   el.addEventListener('click', (e) => {

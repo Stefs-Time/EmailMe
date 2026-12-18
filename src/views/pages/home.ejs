@@ -1,0 +1,54 @@
+<%- include('../partials/head') %>
+<header class="ax-hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <p class="ax-eyebrow mb-3"><%= app.name %></p>
+        <h1 class="ax-title mb-3"><span class="ax-gradient-text"><%= pitch.headline %></span></h1>
+        <p class="lead text-body-secondary mb-4"><%= pitch.summary %></p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-primary btn-lg" href="/login">Sign in<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          <a class="btn btn-outline-light btn-lg" href="mailto:<%= app.supportEmail %>">Talk to <%= app.company %></a>
+        </div>
+      </div>
+      <div class="col-lg-5 text-center d-none d-lg-block">
+        <img class="ax-hero-logo" src="/img/logo-full.webp" alt="The Axiom IT Solution logo: a silver and blue A with circuit lines, above the AXIOM IT SOLUTION wordmark" width="360" height="360">
+      </div>
+    </div>
+  </div>
+</header>
+<section class="ax-section">
+  <div class="container">
+    <div class="row g-4">
+      <% pitch.outcomes.forEach((o) => { %>
+      <div class="col-md-6 col-lg-3">
+        <div class="ax-card p-4 h-100">
+          <span class="ax-icon mb-3"><i class="bi bi-<%= o.icon %>" aria-hidden="true"></i></span>
+          <h2 class="h5"><%= o.title %></h2>
+          <p class="text-body-secondary mb-0"><%= o.text %></p>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<section class="ax-section">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-7">
+        <h2 class="ax-heading mb-3">What's included</h2>
+        <ul class="ax-check mb-0"><% pitch.includes.forEach((i) => { %><li><%= i %></li><% }) %></ul>
+      </div>
+      <div class="col-lg-5">
+        <div class="ax-card ax-card-hud p-4">
+          <h2 class="h5">Already have an account?</h2>
+          <p class="text-body-secondary">Sign in with the email address your administrator set up for you.</p>
+          <a class="btn btn-outline-primary" href="/login">Sign in</a>
+          <hr>
+          <p class="small text-body-secondary mb-0"><%= pitch.nextStep %> <a href="mailto:<%= app.supportEmail %>"><%= app.supportEmail %></a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

@@ -21,10 +21,10 @@ async function migrate(databaseUrl, { log = console.log, ssl = false } = {}) {
       name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
     const dir = path.join(__dirname, '..', 'migrations');
     const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.sql')).sort();
-    const { rows } = await client.query('SELECT name FROM schema_migrations');
-    const applied = new Set(rows.map((r) => r.name));
     for (const file of files) {
-      if (applied.has(file)) continue;
+      // Asked for each file, not once up front: a migration may mark later ones as applied (migrations/100).
+      const { rowCount } = await client.query('SELECT 1 FROM schema_migrations WHERE name = $1', [file]);
+      if (rowCount) continue;
       const sql = await fs.readFile(path.join(dir, file), 'utf8');
       try {
         await client.query('BEGIN');

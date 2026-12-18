@@ -360,7 +360,7 @@ function reportRoutes({ pool, settings, config }) {
       daily: daily.rows,
       totals: totals.rows[0],
       limits: { per_second: s.send_rate_per_second, per_hour: s.send_max_per_hour || null },
-      smtp: { host: config?.SMTP_HOST || null, port: config?.SMTP_PORT || null },
+      smtp: { host: config?.smtp?.host || null, port: config?.smtp?.port || null },
       actions: Object.fromEntries(actions.rows.map((a) => [a.event_type, a.n])),
       byCampaign: byCampaign.rows,
     } });

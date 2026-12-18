@@ -18,7 +18,7 @@ export async function render(el, ctx) {
       <select class="form-select" name="reason" aria-label="Reason">${options(REASONS, state.reason, { blank: 'All reasons' })}</select>
       <div class="form-check ms-2"><input class="form-check-input" type="checkbox" name="lifted" id="lifted"><label class="form-check-label" for="lifted">Include lifted</label></div>
     </form>
-    ${state.created_from || state.created_to ? html`<div class="mt-2 small" id="range-chip"><span class="badge text-bg-light border">Suppressed ${state.created_from ? `from ${state.created_from}` : ''} ${state.created_to ? `before ${state.created_to}` : ''}
+    ${state.created_from || state.created_to ? html`<div class="mt-2 small" id="range-chip"><span class="badge badge-neutral">Suppressed ${state.created_from ? `from ${state.created_from}` : ''} ${state.created_to ? `before ${state.created_to}` : ''}
       <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" id="range-clear" aria-label="Remove the date filter"><i class="bi bi-x-lg"></i></button></span></div>` : ''}</div><div id="t">${loading()}</div></div>`);
 
   let rows = [];
@@ -28,13 +28,13 @@ export async function render(el, ctx) {
     if (!rows.length) { mount($('#t', el), empty('shield-check', 'Nothing suppressed', state.q ? 'No match for that search.' : 'Bounced, complained and unsubscribed addresses will appear here automatically.')); return; }
     mount($('#t', el), html`<div class="table-responsive"><table class="table table-hover align-middle">
       <thead><tr><th>Email</th><th>Reason</th><th>Source</th><th>Suppressed</th><th>By</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
-      ${rows.map((s) => html`<tr><td class="cell-email">${s.email || html`<span class="text-muted-2">[erased – hash only]</span>`}
+      ${rows.map((s) => html`<tr><td class="cell-email">${s.email || html`<span class="text-body-secondary">[erased – hash only]</span>`}
           ${s.contact_id ? html`<a class="small ms-1" href="#/contacts/${s.contact_id}">view</a>` : ''}
           ${s.lifted_at ? html`<div class="small text-success">Lifted ${datetime(s.lifted_at)}: ${s.lift_reason}</div>` : ''}</td>
         <td><span class="status s-${{ hard_bounce: 'hard_bounced', complaint: 'complaint', unsubscribe: 'unsubscribed' }[s.reason] || 'blocklisted'}">${label(s.reason)}</span></td>
-        <td class="small">${s.source}${s.details?.note ? html`<div class="text-muted-2">“${s.details.note}”</div>` : ''}${s.details?.reason ? html`<div class="text-muted-2">${s.details.reason}</div>` : ''}</td>
+        <td class="small">${s.source}${s.details?.note ? html`<div class="text-body-secondary">“${s.details.note}”</div>` : ''}${s.details?.reason ? html`<div class="text-body-secondary">${s.details.reason}</div>` : ''}</td>
         <td class="small text-nowrap">${datetime(s.created_at)}</td><td class="small">${s.created_by_name || 'automatic'}</td>
-        <td class="text-end">${!s.lifted_at && s.email && s.reason !== 'erased' && ctx.can('suppression:lift') ? html`<button class="btn btn-sm btn-outline-secondary" data-lift="${s.id}">Lift…</button>` : ''}</td></tr>`)}
+        <td class="text-end">${!s.lifted_at && s.email && s.reason !== 'erased' && ctx.can('suppression:lift') ? html`<button class="btn btn-sm btn-outline-light" data-lift="${s.id}">Lift…</button>` : ''}</td></tr>`)}
       </tbody></table></div>${pager(r.meta, (p) => { state.page = p; load(); })}`);
   }
 

@@ -1,4 +1,5 @@
 // Fetch wrapper: JSON, CSRF header, consistent error objects.
+const BASE = '/api/v1';
 let csrfToken = '';
 export const setCsrf = (t) => { csrfToken = t || ''; };
 
@@ -25,7 +26,7 @@ export async function api(method, path, body, { form } = {}) {
   if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
   let res;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: payload, credentials: 'same-origin' });
+    res = await fetch(`${BASE}${path}`, { method, headers, body: payload, credentials: 'same-origin' });
   } catch {
     throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Check your connection.');
   }
@@ -33,7 +34,7 @@ export async function api(method, path, body, { form } = {}) {
   try { json = await res.json(); } catch { /* empty body */ }
   if (!res.ok || json.success === false) {
     const e = json.error || {};
-    if (res.status === 401 && path !== '/auth/login') onUnauthorized();
+    if (res.status === 401) onUnauthorized();
     throw new ApiError(res.status, e.code || 'ERROR', e.message || `Request failed (${res.status})`, e.details);
   }
   return json;
@@ -57,7 +58,7 @@ export function qs(params) {
 /** Triggers a file download of a GET endpoint (cookies carry the session). */
 export function download(path) {
   const a = document.createElement('a');
-  a.href = `/api${path}`;
+  a.href = `${BASE}${path}`;
   a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();

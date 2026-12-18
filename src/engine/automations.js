@@ -17,7 +17,7 @@
  * An email added later never reaches people whose turn for it was before it
  * existed (no sudden catch-up sends).
  */
-const { withTransaction } = require('../services/mail/db');
+const { withTransaction } = require('../db');
 const { NOT_SUPPRESSED } = require('./audience');
 const { freezeContent } = require('./sender');
 

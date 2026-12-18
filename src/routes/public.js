@@ -2,11 +2,16 @@
 const express = require('express');
 const brand = require('../content/brand');
 const design = require('../content/design');
+const appInfo = require('../content/app');
+const pitch = require('../content/pitch');
 
 function publicRoutes({ config }) {
   const router = express.Router();
 
-  router.get('/', (req, res) => res.render('pages/brand', { title: 'Brand', brand }));
+  // Home: a signed-in person goes straight to work; everyone else sees what the app is and where to sign in.
+  router.get('/', (req, res) => (req.user ? res.redirect(appInfo.homePath) : res.render('pages/home', { title: null, pitch })));
+  // The Axiom brand guide, as in every Axiom app.
+  router.get('/brand', (req, res) => res.render('pages/brand', { title: 'Brand', brand }));
   // The design system: live reference pages for components, charts and motion. Every app keeps these, so a
   // developer or designer can open /design in any Axiom app and see the same building blocks.
   router.get('/design', (req, res) => res.render('design/index', { title: 'Design system', design, brand }));
@@ -21,12 +26,12 @@ function publicRoutes({ config }) {
   router.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
 
   if (config.pwaEnabled) {
-    const app = require('../content/app');
+    const app = appInfo;
     router.get('/manifest.webmanifest', (req, res) => {
       res.type('application/manifest+json').json({
         name: app.name,
         short_name: app.shortName,
-        start_url: '/',
+        start_url: appInfo.homePath,
         display: 'standalone',
         background_color: '#0A0F14',
         theme_color: '#0A0F14',

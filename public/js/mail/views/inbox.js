@@ -8,8 +8,8 @@ const VIEWS = [
   ['unsubscribe', 'Unsubscribe requests', 'unsubscribe'], ['auto', 'Auto-replies', null], ['closed', 'Closed', null], ['all', 'All', null],
 ];
 const CATEGORY = {
-  unsubscribe_request: html`<span class="badge text-bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-envelope-x me-1"></i>Unsubscribe request</span>`,
-  auto_reply: html`<span class="badge text-bg-light border"><i class="bi bi-robot me-1"></i>Auto-reply</span>`,
+  unsubscribe_request: html`<span class="badge badge-danger text-danger border border-danger"><i class="bi bi-envelope-x me-1"></i>Unsubscribe request</span>`,
+  auto_reply: html`<span class="badge badge-neutral"><i class="bi bi-robot me-1"></i>Auto-reply</span>`,
   reply: '',
 };
 
@@ -36,7 +36,7 @@ export async function render(el, ctx) {
 
   mount(el, html`<div class="page-head"><div><h1>Inbox</h1><p>Replies to your campaigns. Read them, answer from here, and act on unsubscribe requests.</p></div></div>
     ${!counts.collecting ? html`<div class="alert alert-warning d-flex gap-2"><i class="bi bi-exclamation-triangle"></i><div>Replies are not being collected yet: they go to
-      <strong>${counts.reply_to || 'your sender address'}</strong>, outside MailHarbor.
+      <strong>${counts.reply_to || 'your sender address'}</strong>, outside Axiom Mail.
       ${ctx.can('settings:manage') ? html`<a href="#/settings/replies">Connect the replies mailbox</a>.` : 'Ask an administrator to connect the replies mailbox (Settings → Replies).'}</div></div>` : ''}
     <div id="filter-chip"></div>
     <div class="row g-3 inbox">
@@ -58,7 +58,7 @@ export async function render(el, ctx) {
   }
   function renderViews() {
     mount($('#views', el), html`${VIEWS.map(([k, l, countKey]) => html`<button type="button" class="nav-link py-1 px-2 ${state.view === k && !state.campaign && !state.contact ? 'active' : ''}"
-      data-view="${k}" aria-pressed="${state.view === k}">${l}${countKey && counts[countKey] ? html` <span class="badge rounded-pill ${k === 'unsubscribe' ? 'text-bg-danger' : 'text-bg-secondary'}">${num(counts[countKey])}</span>` : ''}</button>`)}`);
+      data-view="${k}" aria-pressed="${state.view === k}">${l}${countKey && counts[countKey] ? html` <span class="badge rounded-pill ${k === 'unsubscribe' ? 'badge-danger' : 'text-bg-secondary'}">${num(counts[countKey])}</span>` : ''}</button>`)}`);
   }
 
   async function loadList() {
@@ -69,7 +69,7 @@ export async function render(el, ctx) {
     if (state.contact) params.set('contact', state.contact);
     const r = await get(`/inbox?${params}`);
     if (state.campaign || state.contact) {
-      mount($('#filter-chip', el), html`<div class="mb-2 small"><span class="badge text-bg-light border">${state.campaign ? html`Replies to <strong>${r.data[0]?.campaign || 'this campaign'}</strong>` : 'Conversations with this contact'}
+      mount($('#filter-chip', el), html`<div class="mb-2 small"><span class="badge badge-neutral">${state.campaign ? html`Replies to <strong>${r.data[0]?.campaign || 'this campaign'}</strong>` : 'Conversations with this contact'}
         <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" id="clear-filter" aria-label="Show the whole inbox"><i class="bi bi-x-lg"></i></button></span></div>`);
     } else mount($('#filter-chip', el), '');
     if (!r.data.length) {
@@ -80,12 +80,12 @@ export async function render(el, ctx) {
       <button type="button" class="list-group-item list-group-item-action inbox-item ${c.unread ? 'unread' : ''} ${state.c === c.id ? 'active' : ''}" data-conv="${c.id}"
         aria-current="${state.c === c.id ? 'true' : 'false'}" role="listitem">
         <div class="d-flex justify-content-between gap-2"><span class="inbox-who text-truncate">${c.unread ? html`<span class="dot-unread" aria-hidden="true"></span><span class="visually-hidden">Unread: </span>` : ''}${c.name || c.email}</span>
-          <span class="small text-muted-2 text-nowrap">${c.last_direction === 'out' ? html`<i class="bi bi-reply me-1" title="Answered"></i>` : ''}${ago(c.last_message_at)}</span></div>
+          <span class="small text-body-secondary text-nowrap">${c.last_direction === 'out' ? html`<i class="bi bi-reply me-1" title="Answered"></i>` : ''}${ago(c.last_message_at)}</span></div>
         <div class="small fw-semibold text-truncate">${c.subject}</div>
-        <div class="small text-muted-2 text-truncate">${c.snippet || ''}</div>
-        <div class="d-flex gap-1 flex-wrap mt-1">${CATEGORY[c.category]}${c.campaign ? html`<span class="badge text-bg-light border text-truncate mw-200"><i class="bi bi-send me-1"></i>${c.campaign}</span>` : ''}
-          ${c.assigned_name ? html`<span class="badge text-bg-light border"><i class="bi bi-person me-1"></i>${c.assigned_name}</span>` : ''}
-          ${c.status === 'closed' && c.category !== 'auto_reply' ? html`<span class="badge text-bg-light border">Closed</span>` : ''}</div>
+        <div class="small text-body-secondary text-truncate">${c.snippet || ''}</div>
+        <div class="d-flex gap-1 flex-wrap mt-1">${CATEGORY[c.category]}${c.campaign ? html`<span class="badge badge-neutral text-truncate mw-200"><i class="bi bi-send me-1"></i>${c.campaign}</span>` : ''}
+          ${c.assigned_name ? html`<span class="badge badge-neutral"><i class="bi bi-person me-1"></i>${c.assigned_name}</span>` : ''}
+          ${c.status === 'closed' && c.category !== 'auto_reply' ? html`<span class="badge badge-neutral">Closed</span>` : ''}</div>
       </button>`)}</div>${pager(r.meta, (p) => { state.page = p; loadList(); })}`);
   }
 
@@ -104,19 +104,19 @@ export async function render(el, ctx) {
     const signature = `\n\nKind regards\n${ctx.user.name || ''}\n${ctx.session?.orgName || ''}`.replace(/\n+$/, '');
     mount(box, html`
       <div class="card-header d-flex flex-wrap gap-2 align-items-start">
-        <button type="button" class="btn btn-sm btn-light d-lg-none" id="back" aria-label="Back to the list"><i class="bi bi-arrow-left"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-light d-lg-none" id="back" aria-label="Back to the list"><i class="bi bi-arrow-left"></i></button>
         <div class="flex-grow-1 min-w-0"><h2 class="h6 fw-bold mb-1 text-break">${t.subject}</h2>
           <div class="small">${t.contact_id ? html`<a href="#/contacts/${t.contact_id}">${t.name || [t.first_name, t.last_name].filter(Boolean).join(' ') || t.email}</a>` : (t.name || t.email)}
-            <span class="text-muted-2">&lt;${t.email}&gt;</span>${t.company ? html` · ${t.company}` : ''}</div>
-          <div class="small text-muted-2">${t.campaign ? html`Reply to <a href="#/campaigns/${t.campaign_id}">${t.campaign}</a>` : 'Not linked to a campaign'}
+            <span class="text-body-secondary">&lt;${t.email}&gt;</span>${t.company ? html` · ${t.company}` : ''}</div>
+          <div class="small text-body-secondary">${t.campaign ? html`Reply to <a href="#/campaigns/${t.campaign_id}">${t.campaign}</a>` : 'Not linked to a campaign'}
             ${t.lists.length ? html` · lists: ${t.lists.map((l) => `${l.name}${l.status !== 'subscribed' ? ` (${l.status})` : ''}`).join(', ')}` : ''}</div>
-          <div class="d-flex gap-1 flex-wrap mt-1">${CATEGORY[t.category]}${t.suppression_reason ? html`<span class="badge text-bg-warning"><i class="bi bi-slash-circle me-1"></i>Suppressed: ${t.suppression_reason.replace(/_/g, ' ')}</span>` : ''}
-            ${t.status === 'closed' ? html`<span class="badge text-bg-light border">Closed</span>` : ''}</div></div>
+          <div class="d-flex gap-1 flex-wrap mt-1">${CATEGORY[t.category]}${t.suppression_reason ? html`<span class="badge badge-warning"><i class="bi bi-slash-circle me-1"></i>Suppressed: ${t.suppression_reason.replace(/_/g, ' ')}</span>` : ''}
+            ${t.status === 'closed' ? html`<span class="badge badge-neutral">Closed</span>` : ''}</div></div>
         ${canReply ? html`<div class="d-flex gap-1 flex-wrap">
           <select class="form-select form-select-sm w-auto" id="assign" aria-label="Assign to">
             <option value="">Unassigned</option>${t.users.map((u) => html`<option value="${u.id}" ${t.assigned_to === u.id ? raw('selected') : ''}>${u.name}</option>`)}</select>
-          <button type="button" class="btn btn-sm btn-outline-secondary" id="toggle-status">${t.status === 'open' ? html`<i class="bi bi-check2 me-1"></i>Close` : html`<i class="bi bi-arrow-counterclockwise me-1"></i>Reopen`}</button>
-          <button type="button" class="btn btn-sm btn-light" id="mark-unread" title="Mark as unread" aria-label="Mark as unread"><i class="bi bi-envelope"></i></button>
+          <button type="button" class="btn btn-sm btn-outline-light" id="toggle-status">${t.status === 'open' ? html`<i class="bi bi-check2 me-1"></i>Close` : html`<i class="bi bi-arrow-counterclockwise me-1"></i>Reopen`}</button>
+          <button type="button" class="btn btn-sm btn-outline-light" id="mark-unread" title="Mark as unread" aria-label="Mark as unread"><i class="bi bi-envelope"></i></button>
         </div>` : ''}
       </div>
       ${t.category === 'unsubscribe_request' && t.status === 'open' && t.contact_id && ctx.can('contacts:write') ? html`<div class="alert alert-danger m-3 mb-0 d-flex gap-2 align-items-center flex-wrap">
@@ -130,21 +130,21 @@ export async function render(el, ctx) {
         }
         const [main, quoted] = m.direction === 'in' ? splitQuoted(m.text_body) : [m.text_body, ''];
         return html`<div class="inbox-msg ${m.direction}">
-          <div class="d-flex justify-content-between flex-wrap column-gap-2 small mb-1"><span class="fw-semibold text-break">${m.direction === 'out' ? html`<i class="bi bi-reply me-1"></i>${m.sent_by_name || m.from_name} (sent from MailHarbor)` : (m.from_name ? html`${m.from_name} <span class="text-muted-2">&lt;${m.from_email}&gt;</span>` : m.from_email)}</span>
-            <span class="text-muted-2 text-nowrap">${datetime(m.created_at)}</span></div>
+          <div class="d-flex justify-content-between flex-wrap column-gap-2 small mb-1"><span class="fw-semibold text-break">${m.direction === 'out' ? html`<i class="bi bi-reply me-1"></i>${m.sent_by_name || m.from_name} (sent from Axiom Mail)` : (m.from_name ? html`${m.from_name} <span class="text-body-secondary">&lt;${m.from_email}&gt;</span>` : m.from_email)}</span>
+            <span class="text-body-secondary text-nowrap">${datetime(m.created_at)}</span></div>
           ${m.send_status === 'failed' ? html`<div class="alert alert-danger small py-1 px-2 mb-2"><i class="bi bi-x-circle me-1"></i>Not sent: ${m.error}</div>` : ''}
-          <div class="inbox-text">${main || html`<span class="text-muted-2">(no text)</span>`}</div>
-          ${quoted ? html`<details class="mt-2 small"><summary class="text-muted-2">Show quoted text</summary><div class="inbox-text text-muted-2 mt-1">${quoted}</div></details>` : ''}
+          <div class="inbox-text">${main || html`<span class="text-body-secondary">(no text)</span>`}</div>
+          ${quoted ? html`<details class="mt-2 small"><summary class="text-body-secondary">Show quoted text</summary><div class="inbox-text text-body-secondary mt-1">${quoted}</div></details>` : ''}
           ${m.attachments.length ? html`<div class="d-flex gap-2 flex-wrap mt-2">${m.attachments.map((a) => (a.stored
-            ? html`<a class="btn btn-sm btn-light border" href="/api/inbox/attachments/${a.id}" download><i class="bi bi-paperclip me-1"></i>${a.filename} <span class="text-muted-2">${size(a.size)}${a.inline ? ' · shown in the email' : ''}</span></a>`
-            : html`<span class="btn btn-sm btn-light border disabled" title="Over 10 MB: open it in the mailbox"><i class="bi bi-paperclip me-1"></i>${a.filename} (too large to keep)</span>`))}</div>` : ''}
+            ? html`<a class="btn btn-sm btn-outline-light" href="/api/v1/inbox/attachments/${a.id}" download><i class="bi bi-paperclip me-1"></i>${a.filename} <span class="text-body-secondary">${size(a.size)}${a.inline ? ' · shown in the email' : ''}</span></a>`
+            : html`<span class="btn btn-sm btn-outline-light disabled" title="Over 10 MB: open it in the mailbox"><i class="bi bi-paperclip me-1"></i>${a.filename} (too large to keep)</span>`))}</div>` : ''}
           ${m.has_html ? html`<button type="button" class="btn btn-link btn-sm px-0 mt-1" data-original="${m.id}"><i class="bi bi-file-richtext me-1"></i>Show original formatting</button>
-            <div class="d-none" data-frame="${m.id}"><div class="small text-muted-2 mb-1">Remote images are blocked to protect your privacy. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-images="${m.id}">Load images</button></div>
+            <div class="d-none" data-frame="${m.id}"><div class="small text-body-secondary mb-1">Remote images are blocked to protect your privacy. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-images="${m.id}">Load images</button></div>
               <iframe class="inbox-original" title="Original email" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>` : ''}
-          ${m.direction === 'in' && m.matched_by === 'sender' ? html`<div class="small text-muted-2 mt-1"><i class="bi bi-info-circle me-1"></i>Linked by the sender's address (the email didn't say which campaign it answers).</div>` : ''}
+          ${m.direction === 'in' && m.matched_by === 'sender' ? html`<div class="small text-body-secondary mt-1"><i class="bi bi-info-circle me-1"></i>Linked by the sender's address (the email didn't say which campaign it answers).</div>` : ''}
         </div>`;
       })}</div>
-      ${canReply ? html`<div class="card-footer bg-white">
+      ${canReply ? html`<div class="card-footer">
         ${t.suppression_reason ? html`<div class="alert alert-warning small py-2"><i class="bi bi-info-circle me-1"></i>This person no longer receives marketing. You may answer their message, but don't use the reply to market to them.</div>` : ''}
         <div class="nav nav-tabs small mb-2" role="tablist">
           <button type="button" class="nav-link active" data-mode="reply" role="tab" aria-selected="true"><i class="bi bi-reply me-1"></i>Reply by email</button>
@@ -152,9 +152,9 @@ export async function render(el, ctx) {
         <label class="visually-hidden" for="compose">Your reply</label>
         <textarea class="form-control" id="compose" rows="7" maxlength="20000">${`Hi ${first || 'there'},\n\n${signature}`}</textarea>
         <div id="attach-row" class="mt-2">
-          <label class="btn btn-sm btn-light border mb-0" for="reply-files"><i class="bi bi-paperclip me-1"></i>Attach files</label>
+          <label class="btn btn-sm btn-outline-light mb-0" for="reply-files"><i class="bi bi-paperclip me-1"></i>Attach files</label>
           <input type="file" id="reply-files" class="visually-hidden" multiple aria-describedby="attach-help">
-          <span class="small text-muted-2 ms-1" id="attach-help">Up to ${MAX_FILES} files, 10 MB each, 20 MB together. Programs and scripts can't be sent.</span>
+          <span class="small text-body-secondary ms-1" id="attach-help">Up to ${MAX_FILES} files, 10 MB each, 20 MB together. Programs and scripts can't be sent.</span>
           <div class="d-flex gap-2 flex-wrap mt-2" id="attached" aria-live="polite"></div></div>
         <div class="d-flex gap-2 mt-2 align-items-center flex-wrap" id="compose-actions"></div>
       </div>` : ''}`);
@@ -162,8 +162,8 @@ export async function render(el, ctx) {
     let mode = 'reply';
     const chosen = [];
     const compose = $('#compose', box);
-    const showChosen = () => mount($('#attached', box), html`${chosen.map((f, i) => html`<span class="badge text-bg-light border fw-normal d-inline-flex align-items-center gap-1">
-      <i class="bi bi-paperclip"></i><span class="text-truncate mw-200">${f.name}</span><span class="text-muted-2">${size(f.size)}</span>
+    const showChosen = () => mount($('#attached', box), html`${chosen.map((f, i) => html`<span class="badge badge-neutral fw-normal d-inline-flex align-items-center gap-1">
+      <i class="bi bi-paperclip"></i><span class="text-truncate mw-200">${f.name}</span><span class="text-body-secondary">${size(f.size)}</span>
       <button type="button" class="btn-close ms-1" data-unattach="${i}" aria-label="Remove ${f.name}"></button></span>`)}`);
     $('#reply-files', box)?.addEventListener('change', (e) => {
       for (const f of e.target.files) {
@@ -179,9 +179,9 @@ export async function render(el, ctx) {
     const actions = () => mount($('#compose-actions', box), mode === 'reply'
       ? html`<button type="button" class="btn btn-primary" id="send"><i class="bi bi-send me-1"></i>Send reply</button>
         <button type="button" class="btn btn-outline-primary" id="send-close">Send and close</button>
-        <span class="small text-muted-2">To ${t.email}, from your sender address, threaded with their email.</span>`
+        <span class="small text-body-secondary">To ${t.email}, from your sender address, threaded with their email.</span>`
       : html`<button type="button" class="btn btn-warning" id="add-note"><i class="bi bi-sticky me-1"></i>Add note</button>
-        <span class="small text-muted-2">Only your team sees notes. Nothing is emailed.</span>`);
+        <span class="small text-body-secondary">Only your team sees notes. Nothing is emailed.</span>`);
     if (compose) {
       actions();
       const caret = compose.value.indexOf('\n\n') + 2;
@@ -254,12 +254,12 @@ export async function render(el, ctx) {
           const wrap = $(`[data-frame="${b.dataset.original}"]`, box);
           wrap.classList.toggle('d-none');
           const fr = wrap.querySelector('iframe');
-          if (!fr.src) fr.src = `/api/inbox/messages/${b.dataset.original}/html`;
+          if (!fr.src) fr.src = `/api/v1/inbox/messages/${b.dataset.original}/html`;
           b.innerHTML = wrap.classList.contains('d-none') ? '<i class="bi bi-file-richtext me-1"></i>Show original formatting' : '<i class="bi bi-file-richtext me-1"></i>Hide original formatting';
           return;
         }
         if (b.dataset.images) {
-          $(`[data-frame="${b.dataset.images}"] iframe`, box).src = `/api/inbox/messages/${b.dataset.images}/html?images=1`;
+          $(`[data-frame="${b.dataset.images}"] iframe`, box).src = `/api/v1/inbox/messages/${b.dataset.images}/html?images=1`;
           b.remove();
         }
       } catch (err) { errorToast(err); }

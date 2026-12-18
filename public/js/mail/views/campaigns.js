@@ -28,7 +28,7 @@ export async function render(el, ctx) {
       <input class="form-control search" name="q" placeholder="Search name or subject" aria-label="Search campaigns">
       <select class="form-select" name="status" aria-label="Status">${options(['draft', 'scheduled', 'sending', 'paused', 'sent', 'cancelled'], '', { blank: 'All statuses' })}</select>
     </form></div><div id="t">${loading()}</div></div>
-    <p class="small text-muted-2 mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Opens are indicative: image blocking and privacy protection hide some opens and security scanners add others. Clicks and unsubscribes are exact.</p>`);
+    <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Opens are indicative: image blocking and privacy protection hide some opens and security scanners add others. Clicks and unsubscribes are exact.</p>`);
 
   async function load() {
     const r = await get(`/reports/campaigns${qs(state)}`);
@@ -43,13 +43,13 @@ export async function render(el, ctx) {
         <th class="num">Opened</th><th class="num">Clicked</th><th class="num">Unsubs</th><th class="num">Complaints</th></tr></thead><tbody>
       ${r.data.map((c) => html`<tr class="row-link" data-href="${['draft'].includes(c.status) && canWrite ? `#/campaigns/${c.id}/edit` : `#/campaigns/${c.id}`}">
         <td><a class="fw-semibold text-decoration-none" href="${['draft'].includes(c.status) && canWrite ? `#/campaigns/${c.id}/edit` : `#/campaigns/${c.id}`}">${c.name}</a>
-          <div class="small text-muted-2">${c.subject ? readableTags(c.subject) : 'No subject yet'} · ${c.lists.join(', ') || 'No lists'}</div>
-          <div class="small text-muted-2">${c.status === 'scheduled' ? `Scheduled for ${datetime(c.send_at)}` : c.started_at ? `Started ${datetime(c.started_at)}` : `Created ${datetime(c.created_at)}`}</div></td>
-        <td>${campStatus(c.status)}${c.status === 'sending' || c.status === 'paused' ? html`<div class="small text-muted-2">${num(c.sent)} / ${num(c.targeted)}</div>` : ''}</td>
+          <div class="small text-body-secondary">${c.subject ? readableTags(c.subject) : 'No subject yet'} · ${c.lists.join(', ') || 'No lists'}</div>
+          <div class="small text-body-secondary">${c.status === 'scheduled' ? `Scheduled for ${datetime(c.send_at)}` : c.started_at ? `Started ${datetime(c.started_at)}` : `Created ${datetime(c.created_at)}`}</div></td>
+        <td>${campStatus(c.status)}${c.status === 'sending' || c.status === 'paused' ? html`<div class="small text-body-secondary">${num(c.sent)} / ${num(c.targeted)}</div>` : ''}</td>
         <td class="num">${c.targeted ? num(c.targeted) : '–'}</td><td class="num">${c.targeted ? num(c.sent) : '–'}</td>
-        <td class="num">${c.sent ? html`${num(c.delivery_failures)} <span class="small text-muted-2">${pct(c.rates.bounce)}</span>` : '–'}</td>
-        <td class="num">${c.sent ? html`${num(c.unique_opens)} <span class="small text-muted-2">${pct(c.rates.open)}</span>` : '–'}</td>
-        <td class="num">${c.sent ? html`${num(c.unique_clicks)} <span class="small text-muted-2">${pct(c.rates.click)}</span>` : '–'}</td>
+        <td class="num">${c.sent ? html`${num(c.delivery_failures)} <span class="small text-body-secondary">${pct(c.rates.bounce)}</span>` : '–'}</td>
+        <td class="num">${c.sent ? html`${num(c.unique_opens)} <span class="small text-body-secondary">${pct(c.rates.open)}</span>` : '–'}</td>
+        <td class="num">${c.sent ? html`${num(c.unique_clicks)} <span class="small text-body-secondary">${pct(c.rates.click)}</span>` : '–'}</td>
         <td class="num">${c.sent ? num(c.unsubscribes) : '–'}</td><td class="num">${c.sent ? num(c.complaints) : '–'}</td></tr>`)}
       </tbody></table></div>${pager(r.meta, (p) => { state.page = p; load(); })}`);
   }

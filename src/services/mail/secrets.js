@@ -1,10 +1,8 @@
 'use strict';
 
 /**
- * Application secrets generated on first start and stored in portal.app_secrets,
- * so the only required environment variables are the database and SMTP.
+ * The key the app generates on first start and keeps in portal.app_secrets:
  *
- *  - session_secret: signs session cookies (unless SESSION_SECRET is set)
  *  - enc_key:        AES-256-GCM key for secrets saved in Settings (e.g. the
  *                    bounce mailbox password), so they never sit in plain text
  *                    in the settings table, exports or backups of that table.
@@ -21,6 +19,8 @@ async function getOrCreate(pool, key, bytes = 48) {
   return rows[0].value;
 }
 
+// The label below is part of the key: it must stay exactly as it is (it carries the product's earlier name), or
+// passwords already saved in Settings could no longer be read.
 function keyBytes(secret) {
   return Buffer.from(crypto.hkdfSync('sha256', Buffer.from(secret), Buffer.alloc(0), Buffer.from('mailharbor:settings:v1'), 32));
 }

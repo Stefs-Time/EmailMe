@@ -43,11 +43,11 @@ export async function render(el, ctx, [segId]) {
   mount($('#t', el), html`<div class="table-responsive"><table class="table table-hover align-middle mb-0">
     <thead><tr><th>Segment</th><th class="num">Contacts</th><th class="num">Eligible</th><th>Used by</th><th><span class="visually-hidden">Actions</span></th></tr></thead><tbody>
     ${data.map((s) => html`<tr><td><a class="fw-semibold text-decoration-none" href="${canWrite ? `#/segments/${s.id}` : `#/contacts?segment_id=${s.id}`}">${s.name}</a>
-        <div class="small text-muted-2">${s.description || describe(s.rules, meta)}</div></td>
+        <div class="small text-body-secondary">${s.description || describe(s.rules, meta)}</div></td>
       <td class="num">${num(s.counts.total)}</td><td class="num">${num(s.counts.eligible)}</td>
       <td class="small">${s.used_by ? `${s.used_by} campaign(s)` : '–'}</td>
-      <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="#/contacts?segment_id=${s.id}"><i class="bi bi-people me-1"></i>View contacts</a>
-        ${canWrite ? html`<button class="btn btn-sm btn-light" data-del="${s.id}" data-name="${s.name}" aria-label="Delete ${s.name}"><i class="bi bi-trash3"></i></button>` : ''}</td></tr>`)}
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-light" href="#/contacts?segment_id=${s.id}"><i class="bi bi-people me-1"></i>View contacts</a>
+        ${canWrite ? html`<button class="btn btn-sm btn-outline-light" data-del="${s.id}" data-name="${s.name}" aria-label="Delete ${s.name}"><i class="bi bi-trash3"></i></button>` : ''}</td></tr>`)}
     </tbody></table></div>`);
   el.addEventListener('click', async (e) => {
     const d = e.target.closest('[data-del]');
@@ -74,7 +74,7 @@ async function renderEditor(el, ctx, segId) {
     <div class="row g-3"><div class="col-xl-8">
       <div class="card mb-3"><div class="card-body"><div class="row g-2">
         <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" id="sn" maxlength="120" value="${seg.name}" placeholder="e.g. Engaged Durban customers" required></div>
-        <div class="col-md-6"><label class="form-label">Description <span class="text-muted-2 small">(optional)</span></label><input class="form-control" id="sd" maxlength="500" value="${seg.description}"></div>
+        <div class="col-md-6"><label class="form-label">Description <span class="text-body-secondary small">(optional)</span></label><input class="form-control" id="sd" maxlength="500" value="${seg.description}"></div>
       </div></div></div>
       <div class="card"><div class="card-header d-flex align-items-center gap-2 flex-wrap">Contacts who match
         <select class="form-select form-select-sm w-auto" id="match" aria-label="Match"><option value="all">all of these conditions</option><option value="any">any of these conditions</option></select></div>
@@ -108,7 +108,7 @@ async function renderEditor(el, ctx, segId) {
           <datalist id="dl-attrs-${i}">${meta.attributes.map((a) => html`<option value="${a}">`)}</datalist>` : ''}
         <select class="form-select form-select-sm" data-i="${i}" data-k="op" aria-label="Condition">${Object.keys(f.ops).map((o) => html`<option value="${o}" ${c.op === o ? raw('selected') : ''}>${OPS[o]}</option>`)}</select>
         ${valueInput(c, i)}
-        <button type="button" class="btn btn-sm btn-light" data-rm="${i}" aria-label="Remove condition ${i + 1}" ${rules.conditions.length < 2 ? raw('disabled') : ''}><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-light" data-rm="${i}" aria-label="Remove condition ${i + 1}" ${rules.conditions.length < 2 ? raw('disabled') : ''}><i class="bi bi-x-lg"></i></button>
       </div>`;
     })}`);
     // Drop-downs (status, list, consent) show their first option: make that the value.
@@ -122,9 +122,9 @@ async function renderEditor(el, ctx, segId) {
       try {
         const { data } = await post('/segments/preview', { rules });
         mount($('#pv', el), html`<div class="d-flex gap-3 mb-3">
-            <div><div class="fs-3 fw-bold text-primary">${num(data.counts.total)}</div><div class="small text-muted-2">contacts match</div></div>
-            <div><div class="fs-3 fw-bold text-success">${num(data.counts.eligible)}</div><div class="small text-muted-2">eligible to receive email</div></div></div>
-          ${data.sample.length ? html`<div class="small fw-semibold mb-1">Examples</div><ul class="list-unstyled small mb-0">${data.sample.map((x) => html`<li class="d-flex justify-content-between gap-2 py-1 border-bottom"><span class="text-truncate">${x.name || x.email}</span><span class="text-muted-2">${STATUS_LABEL(x.status)}</span></li>`)}</ul>` : html`<p class="small text-muted-2 mb-0">Nobody matches yet.</p>`}`);
+            <div><div class="fs-3 fw-bold text-primary">${num(data.counts.total)}</div><div class="small text-body-secondary">contacts match</div></div>
+            <div><div class="fs-3 fw-bold text-success">${num(data.counts.eligible)}</div><div class="small text-body-secondary">eligible to receive email</div></div></div>
+          ${data.sample.length ? html`<div class="small fw-semibold mb-1">Examples</div><ul class="list-unstyled small mb-0">${data.sample.map((x) => html`<li class="d-flex justify-content-between gap-2 py-1 border-bottom"><span class="text-truncate">${x.name || x.email}</span><span class="text-body-secondary">${STATUS_LABEL(x.status)}</span></li>`)}</ul>` : html`<p class="small text-body-secondary mb-0">Nobody matches yet.</p>`}`);
       } catch (err) {
         mount($('#pv', el), html`<p class="small text-danger mb-0">${err.details?.[0]?.message || err.message}</p>`);
       }

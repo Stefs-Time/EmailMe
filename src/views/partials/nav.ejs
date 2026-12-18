@@ -1,6 +1,7 @@
-<nav class="navbar navbar-expand-lg ax-nav sticky-top" aria-label="Main">
-  <div class="container">
-    <a class="ax-brand" href="/">
+<% const menu = currentUser ? mainMenu(currentUser.role) : []; const onApp = path === '/app'; %>
+<nav class="navbar navbar-expand-xl ax-nav sticky-top" aria-label="Main">
+  <div class="container-xxl">
+    <a class="ax-brand" href="<%= currentUser ? app.homePath : '/' %>">
       <img src="/img/emblem-116.webp" alt="" width="36" height="36">
       <span class="ax-wordmark">AXIOM<small>IT SOLUTION</small></span>
       <span class="visually-hidden"><%= app.name %> home</span>
@@ -9,28 +10,30 @@
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="mainNav">
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <li class="nav-item"><a class="nav-link<%= path === '/' ? ' active' : '' %>" href="/"<%- path === '/' ? ' aria-current="page"' : '' %>>Brand</a></li>
+      <ul class="navbar-nav ms-auto align-items-xl-center gap-xl-1">
+        <% menu.forEach((entry) => { %>
+        <% if (!entry.items) { %>
+        <li class="nav-item"><a class="nav-link" href="<%= entry.href %>" data-match="<%= entry.match %>"><%= entry.label %></a></li>
+        <% } else { const here = !onApp && entry.items.some((i) => i.href && !i.href.startsWith('/app') && (path === i.href || path.startsWith(i.href + '/'))); %>
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle<%= path.startsWith('/design') ? ' active' : '' %>" href="/design" role="button" data-bs-toggle="dropdown" aria-expanded="false">Design system</a>
+          <a class="nav-link dropdown-toggle<%= here ? ' active' : '' %>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><%= entry.label %><% if (entry.badge) { %> <span class="ax-count d-none" data-badge="<%= entry.badge %>"></span><% } %></a>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="/design"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Overview</a></li>
-            <% let navGroup = ''; designPages.forEach((p) => { %>
-            <% if (p.group !== navGroup) { navGroup = p.group; %><li><hr class="dropdown-divider"></li><li><h6 class="dropdown-header"><%= p.group %></h6></li><% } %>
-            <li><a class="dropdown-item<%= path === '/design/' + p.slug ? ' active' : '' %>" href="/design/<%= p.slug %>"<%- path === '/design/' + p.slug ? ' aria-current="page"' : '' %>><i class="bi <%= p.icon %>" aria-hidden="true"></i><%= p.title %></a></li>
+            <% entry.items.forEach((item) => { %>
+            <% if (item.divider) { %><li><hr class="dropdown-divider"></li><% } else { const current = !onApp && path === item.href; %>
+            <li><a class="dropdown-item d-flex align-items-center<%= current ? ' active' : '' %>" href="<%= item.href %>"<% if (item.match) { %> data-match="<%= item.match %>"<% } %><%- current ? ' aria-current="page"' : '' %>><i class="bi bi-<%= item.icon %>" aria-hidden="true"></i><span class="flex-grow-1"><%= item.label %></span><% if (item.badge) { %><span class="ax-count ms-3 d-none" data-badge="<%= item.badge %>"></span><% } %></a></li>
+            <% } %>
             <% }) %>
           </ul>
         </li>
-        <% if (currentUser && atLeast(currentUser, 'admin')) { %>
-        <li class="nav-item"><a class="nav-link<%= path.startsWith('/admin') ? ' active' : '' %>" href="/admin">Admin</a></li>
         <% } %>
+        <% }) %>
         <% if (currentUser) { %>
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-circle me-1" aria-hidden="true"></i><%= currentUser.full_name %>
           </a>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><span class="dropdown-item-text small text-body-secondary"><%= roleLabels[currentUser.role] %></span></li>
+            <li><span class="dropdown-item-text small text-body-secondary"><%= currentUser.email %><br><%= roleLabels[currentUser.role] %></span></li>
             <li><a class="dropdown-item" href="/account/password">Change password</a></li>
             <li><hr class="dropdown-divider"></li>
             <li>
@@ -42,7 +45,7 @@
           </ul>
         </li>
         <% } else { %>
-        <li class="nav-item"><a class="btn btn-primary btn-sm ms-lg-2" href="/login">Sign in</a></li>
+        <li class="nav-item"><a class="btn btn-primary btn-sm ms-xl-2" href="/login">Sign in</a></li>
         <% } %>
       </ul>
     </div>

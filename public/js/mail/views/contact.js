@@ -35,8 +35,8 @@ export async function render(el, ctx, [id]) {
             <li><button class="dropdown-item" data-act="unsubscribe"><i class="bi bi-envelope-x me-2"></i>Unsubscribe</button></li>
             <li><button class="dropdown-item text-danger" data-act="suppress"><i class="bi bi-slash-circle me-2"></i>Suppress</button></li>
           </ul></div>` : ''}
-        ${ctx.can('exports:read') ? html`<button class="btn btn-light" data-act="export" title="POPIA access request: everything held about this person"><i class="bi bi-filetype-json me-1"></i>Data export</button>` : ''}
-        ${ctx.can('contacts:erase') ? html`<button class="btn btn-light text-danger" data-act="erase"><i class="bi bi-trash3 me-1"></i>Erase</button>` : ''}
+        ${ctx.can('exports:read') ? html`<button class="btn btn-outline-light" data-act="export" title="POPIA access request: everything held about this person"><i class="bi bi-filetype-json me-1"></i>Data export</button>` : ''}
+        ${ctx.can('contacts:erase') ? html`<button class="btn btn-outline-light text-danger" data-act="erase"><i class="bi bi-trash3 me-1"></i>Erase</button>` : ''}
       </div>
     </div>
 
@@ -72,59 +72,59 @@ export async function render(el, ctx, [id]) {
             <dt>Last bounce</dt><dd>${datetime(c.last_bounce_at)}</dd>
             <dt>Unsubscribed</dt><dd>${datetime(c.last_unsubscribed_at)}</dd>
           </dl>
-          <div class="small text-muted-2 mt-2">Opens are indicative only: image blocking and privacy features hide some, security scanners add others.</div>
+          <div class="small text-body-secondary mt-2">Opens are indicative only: image blocking and privacy features hide some, security scanners add others.</div>
         </div></div>
         <div class="card mb-3"><div class="card-header">Consent</div>
           ${d.consent.length ? html`<ul class="list-group list-group-flush">${d.consent.map((x) => html`<li class="list-group-item">
-            <div class="d-flex justify-content-between"><strong class="text-capitalize">${x.action}</strong><span class="small text-muted-2">${datetime(x.created_at)}</span></div>
+            <div class="d-flex justify-content-between"><strong class="text-capitalize">${x.action}</strong><span class="small text-body-secondary">${datetime(x.created_at)}</span></div>
             <div class="small">${CONSENT_LABELS[x.method] || label(x.method)}${x.obtained_at ? ` · obtained ${date(x.obtained_at)}` : ''}${x.source ? ` · via ${x.source}` : ''}</div>
-            ${x.purpose ? html`<div class="small text-muted-2">Purpose: ${x.purpose}</div>` : ''}
-            ${x.evidence ? html`<div class="small text-muted-2">Evidence: ${x.evidence}</div>` : ''}
-            <div class="small text-muted-2">Recorded by ${x.recorded_by || 'system'}</div></li>`)}</ul>`
-            : html`<div class="card-body"><div class="text-warning-emphasis small"><i class="bi bi-exclamation-triangle me-1"></i>No consent record. ${c.consent?.method ? `Contact record says: ${CONSENT_LABELS[c.consent.method] || c.consent.method}.` : 'Record the permission basis before sending marketing.'}</div></div>`}
+            ${x.purpose ? html`<div class="small text-body-secondary">Purpose: ${x.purpose}</div>` : ''}
+            ${x.evidence ? html`<div class="small text-body-secondary">Evidence: ${x.evidence}</div>` : ''}
+            <div class="small text-body-secondary">Recorded by ${x.recorded_by || 'system'}</div></li>`)}</ul>`
+            : html`<div class="card-body"><div class="text-warning small"><i class="bi bi-exclamation-triangle me-1"></i>No consent record. ${c.consent?.method ? `Contact record says: ${CONSENT_LABELS[c.consent.method] || c.consent.method}.` : 'Record the permission basis before sending marketing.'}</div></div>`}
         </div>
       </div>
       <div class="col-lg-7">
         <div class="card mb-3"><div class="card-header">Lists</div>
           ${d.subscriptions.length ? html`<div class="table-responsive"><table class="table table-sm">
             <thead><tr><th>List</th><th>Subscription</th><th>Since</th><th>Updated</th></tr></thead><tbody>
-            ${d.subscriptions.map((s) => html`<tr><td>${s.name}${s.optin === 'double' ? html` <span class="badge text-bg-light">double opt-in</span>` : ''}</td>
+            ${d.subscriptions.map((s) => html`<tr><td>${s.name}${s.optin === 'double' ? html` <span class="badge badge-neutral">double opt-in</span>` : ''}</td>
               <td><span class="status s-${s.status === 'unsubscribed' ? 'unsubscribed' : s.status === 'subscribed' ? 'active' : 'unconfirmed'}">${label(s.status)}</span></td>
               <td class="small">${date(s.created_at)}</td><td class="small">${date(s.updated_at)}</td></tr>`)}
-            </tbody></table></div>` : html`<div class="card-body text-muted-2">Not on any list.</div>`}
+            </tbody></table></div>` : html`<div class="card-body text-body-secondary">Not on any list.</div>`}
         </div>
         <div class="card mb-3"><div class="card-header">Bounces</div>
           ${d.bounces.length ? html`<div class="table-responsive"><table class="table table-sm">
             <thead><tr><th>When</th><th>Type</th><th>Reason</th><th>Campaign</th></tr></thead><tbody>
             ${d.bounces.map((b) => html`<tr><td class="small text-nowrap">${datetime(b.bounced_at)}</td>
               <td>${bounceBadge(b.classification)}</td>
-              <td class="small">${b.reason || '–'}${b.enhanced_code ? html` <span class="mono">${b.enhanced_code}</span>` : ''}<div class="text-muted-2">via ${b.source} · ${String(b.action_taken).replace(/_/g, ' ')}</div></td>
+              <td class="small">${b.reason || '–'}${b.enhanced_code ? html` <span class="mono">${b.enhanced_code}</span>` : ''}<div class="text-body-secondary">via ${b.source} · ${String(b.action_taken).replace(/_/g, ' ')}</div></td>
               <td class="small">${b.campaign_name || '–'}</td></tr>`)}
-            </tbody></table></div>` : html`<div class="card-body text-muted-2">No bounces recorded.</div>`}
+            </tbody></table></div>` : html`<div class="card-body text-body-secondary">No bounces recorded.</div>`}
         </div>
         ${ctx.can('inbox:read') ? html`<div class="card mb-3"><div class="card-header d-flex justify-content-between">Replies and conversations
             ${convs.data.length ? html`<a class="small fw-normal" href="#/inbox?contact=${id}">Open in Inbox</a>` : ''}</div>
           ${convs.data.length ? html`<div class="list-group list-group-flush">${convs.data.map((v) => html`<a class="list-group-item list-group-item-action" href="#/inbox?contact=${id}&c=${v.id}">
-              <div class="d-flex justify-content-between gap-2"><span class="fw-semibold small text-truncate">${v.subject}</span><span class="small text-muted-2 text-nowrap">${ago(v.last_message_at)}</span></div>
-              <div class="small text-muted-2 text-truncate">${v.snippet || ''}</div>
-              <div class="small">${v.status === 'open' ? html`<span class="badge text-bg-primary">Open</span>` : html`<span class="badge text-bg-light border">Closed</span>`}
-                ${v.category === 'unsubscribe_request' ? html`<span class="badge text-bg-danger">Unsubscribe request</span>` : ''}${v.campaign ? html` <span class="text-muted-2">· ${v.campaign}</span>` : ''}</div></a>`)}</div>`
-            : html`<div class="card-body text-muted-2">No replies from this contact yet.</div>`}
+              <div class="d-flex justify-content-between gap-2"><span class="fw-semibold small text-truncate">${v.subject}</span><span class="small text-body-secondary text-nowrap">${ago(v.last_message_at)}</span></div>
+              <div class="small text-body-secondary text-truncate">${v.snippet || ''}</div>
+              <div class="small">${v.status === 'open' ? html`<span class="badge badge-info">Open</span>` : html`<span class="badge badge-neutral">Closed</span>`}
+                ${v.category === 'unsubscribe_request' ? html`<span class="badge badge-danger">Unsubscribe request</span>` : ''}${v.campaign ? html` <span class="text-body-secondary">· ${v.campaign}</span>` : ''}</div></a>`)}</div>`
+            : html`<div class="card-body text-body-secondary">No replies from this contact yet.</div>`}
         </div>` : ''}
         <div class="card mb-3"><div class="card-header">Emails</div>
           ${d.messages.length ? html`<div class="table-responsive"><table class="table table-sm">
             <thead><tr><th>Email</th><th>Status</th><th>Opened</th><th>Clicked</th><th>When</th></tr></thead><tbody>
             ${d.messages.map((m) => html`<tr><td class="small">${m.kind === 'optin' ? 'Confirmation request' : m.campaign_id ? html`<a href="#/campaigns/${m.campaign_id}">${m.campaign_name}</a>` : '–'}</td>
-              <td class="small text-capitalize">${m.status}${m.error ? html`<div class="text-muted-2 text-normal">${m.error}</div>` : ''}</td>
+              <td class="small text-capitalize">${m.status}${m.error ? html`<div class="text-body-secondary text-normal">${m.error}</div>` : ''}</td>
               <td>${m.opened ? html`<i class="bi bi-check-lg text-success" aria-label="Opened"></i>` : ''}</td><td>${m.clicked ? html`<i class="bi bi-check-lg text-success" aria-label="Clicked"></i>` : ''}</td>
               <td class="small text-nowrap">${datetime(m.sent_at || m.created_at)}</td></tr>`)}</tbody></table></div>`
-            : html`<div class="card-body text-muted-2">No emails sent to this contact yet.</div>`}
+            : html`<div class="card-body text-body-secondary">No emails sent to this contact yet.</div>`}
         </div>
         <div class="card"><div class="card-header">History</div><div class="card-body">
           ${d.events.length ? html`<ul class="timeline">${d.events.map((e) => html`<li>
-            <div class="fw-semibold">${EVENT_LABELS[e.event_type] || label(e.event_type)}${e.to_status ? html` <span class="text-muted-2 fw-normal">→ ${label(e.to_status)}</span>` : ''}</div>
+            <div class="fw-semibold">${EVENT_LABELS[e.event_type] || label(e.event_type)}${e.to_status ? html` <span class="text-body-secondary fw-normal">→ ${label(e.to_status)}</span>` : ''}</div>
             <div class="t">${datetime(e.created_at)} · ${e.actor_name || (e.actor_type === 'recipient' ? 'by the recipient' : 'automatic')}${e.campaign_name ? ` · campaign “${e.campaign_name}”` : ''}${eventDetail(e)}</div></li>`)}</ul>`
-            : html`<div class="text-muted-2">No history yet.</div>`}
+            : html`<div class="text-body-secondary">No history yet.</div>`}
         </div></div>
       </div>
     </div>`);
@@ -176,7 +176,7 @@ export async function render(el, ctx, [id]) {
         onSubmit: async (fd) => { await post('/contacts/actions', { action: act, ids: [Number(id)], note: fd.get('note') }); toast('Done'); reload(); } });
     } else if (act === 'erase') {
       formModal({ title: 'Erase personal information', danger: true, submitLabel: 'Erase permanently',
-        body: html`<p>Use this for a POPIA deletion request. The contact and their personal details are deleted from MailHarbor.
+        body: html`<p>Use this for a POPIA deletion request. The contact and their personal details are deleted from Axiom Mail.
           A one-way <strong>hash</strong> of the address is kept on the suppression list so the person is never re-imported or emailed again.</p>
           <p class="text-danger fw-semibold">This cannot be undone. Consider downloading a data export first.</p>
           <label class="form-label">Type <span class="kbd">ERASE</span> to confirm</label><input class="form-control" name="confirm" autocomplete="off" required>

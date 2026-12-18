@@ -13,7 +13,7 @@
  * contact: suppressed rows are excluded before anything is written.
  */
 
-const { withTransaction } = require('./db');
+const { withTransaction } = require('../../db');
 const { emailHash } = require('./email');
 const { audit, recipientEvent } = require('./records');
 const { conflict, notFound, badRequest, validation } = require('./errors');
@@ -49,7 +49,7 @@ async function upload(ctx, { filename, buffer }) {
   if (text.includes('\u0000')) throw badRequest('This does not look like a CSV text file');
   let parsed;
   try {
-    parsed = parseCsv(text, ctx.config.IMPORT_MAX_ROWS);
+    parsed = parseCsv(text, ctx.config.mail.importMaxRows);
   } catch (err) {
     if (err.code === 'TOO_MANY_ROWS') throw badRequest(err.message);
     throw badRequest(`Could not read the CSV file: ${err.message.slice(0, 200)}`);

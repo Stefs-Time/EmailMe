@@ -1,118 +1,97 @@
-// Chart.js wrappers with a validated palette (light surface, CVD-checked).
-// Colour follows the entity: the same series always gets the same colour.
-export const SERIES = {
-  added: '#2f6fb5',
-  suppressed: '#c4302b',
-  hard: '#c4302b',
-  soft: '#b8860b',
-  complaint: '#8e3a8a',
-  review: '#2f6fb5',
-  opens: '#2f6fb5',
-  clicks: '#0f8f82',
-  delivered: '#0f8f82',
-  unsubs: '#b8860b',
-  bounces: '#c4302b',
-  campaign: '#2f6fb5',
-  optin: '#0f8f82',
-  test: '#b8860b',
-};
-
-const INK = '#5f6b7a';
-const GRID = '#edf0f4';
-
-function base() {
-  return {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: { mode: 'index', intersect: false },
-    plugins: {
-      legend: { position: 'top', align: 'start', labels: { color: INK, boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded' } },
-      tooltip: { backgroundColor: '#1b2430', padding: 10, cornerRadius: 6, titleFont: { weight: '600' } },
-    },
-    scales: {
-      x: { grid: { display: false }, ticks: { color: INK, maxRotation: 0, autoSkipPadding: 12 }, border: { color: GRID } },
-      y: { beginAtZero: true, grid: { color: GRID }, ticks: { color: INK, precision: 0 }, border: { display: false } },
-    },
-  };
-}
+// Charts for the working screens, drawn by the framework's chart script (public/js/charts.js, window.Axiom.charts).
+// That script turns an ordinary table inside <figure class="ax-chart"> into a picture and keeps the table for
+// screen readers and "Show the numbers". Each function here builds that figure from the data a view has, puts it
+// where the view left a placeholder, and can make a bar, a row or a day open its details (onPick).
+//
+// Series take the framework's colours in the order they are given (docs/DESIGN_SYSTEM.md): at most six.
 
 const shortDay = (d) => new Date(d).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
 
-/** Makes bars open their details: onPick(index) runs for the bar (or day) that was clicked. */
-function clickable(o, onPick) {
-  if (!onPick) return;
-  o.onClick = (_evt, elements) => { if (elements.length) onPick(elements[0].index); };
-  o.onHover = (evt, elements) => { if (evt.native?.target) evt.native.target.style.cursor = elements.length ? 'pointer' : ''; };
+function node(tag, text) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  return n;
 }
 
 /**
- * Line chart. Options: onPick(index) makes points open their details; percent formats the y axis
- * and tooltips as percentages; points shows a marker on every value (for few, separate items).
+ * Replaces the placeholder with a chart.
+ *   type    line | bar | stacked | hbar
+ *   labels  one per row
+ *   series  [{ label, data: [numbers] }]
+ *   opts    onPick(index): a click (or Enter) on a row, bar or day opens its details
+ *           percent: the values are percentages
  */
-export function lineChart(canvas, labels, series, { onPick = null, percent = false, points = false } = {}) {
-  const o = base();
-  clickable(o, onPick);
-  if (percent) {
-    o.scales.y.ticks = { ...o.scales.y.ticks, precision: undefined, callback: (v) => `${v}%` };
-    o.plugins.tooltip.callbacks = { label: (c) => `${c.dataset.label}: ${c.parsed.y === null ? '–' : `${c.parsed.y.toFixed(1)}%`}` };
-  }
-  return new Chart(canvas, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: series.map((s) => ({
-        label: s.label, data: s.data, borderColor: SERIES[s.key], backgroundColor: SERIES[s.key],
-        borderWidth: 2, pointRadius: points ? 3 : 0, pointHoverRadius: 5, tension: 0.25, spanGaps: true,
-      })),
-    },
-    options: o,
+function draw(placeholder, type, labels, series, { onPick = null, percent = false } = {}) {
+  const figure = node('figure');
+  figure.className = 'ax-chart';
+  figure.dataset.axChart = type;
+  figure.dataset.axLabel = placeholder.getAttribute('aria-label') || 'Chart';
+  const box = placeholder.closest('.chart-box');
+  figure.dataset.axHeight = box?.classList.contains('sm') ? '200' : '260';
+  if (percent) figure.dataset.axSuffix = '%';
+
+  const table = node('table');
+  const headRow = table.createTHead().insertRow();
+  headRow.append(node('th', ''), ...series.map((s) => node('th', s.label)));
+  headRow.querySelectorAll('th').forEach((th) => { th.scope = 'col'; });
+  const body = table.createTBody();
+  labels.forEach((label, i) => {
+    const row = body.insertRow();
+    const th = node('th', label);
+    th.scope = 'row';
+    row.append(th, ...series.map((s) => {
+      const v = s.data[i];
+      const td = node('td', v === null || v === undefined ? '–' : `${percent ? Number(v).toFixed(1) : v}${percent ? '%' : ''}`);
+      td.dataset.value = v === null || v === undefined ? 0 : v;
+      td.className = 'num';
+      return td;
+    }));
   });
+  figure.append(table);
+  placeholder.replaceWith(figure);
+  window.Axiom?.charts(figure.parentNode);
+
+  if (onPick) {
+    box?.classList.add('is-pick');
+    const plot = figure.querySelector('.ax-chart-plot');
+    // The framework marks what the pointer or the arrow keys are on; that is the thing to open.
+    const active = () => {
+      const bar = plot.querySelector('.ax-bar.is-active');
+      if (bar) return Number(bar.dataset.i);
+      const tip = plot.querySelector('.ax-chart-tip');
+      return tip && !tip.hidden ? labels.indexOf(tip.querySelector('strong')?.textContent) : -1;
+    };
+    plot?.addEventListener('click', (e) => {
+      const cell = e.target.closest('.ax-ranked > div');
+      const i = cell ? Math.floor([...cell.parentNode.children].indexOf(cell) / 3) : active();
+      if (i >= 0 && i < labels.length) onPick(i);
+    });
+    plot?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const i = active();
+      if (i >= 0) onPick(i);
+    });
+  }
+  return { destroy() { figure.remove(); } };
+}
+
+/** Line chart. Options: onPick(index) opens a point's details; percent formats the values as percentages. */
+export function lineChart(placeholder, labels, series, opts = {}) {
+  return draw(placeholder, 'line', labels, series, opts);
 }
 
 /** Side-by-side bars per label (one bar per series). */
-export function groupedBars(canvas, labels, series, onPick = null) {
-  const o = base();
-  clickable(o, onPick);
-  return new Chart(canvas, {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: series.map((s) => ({ label: s.label, data: s.data, backgroundColor: SERIES[s.key], borderRadius: 3, maxBarThickness: 26 })),
-    },
-    options: o,
-  });
+export function groupedBars(placeholder, labels, series, onPick = null) {
+  return draw(placeholder, 'bar', labels, series, { onPick });
 }
 
-export function stackedBars(canvas, labels, series, onPick = null) {
-  const o = base();
-  clickable(o, onPick);
-  o.scales.x.stacked = true;
-  o.scales.y.stacked = true;
-  return new Chart(canvas, {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: series.map((s) => ({
-        label: s.label, data: s.data, backgroundColor: SERIES[s.key], borderColor: '#ffffff', borderWidth: { top: 2 },
-        borderRadius: 3, borderSkipped: 'bottom', maxBarThickness: 22,
-      })),
-    },
-    options: o,
-  });
+export function stackedBars(placeholder, labels, series, onPick = null) {
+  return draw(placeholder, 'stacked', labels, series, { onPick });
 }
 
-export function hbar(canvas, labels, data, key = 'added', onPick = null) {
-  const o = base();
-  clickable(o, onPick);
-  o.indexAxis = 'y';
-  o.plugins.legend.display = false;
-  o.scales.x = { beginAtZero: true, grid: { color: GRID }, ticks: { color: INK, precision: 0 }, border: { display: false } };
-  o.scales.y = { grid: { display: false }, ticks: { color: INK }, border: { color: GRID } };
-  return new Chart(canvas, {
-    type: 'bar',
-    data: { labels, datasets: [{ data, backgroundColor: SERIES[key], borderRadius: 4, maxBarThickness: 16 }] },
-    options: o,
-  });
+/** Ranked horizontal bars: one value per label. */
+export function hbar(placeholder, labels, data, name = 'Total', onPick = null) {
+  return draw(placeholder, 'hbar', labels, [{ label: name, data }], { onPick });
 }
 
 export { shortDay };

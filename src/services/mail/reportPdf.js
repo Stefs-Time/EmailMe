@@ -2,7 +2,7 @@
 
 /**
  * Campaign report as a PDF (A4), drawn with PDFKit: summary, deliverability checks, key numbers, charts and tables.
- * Totals only; no email addresses, so the file can be forwarded to people without access to MailHarbor.
+ * Totals only; no email addresses, so the file can be forwarded to people without access to Axiom Mail.
  *
  * Uses the PDF standard fonts (Helvetica), which cover Western European text (WinAnsi). Characters outside it, such
  * as emoji in a subject line, are left out rather than shown as broken glyphs.
@@ -45,11 +45,11 @@ const RATE_ROWS = [
   ['bounce', 'Bounce rate', false], ['unsubscribe', 'Unsubscribe rate', false], ['complaint', 'Complaint rate', false],
 ];
 
-function renderCampaignPdf(data, { orgName = 'MailHarbor', generatedBy = '' } = {}) {
+function renderCampaignPdf(data, { orgName = 'Axiom Mail', generatedBy = '' } = {}) {
   const c = data.campaign;
   const doc = new PDFDocument({
     size: 'A4', margin: PAGE.m, bufferPages: true,
-    info: { Title: clean(`Campaign report: ${c.name}`), Author: clean(orgName), Creator: 'MailHarbor', Producer: 'MailHarbor' },
+    info: { Title: clean(`Campaign report: ${c.name}`), Author: clean(orgName), Creator: 'Axiom Mail', Producer: 'Axiom Mail' },
   });
   const chunks = [];
   doc.on('data', (b) => chunks.push(b));
@@ -280,7 +280,7 @@ function renderCampaignPdf(data, { orgName = 'MailHarbor', generatedBy = '' } = 
   section('About these numbers', 60);
   paragraph('Opens are indicative: image blocking and privacy protection (such as Apple Mail) hide some opens, and security scanners add others. '
     + 'Clicks, unsubscribes and bounces are exact. Delivered = emails sent minus delivery failures (hard, soft and held bounces). '
-    + 'This report contains totals only; the people behind each number are listed in MailHarbor.', 8.4, C.muted);
+    + 'This report contains totals only; the people behind each number are listed in Axiom Mail.', 8.4, C.muted);
 
   // ---- Footer on every page
   const range = doc.bufferedPageRange();

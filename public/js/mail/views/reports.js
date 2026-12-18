@@ -18,10 +18,10 @@ export async function render(el) {
 
   // "2026-01" → "Jan 26"
   const monthLabel = (ym) => new Date(`${ym}-01T12:00:00`).toLocaleDateString('en-ZA', { month: 'short', year: '2-digit' });
-  const noContacts = html`<p class="text-muted-2 mb-0">No contacts yet. <a href="#/import">Import contacts</a> to see this.</p>`;
+  const noContacts = html`<p class="text-body-secondary mb-0">No contacts yet. <a href="#/import">Import contacts</a> to see this.</p>`;
   mount(el, html`<div class="page-head"><div><h1>Audience & deliverability</h1><p>Where your contacts come from, how they gave consent, and how healthy delivery is.</p></div></div>
     <div class="row g-3 mb-3">
-      <div class="col-xl-6"><div class="card h-100"><div class="card-header">Contacts by source <span class="small fw-normal text-muted-2">· click a bar for its contacts</span></div><div class="card-body">${a.bySource.length ? html`<div class="chart-box"><canvas id="src" role="img" aria-label="Contacts by source"></canvas></div>` : noContacts}</div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header">Contacts by source <span class="small fw-normal text-body-secondary">· click a bar for its contacts</span></div><div class="card-body">${a.bySource.length ? html`<div class="chart-box"><canvas id="src" role="img" aria-label="Contacts by source"></canvas></div>` : noContacts}</div></div></div>
       <div class="col-xl-6"><div class="card h-100"><div class="card-header">Consent basis</div><div class="card-body">
         ${a.byConsent.length ? '' : noContacts}
         ${a.byConsent.map((r) => html`<div class="mb-2"><div class="d-flex justify-content-between small"><span>${CONSENT_LABELS[r.label] || r.label}</span>
@@ -39,8 +39,8 @@ export async function render(el) {
           <td class="num">${src ? html`<a class="num-link" href="${f({ status: 'eligible' })}">${num(r.active)}</a>` : num(r.active)}</td>
           <td class="num">${src ? html`<a class="num-link" href="${f({ status: 'suppressed' })}">${num(r.suppressed)}</a>` : num(r.suppressed)}</td>
           <td class="num ${r.bouncePct > 5 ? 'text-danger fw-semibold' : ''}">${r.bouncePct.toFixed(1)}%</td></tr>`; })}
-        ${a.byStatusSource.length ? '' : html`<tr><td colspan="5" class="text-muted-2 small">No contacts yet.</td></tr>`}</tbody></table></div></div></div>
-      <div class="col-xl-6"><div class="card h-100"><div class="card-header">Top email domains <span class="small fw-normal text-muted-2">· click a bar for its contacts</span></div><div class="card-body">${a.byDomain.length ? html`<div class="chart-box"><canvas id="dom" role="img" aria-label="Top email domains"></canvas></div>` : noContacts}</div></div></div>
+        ${a.byStatusSource.length ? '' : html`<tr><td colspan="5" class="text-body-secondary small">No contacts yet.</td></tr>`}</tbody></table></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-header">Top email domains <span class="small fw-normal text-body-secondary">· click a bar for its contacts</span></div><div class="card-body">${a.byDomain.length ? html`<div class="chart-box"><canvas id="dom" role="img" aria-label="Top email domains"></canvas></div>` : noContacts}</div></div></div>
     </div>
     <div class="card mb-3"><div class="card-header">Growth · last 12 months</div><div class="table-responsive"><table class="table table-sm">
       <thead><tr><th>Month</th>${a.byMonth.map((m) => html`<th class="num">${monthLabel(m.month)}</th>`)}</tr></thead><tbody>
@@ -51,9 +51,9 @@ export async function render(el) {
       <div class="btn-group btn-group-sm" role="group" aria-label="Period">${[7, 30, 90].map((d) => html`<button class="btn btn-outline-primary ${d === days ? 'active' : ''}" data-days="${d}">${d} days</button>`)}</div></div>
     <div id="bounces">${loading()}</div>`);
 
-  if (a.bySource.length) charts.push(hbar($('#src', el), a.bySource.map((r) => r.label), a.bySource.map((r) => r.n), 'added',
+  if (a.bySource.length) charts.push(hbar($('#src', el), a.bySource.map((r) => r.label), a.bySource.map((r) => r.n), 'Contacts',
     (i) => { const l = a.bySource[i].label; go(l === '(none)' ? '#/contacts' : contacts({ source: l })); }));
-  if (a.byDomain.length) charts.push(hbar($('#dom', el), a.byDomain.map((r) => r.label), a.byDomain.map((r) => r.n), 'clicks',
+  if (a.byDomain.length) charts.push(hbar($('#dom', el), a.byDomain.map((r) => r.label), a.byDomain.map((r) => r.n), 'Contacts',
     (i) => go(contacts({ q: `@${a.byDomain[i].label}` }))));
 
   let bounceChart;
@@ -64,11 +64,11 @@ export async function render(el) {
     bounceChart = null;
     const total = b.byClass.reduce((x, r) => x + r.n, 0);
     mount($('#bounces', el), html`<div class="row g-3">
-      <div class="col-xl-8"><div class="card h-100"><div class="card-header d-flex justify-content-between">Bounces per day by classification ${total ? html`<a class="small fw-normal" href="${bounces({})}">Show all ${num(total)}</a>` : ''}</div><div class="card-body">${total ? html`<div class="chart-box"><canvas id="bd" role="img" aria-label="Bounces per day"></canvas></div>` : html`<p class="text-muted-2 mb-0"><i class="bi bi-check-circle text-success me-1"></i>No bounces in the last ${days} days.</p>`}</div></div></div>
+      <div class="col-xl-8"><div class="card h-100"><div class="card-header d-flex justify-content-between">Bounces per day by classification ${total ? html`<a class="small fw-normal" href="${bounces({})}">Show all ${num(total)}</a>` : ''}</div><div class="card-body">${total ? html`<div class="chart-box"><canvas id="bd" role="img" aria-label="Bounces per day"></canvas></div>` : html`<p class="text-body-secondary mb-0"><i class="bi bi-check-circle text-success me-1"></i>No bounces in the last ${days} days.</p>`}</div></div></div>
       <div class="col-xl-4"><div class="card mb-3"><div class="card-header">Most common responses</div>
-        ${b.byCode.length ? html`<ul class="list-group list-group-flush">${b.byCode.map((r) => html`<li class="list-group-item d-flex justify-content-between gap-2"><span class="small"><span class="mono">${r.label}</span> ${r.reason?.replace(/^[\d.]+: /, '')}</span><a class="num-link" href="${bounces({ code: r.label })}" aria-label="${num(r.n)} bounces with response ${r.label}. Show them">${num(r.n)}</a></li>`)}</ul>` : html`<div class="card-body text-muted-2">No bounces in this period.</div>`}</div>
+        ${b.byCode.length ? html`<ul class="list-group list-group-flush">${b.byCode.map((r) => html`<li class="list-group-item d-flex justify-content-between gap-2"><span class="small"><span class="mono">${r.label}</span> ${r.reason?.replace(/^[\d.]+: /, '')}</span><a class="num-link" href="${bounces({ code: r.label })}" aria-label="${num(r.n)} bounces with response ${r.label}. Show them">${num(r.n)}</a></li>`)}</ul>` : html`<div class="card-body text-body-secondary">No bounces in this period.</div>`}</div>
         <div class="card"><div class="card-header">Domains bouncing most</div>
-        ${b.byDomain.length ? html`<ul class="list-group list-group-flush">${b.byDomain.map((r) => html`<li class="list-group-item d-flex justify-content-between"><span class="small">${r.label}</span><a class="num-link" href="${bounces({ domain: r.label })}" aria-label="${num(r.n)} bounces at ${r.label}. Show them">${num(r.n)}</a></li>`)}</ul>` : html`<div class="card-body text-muted-2">No bounces in this period.</div>`}</div></div></div>`);
+        ${b.byDomain.length ? html`<ul class="list-group list-group-flush">${b.byDomain.map((r) => html`<li class="list-group-item d-flex justify-content-between"><span class="small">${r.label}</span><a class="num-link" href="${bounces({ domain: r.label })}" aria-label="${num(r.n)} bounces at ${r.label}. Show them">${num(r.n)}</a></li>`)}</ul>` : html`<div class="card-body text-body-secondary">No bounces in this period.</div>`}</div></div></div>`);
     if (!total) return;
     bounceChart = stackedBars($('#bd', el), b.daily.map((d) => shortDay(d.day)), [
       { key: 'hard', label: 'Hard', data: b.daily.map((d) => d.hard) },

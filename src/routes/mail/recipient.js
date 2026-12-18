@@ -13,8 +13,8 @@
  */
 const crypto = require('node:crypto');
 const express = require('express');
-const rateLimit = require('express-rate-limit');
-const { withTransaction } = require('../../services/mail/db');
+const { rateLimit } = require('express-rate-limit');
+const { withTransaction } = require('../../db');
 const { escapeHtml, renderMessage } = require('../../engine/render');
 const { unsubscribeContact } = require('../../services/mail/contacts');
 const { processBounce } = require('../../engine/bounces');
@@ -26,7 +26,7 @@ const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA
 function page(res, { title, org, body, status = 200 }) {
   res.status(status).type('html').setHeader('Cache-Control', 'no-store');
   res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>${escapeHtml(title)} · ${escapeHtml(org)}</title><link rel="stylesheet" href="/css/public.css"></head>
+<meta name="robots" content="noindex"><title>${escapeHtml(title)} · ${escapeHtml(org)}</title><link rel="stylesheet" href="/css/mail-public.css"></head>
 <body><main class="box"><div class="org">${escapeHtml(org)}</div>${body}</main></body></html>`);
 }
 
@@ -337,7 +337,7 @@ function publicRoutes({ pool, settings, logger }) {
   // ---- Provider webhook --------------------------------------------------
   /**
    * POST /webhooks/bounce?token=… with JSON (one event or an array):
-   *   { "email": "x@y.com", "type": "hard|soft|complaint", "reason": "550 5.1.1 …", "message_id": "<X-MailHarbor-ID>", "id": "provider event id" }
+   *   { "email": "x@y.com", "type": "hard|soft|complaint", "reason": "550 5.1.1 …", "message_id": "<X-Axiom-Mail-ID>", "id": "provider event id" }
    */
   r.post('/webhooks/bounce', express.json({ limit: '1mb' }), async (req, res) => {
     const s = await settings.all();

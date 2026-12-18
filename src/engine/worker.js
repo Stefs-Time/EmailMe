@@ -51,9 +51,12 @@ async function withLock(pool, id, fn) {
 }
 
 class Worker {
-  constructor({ pool, settings, transport, logger, config = {} }) {
+  constructor({ pool, settings, transport, logger, config = {}, maySend = () => true }) {
     this.pool = pool;
-    this.allowPrivate = Boolean(config.mailAllowPrivateHosts);
+    // False while the licence is blocked: nothing new is sent or started. Reading the bounce and replies mailboxes
+    // goes on, so bounces are still recorded and people who ask to unsubscribe still are.
+    this.maySend = maySend;
+    this.allowPrivate = Boolean(config.mail?.allowPrivateHosts);
     this.settings = settings;
     this.log = logger.child({ component: 'worker' });
     this.sender = new Sender({ pool, settings, transport, logger });
@@ -81,9 +84,9 @@ class Worker {
     await this.sender.recoverInterrupted();
     this.loop('sender', 1000, async () => {
       // Keep sending while there is budget and work.
-      for (let i = 0; i < 20 && !this.stopped; i += 1) if (!(await this.sender.tick())) break;
+      for (let i = 0; i < 20 && !this.stopped && this.maySend(); i += 1) if (!(await this.sender.tick())) break;
     });
-    this.loop('scheduler', 15000, () => withLock(this.pool, LOCK_SCHEDULER, () => this.startDue()));
+    this.loop('scheduler', 15000, () => (this.maySend() ? withLock(this.pool, LOCK_SCHEDULER, () => this.startDue()) : null));
     this.loop('mailbox', 30000, () => this.mailboxIfDue());
     this.loop('replies', 30000, () => this.repliesIfDue());
     this.loop('upkeep', 60000, () => withLock(this.pool, LOCK_UPKEEP, () => this.upkeep()));
@@ -160,7 +163,7 @@ class Worker {
     } else await resolveAlert(this.pool, 'bounce_mailbox_off');
     if (!s.replies_mailbox.enabled) {
       await raiseAlert(this.pool, 'replies_mailbox_off', 'warning',
-        `Replies to campaigns go to ${s.reply_to || s.from_email || 'your sender address'}, outside MailHarbor. Set up Settings → Replies to read and answer them in the Inbox.`);
+        `Replies to campaigns go to ${s.reply_to || s.from_email || 'your sender address'}, outside Axiom Mail. Set up Settings → Replies to read and answer them in the Inbox.`);
     } else await resolveAlert(this.pool, 'replies_mailbox_off');
   }
 

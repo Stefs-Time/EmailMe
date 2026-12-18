@@ -19,8 +19,8 @@ export async function render(el, ctx, [importId]) {
 
   const head = html`<div class="page-head"><div><h1>Import contacts</h1>
     <p>Bring in a CSV file safely: invalid, duplicate and suppressed addresses are caught before anything is saved.</p></div>
-    <div class="d-flex gap-2"><a class="btn btn-light" href="#/imports"><i class="bi bi-clock-history me-1"></i>Import history</a>
-      <a class="btn btn-light" href="#/guides/importing"><i class="bi bi-question-circle me-1"></i>Help</a></div></div>`;
+    <div class="d-flex gap-2"><a class="btn btn-outline-light" href="#/imports"><i class="bi bi-clock-history me-1"></i>Import history</a>
+      <a class="btn btn-outline-light" href="#/guides/importing"><i class="bi bi-question-circle me-1"></i>Help</a></div></div>`;
 
   // ---- Step 1: upload ---------------------------------------------------------
   function stepUpload() {
@@ -29,7 +29,7 @@ export async function render(el, ctx, [importId]) {
         <label class="dropzone d-block" id="drop" for="file">
           <i class="bi bi-filetype-csv"></i>
           <div class="fw-semibold mt-2">Drop your CSV file here, or click to choose</div>
-          <div class="small text-muted-2">Up to ${num(meta.maxRows)} rows · ${meta.maxMb} MB · comma, semicolon or tab separated · UTF-8</div>
+          <div class="small text-body-secondary">Up to ${num(meta.maxRows)} rows · ${meta.maxMb} MB · comma, semicolon or tab separated · UTF-8</div>
           <input type="file" id="file" accept=".csv,text/csv" class="visually-hidden">
         </label>
         <div id="upload-status" class="mt-3"></div>
@@ -73,11 +73,11 @@ export async function render(el, ctx, [importId]) {
     mount(el, html`${head}${steps(2)}
       <form id="map-form" novalidate>
       <div class="row g-3">
-        <div class="col-xl-7"><div class="card"><div class="card-header">Match your columns <span class="fw-normal text-muted-2 small">· ${imp.filename} · ${num(imp.total_rows)} rows</span></div>
+        <div class="col-xl-7"><div class="card"><div class="card-header">Match your columns <span class="fw-normal text-body-secondary small">· ${imp.filename} · ${num(imp.total_rows)} rows</span></div>
           <div class="table-responsive"><table class="table align-middle">
             <thead><tr><th>Column in your file</th><th>Example</th><th>Import as</th></tr></thead><tbody>
             ${imp.headers.map((h) => html`<tr><td class="fw-semibold">${h}</td>
-              <td class="small text-muted-2 text-truncate">${(imp.sample || []).map((r) => r[h]).filter(Boolean).slice(0, 2).join(', ') || '–'}</td>
+              <td class="small text-body-secondary text-truncate">${(imp.sample || []).map((r) => r[h]).filter(Boolean).slice(0, 2).join(', ') || '–'}</td>
               <td><select class="form-select form-select-sm" data-col="${h}">${options(meta.fields.map((f) => ({ value: f, label: FIELD_LABELS[f] })), imp.mapping[h])}</select></td></tr>`)}
             </tbody></table></div></div></div>
         <div class="col-xl-5">
@@ -92,14 +92,14 @@ export async function render(el, ctx, [importId]) {
             <label class="form-label mt-3">Source (when the file has no source column)</label>
             <input class="form-control" name="source" maxlength="100" value="${o.source || imp.filename.replace(/\.[^.]+$/, '')}">
           </div></div>
-          <div class="card"><div class="card-header">Consent basis <span class="fw-normal small text-muted-2">· applies to rows without a consent column</span></div><div class="card-body">
-            <p class="small text-muted-2">POPIA: owning an email address is not consent. Rows with no consent method (here or in the file) will be excluded.</p>
+          <div class="card"><div class="card-header">Consent basis <span class="fw-normal small text-body-secondary">· applies to rows without a consent column</span></div><div class="card-body">
+            <p class="small text-body-secondary">POPIA: owning an email address is not consent. Rows with no consent method (here or in the file) will be excluded.</p>
             ${consentFields('c_', { required: false, values: consent })}
           </div></div>
         </div>
       </div>
       <div class="d-flex justify-content-between mt-3">
-        <button type="button" class="btn btn-light" id="cancel"><i class="bi bi-x-lg me-1"></i>Cancel import</button>
+        <button type="button" class="btn btn-outline-light" id="cancel"><i class="bi bi-x-lg me-1"></i>Cancel import</button>
         <button type="submit" class="btn btn-primary btn-lg">Check my data <i class="bi bi-arrow-right ms-1"></i></button>
       </div></form>`);
     $('#cancel', el).addEventListener('click', async () => {
@@ -149,10 +149,10 @@ export async function render(el, ctx, [importId]) {
         </tbody></table></div></div>
       <div class="card"><div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
         <div><div class="fw-semibold fs-5">${num(importable)} contact(s) ready to import</div>
-          <div class="small text-muted-2">${counts.new ? `${num(counts.new)} new` : ''}${counts.existing_add ? ` · ${num(counts.existing_add)} existing to add to lists` : ''}
+          <div class="small text-body-secondary">${counts.new ? `${num(counts.new)} new` : ''}${counts.existing_add ? ` · ${num(counts.existing_add)} existing to add to lists` : ''}
           ${lists.length ? ` · into ${lists.join(', ')}` : ' · no lists selected'} · consent: ${CONSENT_LABELS[imp.options.consent?.method] || 'from file'}</div></div>
-        <div class="d-flex gap-2"><button class="btn btn-light" id="back"><i class="bi bi-arrow-left me-1"></i>Change mapping</button>
-          <button class="btn btn-teal btn-lg" id="commit" ${importable ? '' : raw('disabled')}><i class="bi bi-check2-circle me-1"></i>Import ${num(importable)} contact(s)</button></div>
+        <div class="d-flex gap-2"><button class="btn btn-outline-light" id="back"><i class="bi bi-arrow-left me-1"></i>Change mapping</button>
+          <button class="btn btn-outline-primary btn-lg" id="commit" ${importable ? '' : raw('disabled')}><i class="bi bi-check2-circle me-1"></i>Import ${num(importable)} contact(s)</button></div>
       </div></div>`);
     $('#back', el).addEventListener('click', async () => { const r = await get(`/imports/${imp.id}`); stepMap(r.data); });
     el.querySelectorAll('[data-dl]').forEach((b) => b.addEventListener('click', () => download(`/imports/${imp.id}/rows.csv?class=${b.dataset.dl}`)));
@@ -183,12 +183,12 @@ export async function render(el, ctx, [importId]) {
       <div class="card mb-3"><div class="card-body d-flex gap-3 align-items-center">
         <i class="bi bi-check-circle-fill text-success fs-1"></i>
         <div><div class="fs-5 fw-semibold">Import complete</div>
-        <div class="text-muted-2">${num(imp.summary.imported || 0)} new contact(s) created · ${num(imp.summary.added_to_lists || 0)} existing contact(s) added to lists${imp.summary.failed ? ` · ${num(imp.summary.failed)} failed` : ''}</div></div></div></div>
+        <div class="text-body-secondary">${num(imp.summary.imported || 0)} new contact(s) created · ${num(imp.summary.added_to_lists || 0)} existing contact(s) added to lists${imp.summary.failed ? ` · ${num(imp.summary.failed)} failed` : ''}</div></div></div></div>
       <div class="row g-3 mb-3">${Object.entries(res).map(([k, n]) => html`<div class="col-6 col-md-3"><div class="class-tile ${GOOD.includes(k) ? 'ok' : NEUTRAL.includes(k) ? 'neutral' : 'bad'}">
         <div class="n">${num(n)}</div><div class="small">${meta.labels[k] || label(k)}</div></div></div>`)}</div>
       <div class="d-flex gap-2 flex-wrap">
         ${ctx.can('exports:read') ? html`<button class="btn btn-outline-primary" id="report"><i class="bi bi-download me-1"></i>Download full row report</button>` : ''}
-        <a class="btn btn-primary" href="#/contacts">View contacts</a><a class="btn btn-light" href="#/import">Import another file</a></div>`);
+        <a class="btn btn-primary" href="#/contacts">View contacts</a><a class="btn btn-outline-light" href="#/import">Import another file</a></div>`);
     $('#report', el)?.addEventListener('click', () => download(`/imports/${id}/rows.csv`));
     ctx.refreshBadges();
   }

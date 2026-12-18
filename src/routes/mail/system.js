@@ -2,13 +2,12 @@
 
 const dns = require('node:dns').promises;
 const express = require('express');
-const { z } = require('zod');
 const { parse, notFound, idParam } = require('../../services/mail/errors');
 const { requirePermission } = require('../../services/mail/permissions');
 const { audit } = require('../../services/mail/records');
 const { getState } = require('../../engine/worker');
 const { emailDomain } = require('../../services/mail/email');
-const { version: VERSION } = require('../../../legacy/package.json');
+const { version: VERSION } = require('../../../package.json');
 
 let smtpCache = { at: 0, ok: null, error: null };
 
@@ -57,8 +56,8 @@ async function dnsChecks(fromEmail, bounceAddress) {
 function smtpHelp(error) {
   const e = String(error || 'Not checked yet');
   if (/timeout|ETIMEDOUT|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH/i.test(e)) {
-    return `${e}. MailHarbor could not reach your mail server. Check the server name and port under Settings → Sending → Your mail server, `
-      + 'and that your provider accepts connections from MailHarbor.';
+    return `${e}. Axiom Mail could not reach your mail server. Check the server name and port under Settings → Sending → Your mail server, `
+      + 'and that your provider accepts connections from Axiom Mail.';
   }
   if (/No mail server is set up/i.test(e)) return 'Add your mail server under Settings → Sending → Your mail server.';
   if (/private or internal address/i.test(e)) return `${e}`;
@@ -77,7 +76,7 @@ function configChecks(s, publicUrl, mailboxState, repliesState) {
   add('bounce_mailbox', s.bounce_mailbox.enabled && mailboxState?.ok !== false, 'Bounce mailbox connected',
     'Settings → Bounces. Without it, bounces that arrive after sending are not recorded. Use a dedicated mailbox.', 'critical');
   add('replies_mailbox', s.replies_mailbox.enabled && repliesState?.ok !== false, 'Replies mailbox connected (Inbox)',
-    'Settings → Replies. Without it, replies to campaigns go to the Reply-To/From address outside MailHarbor.', 'warning');
+    'Settings → Replies. Without it, replies to campaigns go to the Reply-To/From address outside Axiom Mail.', 'warning');
   add('reply_to', s.reply_to, 'Reply-To address set', 'Settings → Replies → Reply-To address: the replies mailbox address.', 'warning');
   add('bounce_address', s.bounce_address, 'Return-Path (bounce address) set',
     'Settings → Bounces → Bounce address: the dedicated mailbox address where failures are returned.', 'warning');
@@ -149,22 +148,6 @@ function systemRoutes({ pool, settings, transport, worker }) {
     if (!rowCount) throw notFound('Alert not found or already resolved');
     await audit(pool, req, 'alert.resolved', { targetType: 'alert', targetId: id });
     res.json({ success: true, data: {} });
-  });
-
-  r.get('/audit', requirePermission('audit:read'), async (req, res) => {
-    const q = parse(z.object({ page: z.coerce.number().int().min(1).default(1), action: z.string().trim().max(60).optional() }), req.query);
-    const { rows } = await pool.query(
-      // target_label names the user, campaign, list or contact (when it still exists) instead of a bare id.
-      `SELECT a.id, a.actor_email, a.action, a.target_type, a.target_id, a.details, a.ip, a.created_at, COUNT(*) OVER() AS total,
-              CASE WHEN a.target_type = 'user' AND a.target_id ~* '^[0-9a-f-]{36}$'
-                     THEN (SELECT u.email FROM portal.users u WHERE u.id = a.target_id::uuid)
-                   WHEN a.target_id ~ '^[0-9]{1,18}$' THEN CASE a.target_type
-                     WHEN 'campaign' THEN (SELECT c.name FROM portal.campaigns c WHERE c.id = a.target_id::bigint)
-                     WHEN 'list' THEN (SELECT l.name FROM portal.lists l WHERE l.id = a.target_id::bigint)
-                     WHEN 'contact' THEN (SELECT ct.email FROM portal.contacts ct WHERE ct.id = a.target_id::bigint) END END AS target_label
-         FROM portal.audit_log a WHERE ($1::text IS NULL OR a.action LIKE $1) ORDER BY a.created_at DESC LIMIT 50 OFFSET $2`,
-      [q.action ? `${q.action}%` : null, (q.page - 1) * 50]);
-    res.json({ success: true, data: rows.map(({ total, ...x }) => x), meta: { total: Number(rows[0]?.total || 0), page: q.page, perPage: 50 } });
   });
 
   r.get('/review', requirePermission('contacts:read'), async (_req, res) => {

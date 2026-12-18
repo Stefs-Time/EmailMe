@@ -17,9 +17,9 @@ export const RATE_ROWS = [
 
 /** Difference in percentage points, coloured by whether the change is good. */
 export function diffBadge(key, value, baseline) {
-  if (value === null || value === undefined || baseline === null || baseline === undefined) return html`<span class="text-muted-2">–</span>`;
+  if (value === null || value === undefined || baseline === null || baseline === undefined) return html`<span class="text-body-secondary">–</span>`;
   const d = Math.round((value - baseline) * 10) / 10;
-  if (Math.abs(d) < 0.1) return html`<span class="text-muted-2">same</span>`;
+  if (Math.abs(d) < 0.1) return html`<span class="text-body-secondary">same</span>`;
   const good = (d > 0) === HIGHER_IS_BETTER.has(key);
   return html`<span class="diff ${good ? 'good' : 'bad'}"><i class="bi bi-arrow-${d > 0 ? 'up' : 'down'}-short" aria-hidden="true"></i>${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} pts<span class="visually-hidden"> (${good ? 'better' : 'worse'})</span></span>`;
 }

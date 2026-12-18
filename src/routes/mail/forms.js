@@ -10,7 +10,7 @@
  */
 const crypto = require('node:crypto');
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { parse, notFound, validation, idParam: id } = require('../../services/mail/errors');
 const { requirePermission } = require('../../services/mail/permissions');
 const { audit } = require('../../services/mail/records');
@@ -107,7 +107,7 @@ function renderForm(res, { form, org, token, embed, values = {}, error = '', sta
   });
   res.removeHeader('X-Frame-Options');
   res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>${escapeHtml(s.heading)} · ${escapeHtml(org)}</title><link rel="stylesheet" href="/css/public.css">
+<meta name="robots" content="noindex"><title>${escapeHtml(s.heading)} · ${escapeHtml(org)}</title><link rel="stylesheet" href="/css/mail-public.css">
 <style nonce="${nonce}">:root{--accent:${s.accent}}</style></head>
 <body class="${embed ? 'embed' : ''}"><main class="box form-box">
 ${embed ? '' : `<div class="org">${escapeHtml(org)}</div>`}
@@ -129,7 +129,7 @@ ${error ? `<p class="f-error" role="alert">${escapeHtml(error)}</p>` : ''}
 
 function publicFormRoutes({ pool, settings, sessionSecret, logger }) {
   const r = express.Router();
-  const secret = `form:${sessionSecret || 'mailharbor'}`;
+  const secret = `form:${sessionSecret || 'axiom-mail'}`;
   const postLimiter = rateLimit({ windowMs: 10 * 60000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false,
     handler: (_req, res) => res.status(429).type('text').send('Too many sign-ups from this network. Please try again later.') });
 
@@ -142,7 +142,7 @@ function publicFormRoutes({ pool, settings, sessionSecret, logger }) {
       // Embedded copies of a paused form must show this message, not a browser "refused to connect" box.
       res.removeHeader('X-Frame-Options');
       res.status(404).type('html').set({ 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; style-src 'self'; frame-ancestors *; base-uri 'none'" })
-        .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form closed</title><link rel="stylesheet" href="/css/public.css"></head><body class="${req.query.embed === '1' ? 'embed' : ''}"><main class="box"><div class="org">${escapeHtml(s.org_name)}</div><h1>This sign-up form is closed</h1><p>Please contact ${escapeHtml(s.org_name)} directly.</p></main></body></html>`);
+        .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form closed</title><link rel="stylesheet" href="/css/mail-public.css"></head><body class="${req.query.embed === '1' ? 'embed' : ''}"><main class="box"><div class="org">${escapeHtml(s.org_name)}</div><h1>This sign-up form is closed</h1><p>Please contact ${escapeHtml(s.org_name)} directly.</p></main></body></html>`);
       return null;
     }
     form.settings = settingsSchema.parse(form.settings || {});
@@ -166,7 +166,7 @@ function publicFormRoutes({ pool, settings, sessionSecret, logger }) {
     const success = () => {
       if (form.settings.redirect_url) return res.redirect(303, form.settings.redirect_url);
       return res.status(200).type('html').set('Cache-Control', 'no-store').set('Content-Security-Policy', "default-src 'none'; style-src 'self'; frame-ancestors *")
-        .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Thank you · ${escapeHtml(org)}</title><link rel="stylesheet" href="/css/public.css"></head>
+        .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Thank you · ${escapeHtml(org)}</title><link rel="stylesheet" href="/css/mail-public.css"></head>
 <body class="${embed ? 'embed' : ''}"><main class="box">${embed ? '' : `<div class="org">${escapeHtml(org)}</div>`}<h1>Thank you!</h1><p>${escapeHtml(form.settings.success_message)}</p></main></body></html>`);
     };
 

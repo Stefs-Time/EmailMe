@@ -5,7 +5,7 @@ const globals = require('globals');
 
 module.exports = [
   // licensing/ holds unchanged copies from the Axiom website repository (see licensing/README.md).
-  { ignores: ['node_modules/**', 'coverage/**', 'licensing/**'] },
+  { ignores: ['node_modules/**', 'coverage/**', 'licensing/**', 'legacy/**'] },
   js.configs.recommended,
   {
     files: ['src/**/*.js', 'scripts/**/*.js', 'test/**/*.js', 'eslint.config.js'],
@@ -14,6 +14,11 @@ module.exports = [
   {
     files: ['public/js/**/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, ...globals.serviceworker } },
+  },
+  {
+    // The working screens of Axiom Mail are ES modules; bootstrap is the global from the vendor bundle.
+    files: ['public/js/mail/**/*.js'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser, bootstrap: 'readonly' } },
   },
   {
     rules: {

@@ -57,10 +57,10 @@ class MailTransport {
   async server() {
     const m = this.settings ? await this.settings.mailbox('smtp') : {};
     if (m.host) return { source: 'settings', ...fromSettings(m) };
-    const c = this.config;
-    if (c.SMTP_HOST) {
-      return { source: 'hosting', host: c.SMTP_HOST, port: c.SMTP_PORT, secure: c.SMTP_SECURE, requireTLS: c.SMTP_REQUIRE_TLS,
-        user: c.SMTP_USER, pass: c.SMTP_PASSWORD };
+    const h = this.config.smtp;
+    if (h) {
+      return { source: 'hosting', host: h.host, port: h.port, secure: h.secure, requireTLS: h.requireTls,
+        user: h.user || undefined, pass: h.password || undefined };
     }
     return null;
   }
@@ -68,7 +68,7 @@ class MailTransport {
   /** Customer-entered hosts are checked (and pinned); the operator's default is trusted. */
   async pin(srv) {
     if (srv.source !== 'settings') return srv;
-    return { ...srv, ...(await resolveMailHost(srv.host, { allowPrivate: this.config.mailAllowPrivateHosts })) };
+    return { ...srv, ...(await resolveMailHost(srv.host, { allowPrivate: this.config.mail.allowPrivateHosts })) };
   }
 
   async current() {
@@ -85,7 +85,7 @@ class MailTransport {
     const key = `${fp}:${this.resolved.address || ''}`;
     if (this.fingerprint !== key) {
       this.transport?.close();
-      this.transport = nodemailer.createTransport(transportOptions({ ...srv, ...this.resolved }, { poolSize: this.config.SMTP_POOL_MAX }));
+      this.transport = nodemailer.createTransport(transportOptions({ ...srv, ...this.resolved }, { poolSize: this.config.mail.smtpPoolMax }));
       this.fingerprint = key;
       this.logger?.info({ host: srv.host, source: srv.source }, 'mail server connection prepared');
     }
@@ -102,7 +102,7 @@ class MailTransport {
 
   /** For the sender's parallelism. */
   get options() {
-    return { maxConnections: this.config.SMTP_POOL_MAX };
+    return { maxConnections: this.config.mail.smtpPoolMax };
   }
 
   /** What Settings and System health show. Never includes the password. */
@@ -110,14 +110,14 @@ class MailTransport {
     const srv = await this.server();
     if (!srv) return { configured: false, source: null };
     return { configured: true, source: srv.source, host: srv.host, port: srv.port, security: securityLabel(srv),
-      authenticated: Boolean(srv.user), user: maskUser(srv.user), poolSize: this.config.SMTP_POOL_MAX };
+      authenticated: Boolean(srv.user), user: maskUser(srv.user), poolSize: this.config.mail.smtpPoolMax };
   }
 
   /** Checks unsaved Settings values: connects, signs in, disconnects. Blank password = the saved one. */
   async test(values) {
     const saved = this.settings ? await this.settings.mailbox('smtp') : {};
     const srv = fromSettings({ ...saved, ...values, password: values.password || saved.password });
-    const pinned = await resolveMailHost(srv.host, { allowPrivate: this.config.mailAllowPrivateHosts });
+    const pinned = await resolveMailHost(srv.host, { allowPrivate: this.config.mail.allowPrivateHosts });
     const t = nodemailer.createTransport(transportOptions({ ...srv, ...pinned }, { pool: false }));
     try {
       await t.verify();
@@ -132,9 +132,11 @@ class MailTransport {
 }
 
 /** Kept for scripts and tests that need a plain transport from environment variables. */
+/** A transport for the hosting's own mail server (config.smtp), outside MailTransport. */
 function createTransport(config) {
-  return nodemailer.createTransport(transportOptions({ host: config.SMTP_HOST, port: config.SMTP_PORT, secure: config.SMTP_SECURE,
-    requireTLS: config.SMTP_REQUIRE_TLS, user: config.SMTP_USER, pass: config.SMTP_PASSWORD }, { poolSize: config.SMTP_POOL_MAX }));
+  const h = config.smtp;
+  return nodemailer.createTransport(transportOptions({ host: h.host, port: h.port, secure: h.secure, requireTLS: h.requireTls,
+    user: h.user || undefined, pass: h.password || undefined }, { poolSize: config.mail.smtpPoolMax }));
 }
 
 /**

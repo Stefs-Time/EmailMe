@@ -14,7 +14,7 @@
  * test is more reliable when the email has a clear call to action.
  */
 const { audit } = require('../services/mail/records');
-const { withTransaction } = require('../services/mail/db');
+const { withTransaction } = require('../db');
 
 /** Test results per subject: recipients in the test, sent, unique opens and clicks, rates. */
 async function variantStats(db, campaignId) {

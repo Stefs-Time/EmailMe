@@ -34,7 +34,7 @@ export async function render(el, ctx) {
     <div class="card">
       <div class="card-body border-bottom">
         <form class="filter-bar" id="filters" role="search" aria-label="Filter contacts">
-          <div class="input-group search"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+          <div class="input-group search"><span class="input-group-text"><i class="bi bi-search"></i></span>
             <input class="form-control" name="q" placeholder="Email, name or company" value="${state.q}" aria-label="Search contacts"></div>
           <select class="form-select" name="status" aria-label="Status">
             ${options([{ value: 'eligible', label: 'Eligible to receive' }, { value: 'suppressed', label: 'Any suppression' },
@@ -43,9 +43,9 @@ export async function render(el, ctx) {
           <select class="form-select" name="source" aria-label="Source">${options(facets.sources.map((s) => ({ value: s.v, label: `${s.v} (${num(s.n)})` })), state.source, { blank: 'All sources' })}</select>
           <select class="form-select" name="consent_method" aria-label="Consent method">${options([{ value: 'none', label: 'No consent recorded' }, ...Object.entries(CONSENT_LABELS).map(([value, l]) => ({ value, label: l }))], state.consent_method, { blank: 'Any consent' })}</select>
           <select class="form-select" name="segment_id" aria-label="Segment">${options(segments.map((g) => ({ value: g.id, label: g.name })), state.segment_id, { blank: 'Any segment' })}</select>
-          <button class="btn btn-light" type="button" id="reset">Reset</button>
+          <button class="btn btn-outline-light" type="button" id="reset">Reset</button>
         </form>
-        ${state.created_from || state.created_to ? html`<div class="mt-2 small" id="range-chip"><span class="badge text-bg-light border">
+        ${state.created_from || state.created_to ? html`<div class="mt-2 small" id="range-chip"><span class="badge badge-neutral">
           Added ${state.created_from ? html`from ${state.created_from}` : ''} ${state.created_to ? html`before ${state.created_to}` : ''}
           <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" id="range-clear" aria-label="Remove the date filter"><i class="bi bi-x-lg"></i></button></span></div>` : ''}
       </div>
@@ -61,7 +61,7 @@ export async function render(el, ctx) {
       const r = await get(`/contacts${qs(state)}`);
       if (!r.data.length) {
         mount(t, empty('people', 'No contacts match', state.q || state.status ? 'Try clearing a filter.' : 'Import a CSV file to get started.',
-          ctx.can('imports:write') && !state.q ? html`<a class="btn btn-teal" href="#/import">Import contacts</a>` : ''));
+          ctx.can('imports:write') && !state.q ? html`<a class="btn btn-outline-primary" href="#/import">Import contacts</a>` : ''));
         return;
       }
       mount(t, html`<div class="table-responsive"><table class="table table-hover align-middle">
@@ -72,18 +72,18 @@ export async function render(el, ctx) {
         </tr></thead><tbody>
         ${r.data.map((c) => html`<tr class="row-link" data-id="${c.id}">
           ${canWrite ? html`<td class="ps-3"><input type="checkbox" class="form-check-input" data-sel="${c.id}" ${selected.has(c.id) ? raw('checked') : ''} aria-label="Select ${c.email}"></td>` : ''}
-          <td><a class="cell-email text-decoration-none" href="#/contacts/${c.id}">${c.email}</a><div class="small text-muted-2">${c.name}${c.company ? ` · ${c.company}` : ''}</div></td>
+          <td><a class="cell-email text-decoration-none" href="#/contacts/${c.id}">${c.email}</a><div class="small text-body-secondary">${c.name}${c.company ? ` · ${c.company}` : ''}</div></td>
           <td>${statusBadge(c.status)}</td>
           <td class="small">${(c.list_ids || []).slice(0, 2).map((id) => listName.get(id) || `#${id}`).join(', ')}${(c.list_ids || []).length > 2 ? ` +${c.list_ids.length - 2}` : ''}</td>
           <td class="small">${c.source || '–'}</td>
           <td class="small">${c.hard_bounces + c.soft_bounce_events + c.complaints > 0
-            ? html`${c.hard_bounces ? html`<span class="text-danger">${c.hard_bounces} hard</span> ` : ''}${c.soft_bounce_events ? `${c.soft_bounce_events} soft ` : ''}${c.complaints ? html`<span class="text-danger">${c.complaints} complaint</span>` : ''}<div class="text-muted-2">${ago(c.last_bounce_at)}</div>`
+            ? html`${c.hard_bounces ? html`<span class="text-danger">${c.hard_bounces} hard</span> ` : ''}${c.soft_bounce_events ? `${c.soft_bounce_events} soft ` : ''}${c.complaints ? html`<span class="text-danger">${c.complaints} complaint</span>` : ''}<div class="text-body-secondary">${ago(c.last_bounce_at)}</div>`
             : '–'}</td>
           <td class="small text-nowrap">${date(c.created_at)}</td>
         </tr>`)}
         </tbody></table></div>
         ${pager(r.meta, (p) => { state.page = p; load(); })}
-        <div class="d-flex align-items-center gap-2 px-3 pb-3 small"><label for="per-page" class="text-muted-2">Rows per page</label>
+        <div class="d-flex align-items-center gap-2 px-3 pb-3 small"><label for="per-page" class="text-body-secondary">Rows per page</label>
           <select id="per-page" class="form-select form-select-sm w-auto">${options([25, 50, 100, 200].map((n) => ({ value: n, label: String(n) })), state.per_page)}</select>
           ${canWrite && r.meta.total > r.data.length ? html`<button class="btn btn-sm btn-link ms-auto" id="select-matching">Select all ${num(Math.min(r.meta.total, 5000))} matching contacts</button>` : ''}</div>`);
       lastTotal = r.meta.total;
@@ -97,10 +97,10 @@ export async function render(el, ctx) {
     const b = $('#bulk', el);
     b.classList.toggle('d-none', selected.size === 0);
     mount(b, html`<strong>${num(selected.size)} selected</strong>
-      <button class="btn btn-sm btn-light" data-bulk="add_to_lists"><i class="bi bi-plus-circle me-1"></i>Add to list</button>
-      <button class="btn btn-sm btn-light" data-bulk="remove_from_lists"><i class="bi bi-dash-circle me-1"></i>Remove from list</button>
-      <button class="btn btn-sm btn-light" data-bulk="unsubscribe"><i class="bi bi-envelope-x me-1"></i>Unsubscribe</button>
-      <button class="btn btn-sm btn-light" data-bulk="suppress"><i class="bi bi-slash-circle me-1"></i>Suppress</button>
+      <button class="btn btn-sm btn-outline-light" data-bulk="add_to_lists"><i class="bi bi-plus-circle me-1"></i>Add to list</button>
+      <button class="btn btn-sm btn-outline-light" data-bulk="remove_from_lists"><i class="bi bi-dash-circle me-1"></i>Remove from list</button>
+      <button class="btn btn-sm btn-outline-light" data-bulk="unsubscribe"><i class="bi bi-envelope-x me-1"></i>Unsubscribe</button>
+      <button class="btn btn-sm btn-outline-light" data-bulk="suppress"><i class="bi bi-slash-circle me-1"></i>Suppress</button>
       <button class="btn btn-sm btn-link ms-auto" data-bulk="clear">Clear selection</button>`);
   }
 
@@ -224,7 +224,7 @@ export function addContact(ctx, facets) {
       <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="preconfirm" id="preconfirm">
         <label class="form-check-label" for="preconfirm">Mark subscriptions as confirmed (skip the double opt-in email)</label></div></div>
     </div>
-    <hr><h3 class="h6 fw-semibold">Consent <span class="text-muted-2 fw-normal small">— required by POPIA: having an address is not consent</span></h3>
+    <hr><h3 class="h6 fw-semibold">Consent <span class="text-body-secondary fw-normal small">— required by POPIA: having an address is not consent</span></h3>
     ${consentFields()}`,
     onSubmit: async (fd) => {
       const r = await post('/contacts', {

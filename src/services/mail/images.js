@@ -41,7 +41,7 @@ async function compressImage(buffer) {
   try {
     meta = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' }).metadata();
   } catch {
-    throw validation('This file is not an image MailHarbor can read. Use JPG, PNG, GIF or WebP.');
+    throw validation('This file is not an image Axiom Mail can read. Use JPG, PNG, GIF or WebP.');
   }
   if (!ACCEPTED.has(meta.format)) throw validation(`Unsupported image type (${meta.format}). Use JPG, PNG, GIF or WebP.`);
 

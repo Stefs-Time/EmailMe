@@ -34,12 +34,12 @@ export async function render(el, ctx, [id]) {
     <div class="page-head">
       <div><h1>${step ? `Email ${step.position} of “${step.name}”` : c.status === 'scheduled' ? 'Scheduled campaign' : 'Edit campaign'}</h1><p id="save-state" aria-live="polite">All changes saved</p></div>
       <div class="d-flex gap-2 flex-wrap">
-        ${step ? html`<a class="btn btn-light" href="#/automations/${step.id}"><i class="bi bi-arrow-left me-1"></i>Back to the automation</a>` : html`<button class="btn btn-light" id="delete" ${c.status !== 'draft' ? raw('hidden') : ''}><i class="bi bi-trash3 me-1"></i>Delete</button>`}
+        ${step ? html`<a class="btn btn-outline-light" href="#/automations/${step.id}"><i class="bi bi-arrow-left me-1"></i>Back to the automation</a>` : html`<button class="btn btn-outline-light" id="delete" ${c.status !== 'draft' ? raw('hidden') : ''}><i class="bi bi-trash3 me-1"></i>Delete</button>`}
         <button class="btn btn-outline-primary" id="test"><i class="bi bi-envelope-check me-1"></i>Send test</button>
         ${ctx.can('campaigns:send') && !step ? html`${c.status === 'scheduled'
           ? html`<button class="btn btn-outline-primary" id="unschedule"><i class="bi bi-calendar-x me-1"></i>Unschedule</button>`
           : html`<button class="btn btn-outline-primary" id="schedule"><i class="bi bi-calendar-event me-1"></i>Schedule</button>`}
-          <button class="btn btn-teal" id="send"><i class="bi bi-send me-1"></i>Send now</button>` : ''}
+          <button class="btn btn-outline-primary" id="send"><i class="bi bi-send me-1"></i>Send now</button>` : ''}
       </div>
     </div>
     <form id="cform" novalidate>
@@ -48,15 +48,15 @@ export async function render(el, ctx, [id]) {
         ${step ? html`<div class="card mb-3"><div class="card-header">1 · Who gets it</div><div class="card-body">
           <p class="mb-1">Everyone who joins <strong>${step.list_name || 'the automation\'s list'}</strong> after the automation starts,
             ${step.position === 1 ? html`<strong>${delayText(step.delay_hours)}</strong> after joining` : html`<strong>${delayText(step.delay_hours)}</strong> after email ${step.position - 1}`}.</p>
-          <div class="small text-muted-2">Unsubscribed, suppressed and held contacts, and anyone who left the list, are skipped. Change the list and timing on the <a href="#/automations/${step.id}">automation</a>.</div>
+          <div class="small text-body-secondary">Unsubscribed, suppressed and held contacts, and anyone who left the list, are skipped. Change the list and timing on the <a href="#/automations/${step.id}">automation</a>.</div>
         </div></div>` : html`<div class="card mb-3"><div class="card-header">1 · Audience</div><div class="card-body">
           <div class="list-pick" role="group" aria-label="Lists">
             ${facets.lists.length ? facets.lists.map((l) => html`<div class="form-check">
               <input class="form-check-input" type="checkbox" id="l${l.id}" value="${l.id}" data-list ${selected.has(l.id) ? raw('checked') : ''}>
-              <label class="form-check-label" for="l${l.id}">${l.name}${l.optin === 'double' ? html` <span class="badge text-bg-light">double opt-in</span>` : ''}</label></div>`)
-              : html`<div class="text-muted-2">No lists yet. <a href="#/lists">Create a list</a> and add contacts first.</div>`}
+              <label class="form-check-label" for="l${l.id}">${l.name}${l.optin === 'double' ? html` <span class="badge badge-neutral">double opt-in</span>` : ''}</label></div>`)
+              : html`<div class="text-body-secondary">No lists yet. <a href="#/lists">Create a list</a> and add contacts first.</div>`}
           </div>
-          <div class="mt-3"><label class="form-label" for="seg">Narrow to a segment <span class="text-muted-2 small">(optional)</span></label>
+          <div class="mt-3"><label class="form-label" for="seg">Narrow to a segment <span class="text-body-secondary small">(optional)</span></label>
             <select class="form-select" id="seg" name="segment_id">
               <option value="">Everyone on the selected lists</option>
               ${segments.map((g) => html`<option value="${g.id}" ${c.segment_id === g.id ? raw('selected') : ''}>${g.name} (${g.counts.eligible} eligible)</option>`)}
@@ -66,11 +66,11 @@ export async function render(el, ctx, [id]) {
         </div></div>`}
         <div class="card mb-3"><div class="card-header">2 · Email</div><div class="card-body"><div class="row g-2">
           <div class="col-12"><label class="form-label" for="f-subject">Subject line</label><input class="form-control" id="f-subject" name="subject" data-taggable maxlength="300" value="${c.subject}" placeholder="e.g. Thandi, our November specials"></div>
-          <div class="col-12"><label class="form-label" for="f-pre">Preview text <span class="text-muted-2 small">(shown after the subject in most inboxes)</span></label><input class="form-control" id="f-pre" name="preheader" data-taggable maxlength="300" value="${c.preheader}"></div>
+          <div class="col-12"><label class="form-label" for="f-pre">Preview text <span class="text-body-secondary small">(shown after the subject in most inboxes)</span></label><input class="form-control" id="f-pre" name="preheader" data-taggable maxlength="300" value="${c.preheader}"></div>
           <div class="col-12">${tagBar({ custom: facets.attributes || [], label: 'Personalise subject or preview text:', compact: true })}</div>
           ${step ? '' : html`<div class="col-12">
             <details class="mh-details" id="ab-details" ${c.ab_enabled ? raw('open') : ''}>
-              <summary><span class="fw-semibold">A/B test the subject line</span> <span id="ab-summary" class="text-muted-2"></span></summary>
+              <summary><span class="fw-semibold">A/B test the subject line</span> <span id="ab-summary" class="text-body-secondary"></span></summary>
               <div class="mt-2">
                 <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" role="switch" id="ab-on" name="ab_enabled" ${c.ab_enabled ? raw('checked') : ''}>
                   <label class="form-check-label" for="ab-on">Test a second subject line first</label></div>
@@ -84,34 +84,34 @@ export async function render(el, ctx, [id]) {
                     <option value="clicks" ${c.ab_metric === 'clicks' ? raw('selected') : ''}>More clicks</option></select></div>
                   <div class="col-sm-4"><label class="form-label" for="ab-wait">Then send the winner after</label><select class="form-select" id="ab-wait" name="ab_wait_hours">
                     ${[1, 2, 4, 8, 12, 24, 48, 72].map((n) => html`<option value="${n}" ${c.ab_wait_hours === n ? raw('selected') : ''}>${n < 24 ? `${n} hour${n === 1 ? '' : 's'}` : `${n / 24} day${n === 24 ? '' : 's'}`}</option>`)}</select></div>
-                  <div class="col-12 form-text">MailHarbor sends subject A and subject B to two equal random groups, waits, then sends the subject with the higher open or click rate (your choice) to everyone else.
+                  <div class="col-12 form-text">Axiom Mail sends subject A and subject B to two equal random groups, waits, then sends the subject with the higher open or click rate (your choice) to everyone else.
                     Opens are indicative (some mail apps block or pre-load images); choose clicks when the email has a clear button. With small lists a difference is often chance:
                     the test works best from about 1 000 recipients.</div>
                 </div>
               </div>
             </details></div>`}
-          <div class="col-12"><label class="form-label" for="f-name">Campaign name <span class="text-muted-2 small">(internal, used in reports)</span></label><input class="form-control" id="f-name" name="name" maxlength="200" value="${c.name}" required></div>
+          <div class="col-12"><label class="form-label" for="f-name">Campaign name <span class="text-body-secondary small">(internal, used in reports)</span></label><input class="form-control" id="f-name" name="name" maxlength="200" value="${c.name}" required></div>
           <div class="col-12">
             <details class="mh-details" ${customSender ? raw('open') : ''}>
-              <summary><span class="fw-semibold">From:</span> <span id="sender-summary"></span> <span class="small text-muted-2">· change</span></summary>
+              <summary><span class="fw-semibold">From:</span> <span id="sender-summary"></span> <span class="small text-body-secondary">· change</span></summary>
               <div class="row g-2 mt-1">
                 <div class="col-md-6"><label class="form-label" for="f-fn">From name</label><input class="form-control" id="f-fn" name="from_name" maxlength="120" value="${c.from_name}" placeholder="${d.from_name || ''}"></div>
                 <div class="col-md-6"><label class="form-label" for="f-fe">From address</label><input class="form-control" id="f-fe" name="from_email" type="email" value="${c.from_email}" placeholder="${d.from_email || ''}"></div>
-                <div class="col-md-6"><label class="form-label" for="f-rt">Reply-to <span class="text-muted-2 small">(optional)</span></label><input class="form-control" id="f-rt" name="reply_to" type="email" value="${c.reply_to}" placeholder="${d.reply_to || ''}"></div>
+                <div class="col-md-6"><label class="form-label" for="f-rt">Reply-to <span class="text-body-secondary small">(optional)</span></label><input class="form-control" id="f-rt" name="reply_to" type="email" value="${c.reply_to}" placeholder="${d.reply_to || ''}"></div>
                 <div class="col-12 form-text">Leave empty to use the sender from Settings → Sending.</div>
               </div>
             </details>
-            <div class="small text-muted-2 mt-1" id="reply-summary"></div>
+            <div class="small text-body-secondary mt-1" id="reply-summary"></div>
           </div>
           <div class="col-12">
             <details class="mh-details" ${advancedNonDefault ? raw('open') : ''}>
-              <summary><span class="fw-semibold">Tracking</span> <span id="tracking-summary" class="text-muted-2"></span></summary>
+              <summary><span class="fw-semibold">Tracking</span> <span id="tracking-summary" class="text-body-secondary"></span></summary>
               <div class="d-flex gap-4 flex-wrap mt-2">
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="to" name="track_opens" ${c.track_opens ? raw('checked') : ''}><label class="form-check-label" for="to">Track opens</label></div>
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="tc" name="track_clicks" ${c.track_clicks ? raw('checked') : ''}><label class="form-check-label" for="tc">Track link clicks</label></div>
                 <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="tu" name="utm_enabled" ${c.utm_enabled !== false ? raw('checked') : ''}><label class="form-check-label" for="tu">Google Analytics (UTM) tags</label></div>
               </div>
-              <div class="mt-2" id="utm-wrap"><label class="form-label" for="f-utm">Campaign name in Google Analytics <span class="text-muted-2 small">(utm_campaign)</span></label>
+              <div class="mt-2" id="utm-wrap"><label class="form-label" for="f-utm">Campaign name in Google Analytics <span class="text-body-secondary small">(utm_campaign)</span></label>
                 <input class="form-control" id="f-utm" name="utm_campaign" maxlength="80" value="${c.utm_campaign || ''}" placeholder="${slug(c.name)}">
                 <div class="form-text">Leave empty to use the campaign name. Applies only if UTM tags are on in Settings → Sending.</div></div>
             </details>
@@ -120,17 +120,17 @@ export async function render(el, ctx, [id]) {
       </div>
       <div class="col-xl-5">
         <div class="card mb-3" id="ready"></div>
-        <div class="card preview-card"><div class="card-header d-flex align-items-center">Preview <span class="small text-muted-2 ms-2">as a recipient sees it, with sample data</span>
+        <div class="card preview-card"><div class="card-header d-flex align-items-center">Preview <span class="small text-body-secondary ms-2">as a recipient sees it, with sample data</span>
           <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Preview width">
-            <button type="button" class="btn btn-outline-secondary active" data-width="100%">Desktop</button>
-            <button type="button" class="btn btn-outline-secondary" data-width="375px">Mobile</button></div></div>
+            <button type="button" class="btn btn-outline-light active" data-width="100%">Desktop</button>
+            <button type="button" class="btn btn-outline-light" data-width="375px">Mobile</button></div></div>
           <div class="preview-frame-wrap"><iframe id="preview" title="Email preview" sandbox="allow-popups"></iframe></div></div>
       </div>
       <div class="col-12">
         <div class="card mb-3"><div class="card-header d-flex align-items-center gap-2 flex-wrap">Content
-          <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="use-sample"><i class="bi bi-collection me-1"></i>Start from a sample</button></div>
+          <button type="button" class="btn btn-sm btn-outline-light ms-auto" id="use-sample"><i class="bi bi-collection me-1"></i>Start from a sample</button></div>
           <div id="builder"></div>
-          <div class="card-footer small text-muted-2"><i class="bi bi-layout-text-window me-1"></i>Your logo, colours and the footer (address, unsubscribe and preferences links) are added to every email from
+          <div class="card-footer small text-body-secondary"><i class="bi bi-layout-text-window me-1"></i>Your logo, colours and the footer (address, unsubscribe and preferences links) are added to every email from
             ${ctx.can('settings:manage') ? html`<a href="#/settings/design">Settings → Email design</a>` : 'Settings → Email design'}.</div>
         </div>
       </div>
@@ -151,7 +151,7 @@ export async function render(el, ctx, [id]) {
     const collected = d.replies_collected && (!form.reply_to.value.trim() || form.reply_to.value.trim().toLowerCase() === String(d.reply_to || '').toLowerCase());
     mount($('#reply-summary', el), collected
       ? html`<i class="bi bi-inbox me-1"></i>Replies go to ${replyTo} and arrive in the <a href="#/inbox">Inbox</a>.`
-      : html`<i class="bi bi-exclamation-circle me-1"></i>Replies go to ${replyTo || 'the From address'}${d.replies_collected ? ', not the replies mailbox, so they won\'t reach the Inbox.' : ', outside MailHarbor (Settings → Replies).'}`);
+      : html`<i class="bi bi-exclamation-circle me-1"></i>Replies go to ${replyTo || 'the From address'}${d.replies_collected ? ', not the replies mailbox, so they won\'t reach the Inbox.' : ', outside Axiom Mail (Settings → Replies).'}`);
     if (form.ab_enabled) {
       $('#ab-fields', el).classList.toggle('d-none', !form.ab_enabled.checked);
       $('#ab-summary', el).textContent = form.ab_enabled.checked
@@ -194,7 +194,7 @@ export async function render(el, ctx, [id]) {
   const changed = () => { dirty = true; summaries(); $('#save-state', el).textContent = 'Unsaved changes…'; clearTimeout(timer); timer = setTimeout(save, 1200); };
 
   function refreshPreview() {
-    $('#preview', el).src = `/api/campaigns/${id}/preview?ts=${Date.now()}`;
+    $('#preview', el).src = `/api/v1/campaigns/${id}/preview?ts=${Date.now()}`;
   }
 
   async function renderReady(data) {
@@ -205,19 +205,19 @@ export async function render(el, ctx, [id]) {
     mount($('#ready', el), html`<div class="card-header">${step ? '3 · Ready?' : '3 · Review &amp; send'}</div>
       ${info.problems.length
         ? html`<ul class="list-group list-group-flush">${info.problems.map((p) => html`<li class="list-group-item small"><i class="bi bi-circle me-2 text-warning"></i>${p}</li>`)}</ul>`
-        : step ? html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">This email is ready</div><div class="small text-muted-2">Send yourself a test, then start or resume the automation from its page.</div></div></div>`
-          : html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">Ready to send</div><div class="small text-muted-2">${num(info.eligible)} recipient(s).${abNote} Send yourself a test first.</div></div></div>`}`);
+        : step ? html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">This email is ready</div><div class="small text-body-secondary">Send yourself a test, then start or resume the automation from its page.</div></div></div>`
+          : html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">Ready to send</div><div class="small text-body-secondary">${num(info.eligible)} recipient(s).${abNote} Send yourself a test first.</div></div></div>`}`);
     // Consent requests: POPIA s69 allows one request to a non-customer, and silence is not consent.
     if (/\{\{\s*consent_url\s*\}\}/.test(info.body_html || '')) {
       $('#ready', el).insertAdjacentHTML('beforeend', String(html`<div class="card-body border-top small" id="consent-note">
         <div class="fw-semibold mb-1"><i class="bi bi-person-check me-1 text-teal"></i>This email asks for permission</div>
         <ul class="mb-0 ps-3">
-          <li>POPIA lets you ask someone who isn't a customer <strong>only once</strong>, so MailHarbor leaves out everyone an earlier permission request reached${info.already_asked ? html` (<strong>${num(info.already_asked)}</strong> on these lists)` : ''}.</li>
+          <li>POPIA lets you ask someone who isn't a customer <strong>only once</strong>, so Axiom Mail leaves out everyone an earlier permission request reached${info.already_asked ? html` (<strong>${num(info.already_asked)}</strong> on these lists)` : ''}.</li>
           <li>"Yes" is recorded on the contact as consent (with the campaign, time and IP address) and counted in the report as <em>Gave permission</em>.</li>
           <li>Afterwards, email only people who said yes: create a segment with <em>Consent method</em> = <em>Permission email</em>.</li>
         </ul></div>`));
     }
-    if ($('#estimate', el)) mount($('#estimate', el), html`<i class="bi bi-people me-1"></i><strong>${num(info.eligible)}</strong> contact(s) will receive this campaign <span class="text-muted-2">(suppressed, unsubscribed, unconfirmed and held contacts are excluded${info.already_asked ? html`, and ${num(info.already_asked)} already asked for permission` : ''})</span>`);
+    if ($('#estimate', el)) mount($('#estimate', el), html`<i class="bi bi-people me-1"></i><strong>${num(info.eligible)}</strong> contact(s) will receive this campaign <span class="text-body-secondary">(suppressed, unsubscribed, unconfirmed and held contacts are excluded${info.already_asked ? html`, and ${num(info.already_asked)} already asked for permission` : ''})</span>`);
   }
 
   form.addEventListener('input', (e) => { if (!e.target.matches('[data-list]') && !e.target.closest('#builder')) changed(); });

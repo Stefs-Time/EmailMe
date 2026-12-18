@@ -19,7 +19,7 @@ const { z } = require('zod');
 const { parse, notFound, conflict, upstream, badRequest, validation, idParam: id } = require('../../services/mail/errors');
 const { requirePermission } = require('../../services/mail/permissions');
 const { audit } = require('../../services/mail/records');
-const { withTransaction } = require('../../services/mail/db');
+const { withTransaction } = require('../../db');
 const { sendReply, honourUnsubscribe } = require('../../engine/inbox');
 
 const VIEWS = ['open', 'mine', 'unassigned', 'unsubscribe', 'auto', 'closed', 'all'];
@@ -90,13 +90,13 @@ function inboxRoutes({ pool, settings, transport }) {
     const off = p((q.page - 1) * q.per_page);
     const { rows } = await pool.query(
       `SELECT v.id, v.email, v.name, v.subject, v.status, v.category, v.unread, v.last_direction, v.last_message_at, v.message_count,
-              v.contact_id, v.campaign_id, k.name AS campaign, u.name AS assigned_name, v.assigned_to,
+              v.contact_id, v.campaign_id, k.name AS campaign, u.full_name AS assigned_name, v.assigned_to,
               (SELECT LEFT(REGEXP_REPLACE(x.text_body, '\\s+', ' ', 'g'), 160) FROM portal.inbox_messages x
                 WHERE x.conversation_id = v.id AND x.direction <> 'note' ORDER BY x.created_at DESC, x.id DESC LIMIT 1) AS snippet,
               COUNT(*) OVER() AS total
          FROM portal.conversations v
          LEFT JOIN portal.campaigns k ON k.id = v.campaign_id
-         LEFT JOIN portal.users u ON u.id = v.assigned_to
+         LEFT JOIN users u ON u.id = v.assigned_to
         WHERE ${where.join(' AND ')}
         ORDER BY v.last_message_at DESC, v.id DESC LIMIT ${lim} OFFSET ${off}`, params);
     res.json({ success: true, data: rows.map(({ total, ...x }) => x), meta: { total: Number(rows[0]?.total || 0), page: q.page, perPage: q.per_page } });
@@ -116,12 +116,12 @@ function inboxRoutes({ pool, settings, transport }) {
 
   async function loadConversation(convId) {
     const { rows } = await pool.query(
-      `SELECT v.*, k.name AS campaign, k.subject AS campaign_subject, u.name AS assigned_name,
+      `SELECT v.*, k.name AS campaign, k.subject AS campaign_subject, u.full_name AS assigned_name,
               c.first_name, c.last_name, c.company,
               (SELECT reason FROM portal.suppressions sp WHERE sp.email_hash = c.email_hash AND sp.lifted_at IS NULL LIMIT 1) AS suppression_reason
          FROM portal.conversations v
          LEFT JOIN portal.campaigns k ON k.id = v.campaign_id
-         LEFT JOIN portal.users u ON u.id = v.assigned_to
+         LEFT JOIN users u ON u.id = v.assigned_to
          LEFT JOIN portal.contacts c ON c.id = v.contact_id
         WHERE v.id = $1`, [convId]);
     if (!rows[0]) throw notFound('Conversation not found');
@@ -133,11 +133,11 @@ function inboxRoutes({ pool, settings, transport }) {
     const conv = await loadConversation(convId);
     const { rows: messages } = await pool.query(
       `SELECT m.id, m.direction, m.from_email, m.from_name, m.to_email, m.subject, m.text_body, (m.html_body IS NOT NULL) AS has_html,
-              m.matched_by, m.send_status, m.error, m.source, m.created_at, m.sent_by, u.name AS sent_by_name,
+              m.matched_by, m.send_status, m.error, m.source, m.created_at, m.sent_by, u.full_name AS sent_by_name,
               COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('id', a.id, 'filename', a.filename, 'content_type', a.content_type,
                                                           'size', a.size, 'stored', a.data IS NOT NULL, 'inline', a.content_id IS NOT NULL) ORDER BY a.id)
                           FROM portal.inbox_attachments a WHERE a.inbox_message_id = m.id), '[]') AS attachments
-         FROM portal.inbox_messages m LEFT JOIN portal.users u ON u.id = m.sent_by
+         FROM portal.inbox_messages m LEFT JOIN users u ON u.id = m.sent_by
         WHERE m.conversation_id = $1 ORDER BY m.created_at, m.id`, [convId]);
     let lists = [];
     if (conv.contact_id) {
@@ -147,7 +147,7 @@ function inboxRoutes({ pool, settings, transport }) {
     }
     // Opening a conversation marks it read for everyone (one shared inbox).
     if (conv.unread) await pool.query('UPDATE portal.conversations SET unread = FALSE WHERE id = $1', [convId]);
-    const { rows: users } = await pool.query(`SELECT id, name FROM portal.users WHERE status = 'active' AND role IN ('manager', 'admin') ORDER BY name`);
+    const { rows: users } = await pool.query(`SELECT id, full_name AS name FROM users WHERE is_active AND role IN ('staff', 'admin') ORDER BY lower(full_name)`);
     res.json({ success: true, data: { ...conv, unread: false, messages, lists, users } });
   });
 
@@ -185,12 +185,12 @@ function inboxRoutes({ pool, settings, transport }) {
     const convId = parse(id, req.params.id);
     const body = parse(z.object({
       status: z.enum(['open', 'closed']).optional(),
-      assigned_to: z.string().uuid().nullable().optional(),
+      assigned_to: z.coerce.number().int().positive().nullable().optional(),
       unread: z.boolean().optional(),
     }).refine((b) => Object.keys(b).length > 0, 'Nothing to change'), req.body);
     await loadConversation(convId);
     if (body.assigned_to) {
-      const u = await pool.query(`SELECT 1 FROM portal.users WHERE id = $1 AND status = 'active' AND role IN ('manager', 'admin')`, [body.assigned_to]);
+      const u = await pool.query(`SELECT 1 FROM users WHERE id = $1 AND is_active AND role IN ('staff', 'admin')`, [body.assigned_to]);
       if (!u.rowCount) throw conflict('That user cannot be assigned conversations');
     }
     const sets = [];

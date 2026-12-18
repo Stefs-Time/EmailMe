@@ -7,8 +7,8 @@ export async function render(el, ctx) {
     <div class="row g-3"><div class="col-lg-5"><div class="card"><div class="card-header">Profile</div><div class="card-body">
       <dl class="dl-grid"><dt>Name</dt><dd>${u.name}</dd><dt>Email</dt><dd>${u.email}</dd><dt>Role</dt><dd class="text-capitalize">${u.role}</dd></dl></div></div></div>
     <div class="col-lg-7"><div class="card"><div class="card-header">Change password</div><div class="card-body">
-      ${u.managedByEnv ? html`<div class="alert alert-info mb-0"><i class="bi bi-lock me-1"></i>This account is managed by MailHarbor support, so its password can't be changed here.
-        Contact MailHarbor support to change it.</div>` : html`
+      ${u.managedByEnv ? html`<div class="alert alert-info mb-0"><i class="bi bi-lock me-1"></i>This account is managed by Axiom Mail support, so its password can't be changed here.
+        Contact Axiom Mail support to change it.</div>` : html`
       <form id="pw" novalidate>
         <div class="mb-2"><label class="form-label" for="cur">Current password</label><input class="form-control" id="cur" type="password" name="currentPassword" autocomplete="current-password" required></div>
         <div class="mb-2"><label class="form-label" for="np">New password</label><input class="form-control" id="np" type="password" name="newPassword" autocomplete="new-password" minlength="12" required>

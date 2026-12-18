@@ -4,7 +4,7 @@
  * Contact operations. Each write is a single PostgreSQL transaction that also
  * records evidence (recipient events, consent records, audit log).
  */
-const { withTransaction } = require('./db');
+const { withTransaction } = require('../../db');
 const repo = require('./contactsRepo');
 const { emailHash, normalizeEmail, isValidEmail } = require('./email');
 const { audit, recipientEvent } = require('./records');
@@ -23,14 +23,14 @@ async function getDetail(ctx, id) {
     repo.getBounces(db, id),
     repo.getMessages(db, id),
     db.query(
-      `SELECT e.id, e.event_type, e.from_status, e.to_status, e.details, e.actor_type, e.created_at, u.name AS actor_name,
+      `SELECT e.id, e.event_type, e.from_status, e.to_status, e.details, e.actor_type, e.created_at, u.full_name AS actor_name,
               c.name AS campaign_name
-         FROM portal.recipient_events e LEFT JOIN portal.users u ON u.id = e.actor_id
+         FROM portal.recipient_events e LEFT JOIN users u ON u.id = e.actor_id
          LEFT JOIN portal.campaigns c ON c.id = e.campaign_id
         WHERE e.contact_id = $1 OR e.email_hash = $2 ORDER BY e.created_at DESC LIMIT 200`, [id, hash]),
     db.query(
-      `SELECT c.id, c.action, c.method, c.purpose, c.source, c.obtained_at, c.evidence, c.created_at, u.name AS recorded_by
-         FROM portal.consent_records c LEFT JOIN portal.users u ON u.id = c.recorded_by
+      `SELECT c.id, c.action, c.method, c.purpose, c.source, c.obtained_at, c.evidence, c.created_at, u.full_name AS recorded_by
+         FROM portal.consent_records c LEFT JOIN users u ON u.id = c.recorded_by
         WHERE c.email_hash = $1 ORDER BY c.created_at DESC`, [hash]),
     db.query(`SELECT id, reason, details, created_at FROM portal.review_queue WHERE contact_id = $1 AND resolved_at IS NULL`, [id]),
     db.query(`SELECT id, reason, source, details, created_at FROM portal.suppressions WHERE email_hash = $1 AND lifted_at IS NULL`, [hash]),

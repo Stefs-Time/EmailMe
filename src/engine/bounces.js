@@ -25,7 +25,7 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
  * @param {object} p
  * @param {'smtp'|'mailbox'|'webhook'|'manual'} p.source
  * @param {string} [p.sourceRef]  de-duplication key within the source
- * @param {string} [p.token]      recipient token (X-MailHarbor-ID)
+ * @param {string} [p.token]      recipient token (X-Axiom-Mail-ID)
  * @param {string} [p.email]
  * @param {'hard'|'soft'|'complaint'} [p.hint] verdict from the source, if any
  * @param {string} [p.text]       status / diagnostic text to classify
@@ -115,7 +115,7 @@ async function parseBounceEmail(raw) {
   }
   if (mail.text) parts.push(unfold(mail.text));
   const all = parts.join('\n');
-  const token = (/X-MailHarbor-ID:\s*([0-9a-f-]{36})/i.exec(all) || [])[1];
+  const token = (/X-(?:Axiom-Mail|MailHarbor)-ID:\s*([0-9a-f-]{36})/i.exec(all) || [])[1] // the second name: emails sent before 1.0;
   const ref = mail.messageId || null;
 
   // Spam complaint (Abuse Reporting Format, RFC 5965).

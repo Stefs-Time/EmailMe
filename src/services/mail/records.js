@@ -1,21 +1,28 @@
 'use strict';
 
-/**
- * Audit helpers. `db` may be the pool or a transaction client.
- */
+// The records the email product keeps: the audit log (who did what), each contact's history, and alerts.
 
+const MAX_DETAILS = 4000; // characters of JSON, as in the framework's audit service
+
+/**
+ * Writes to the framework's append-only audit log. `db` is the pool or a transaction client: with a client, the
+ * change and its record commit together. `req` gives the person, the network address and the request id.
+ */
 async function audit(db, req, action, { targetType, targetId, details } = {}) {
+  let json = JSON.stringify(details ?? {});
+  if (json.length > MAX_DETAILS) json = JSON.stringify({ truncated: true });
   await db.query(
-    `INSERT INTO portal.audit_log (actor_id, actor_email, action, target_type, target_id, details, ip)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    `INSERT INTO audit_log (actor_id, actor_email, action, target_type, target_id, details, ip, request_id)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)`,
     [
       req?.user?.id ?? null,
       req?.user?.email ?? null,
       action,
       targetType ?? null,
       targetId !== undefined && targetId !== null ? String(targetId) : null,
-      details ?? {},
-      req?.ip ?? null,
+      json,
+      req?.ip || null,
+      req?.id || null,
     ],
   );
 }

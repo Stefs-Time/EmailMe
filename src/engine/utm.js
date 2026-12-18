@@ -5,7 +5,7 @@
  * Adds utm_source / utm_medium / utm_campaign to web links in campaign HTML.
  *
  * Skipped: links that already carry any utm_* parameter, personalised links
- * ({{ tags }}), mailto:/tel:, MailHarbor's own pages, and, when a domain list
+ * ({{ tags }}), mailto:/tel:, Axiom Mail's own pages, and, when a domain list
  * is configured, links to other sites.
  */
 
@@ -28,7 +28,7 @@ function parseDomains(text) {
 function utmParamsFor(campaign, s) {
   if (!s?.utm_enabled || campaign?.utm_enabled === false) return null;
   return {
-    source: cleanValue(s.utm_source, 'mailharbor'),
+    source: cleanValue(s.utm_source, 'axiom-mail'),
     medium: cleanValue(s.utm_medium, 'email'),
     campaign: campaign.utm_campaign?.trim() ? cleanValue(campaign.utm_campaign, 'campaign') : slugify(campaign.name),
     domains: parseDomains(s.utm_domains),

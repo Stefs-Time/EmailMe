@@ -5,11 +5,11 @@ const assert = require('node:assert/strict');
 
 test('UTM: tags web links, keeps existing tags, skips personalised, own and mailto links; domain filter', () => {
   const { addUtm, utmParamsFor, parseDomains } = require('../../src/engine/utm');
-  const p = utmParamsFor({ name: 'Spring Sale 2026!' }, { utm_enabled: true, utm_source: 'mailharbor', utm_medium: 'email', utm_domains: '' });
-  assert.deepEqual(p, { source: 'mailharbor', medium: 'email', campaign: 'spring-sale-2026', domains: [] });
+  const p = utmParamsFor({ name: 'Spring Sale 2026!' }, { utm_enabled: true, utm_source: 'axiom-mail', utm_medium: 'email', utm_domains: '' });
+  assert.deepEqual(p, { source: 'axiom-mail', medium: 'email', campaign: 'spring-sale-2026', domains: [] });
   const out = addUtm('<a href="https://shop.example/a?x=1&amp;y=2#top">a</a><a href="https://x.example/?utm_source=keep">b</a>'
     + '<a href="{{ unsubscribe_url }}">u</a><a href="https://mh.example/p/abc">own</a><a href="mailto:a@b.c">m</a>', p, 'https://mh.example');
-  assert.match(out, /https:\/\/shop\.example\/a\?x=1&amp;y=2&amp;utm_source=mailharbor&amp;utm_medium=email&amp;utm_campaign=spring-sale-2026#top/);
+  assert.match(out, /https:\/\/shop\.example\/a\?x=1&amp;y=2&amp;utm_source=axiom-mail&amp;utm_medium=email&amp;utm_campaign=spring-sale-2026#top/);
   assert.match(out, /href="https:\/\/x\.example\/\?utm_source=keep"/);
   assert.match(out, /href="\{\{ unsubscribe_url \}\}"/);
   assert.match(out, /href="https:\/\/mh\.example\/p\/abc"/);

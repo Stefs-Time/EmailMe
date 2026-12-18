@@ -7,7 +7,7 @@
  */
 const crypto = require('node:crypto');
 const { z } = require('zod');
-const { encrypt, decrypt } = require('./secrets');
+const { encrypt, decrypt, getOrCreate } = require('./secrets');
 const { parse } = require('./errors');
 
 const mailbox = z.object({
@@ -32,7 +32,7 @@ const smtp = z.object({
 });
 
 const SCHEMA = z.object({
-  org_name: z.string().trim().min(1).max(120).default('MailHarbor'),
+  org_name: z.string().trim().min(1).max(120).default('Axiom Mail'),
   // Postal address shown in every email footer (sender identity, scope §3.5).
   org_address: z.string().trim().max(300).default(''),
   public_url: z.union([z.string().url().max(300), z.literal('')]).default(''),
@@ -58,7 +58,7 @@ const SCHEMA = z.object({
   backup_stale_hours: z.coerce.number().min(0).max(744).default(0),
   // Google Analytics campaign tags added to links (campaigns can switch them off).
   utm_enabled: z.boolean().default(true),
-  utm_source: z.string().trim().max(60).default('mailharbor'),
+  utm_source: z.string().trim().max(60).default('axiom-mail'),
   utm_medium: z.string().trim().max(60).default('email'),
   utm_domains: z.string().trim().max(500).default(''),
   // Email design: the one frame around every email (replaces templates).
@@ -78,12 +78,18 @@ const DEFAULTS = { ...SCHEMA.parse({}), bounce_mailbox: mailbox.parse({}), repli
 const CACHE_MS = 5000;
 
 class Settings {
+  /** encKey may be left out: the key is then read from (or made in) portal.app_secrets the first time it is needed. */
   constructor(pool, encKey, config) {
     this.pool = pool;
-    this.encKey = encKey;
+    this.encKey = encKey || null;
     this.config = config;
     this.cache = null;
     this.cachedAt = 0;
+  }
+
+  async key() {
+    if (!this.encKey) this.encKey = await getOrCreate(this.pool, 'enc_key');
+    return this.encKey;
   }
 
   async all() {
@@ -92,10 +98,11 @@ class Settings {
     const stored = Object.fromEntries(rows.map((r) => [r.key, r.value]));
     const merged = { ...DEFAULTS, ...stored, bounce_mailbox: { ...DEFAULTS.bounce_mailbox, ...(stored.bounce_mailbox || {}) },
       replies_mailbox: { ...DEFAULTS.replies_mailbox, ...(stored.replies_mailbox || {}) }, smtp: { ...DEFAULTS.smtp, ...(stored.smtp || {}) } };
-    if (!merged.from_email && this.config?.SMTP_FROM) {
-      const m = /^(?:"?([^"<]*)"?\s*)?<([^>]+)>$/.exec(this.config.SMTP_FROM.trim());
-      merged.from_email = m ? m[2] : this.config.SMTP_FROM.trim();
-      if (!merged.from_name && m?.[1]) merged.from_name = m[1].trim();
+    // Until a sender is saved in Settings, campaigns use the hosting's MAIL_FROM.
+    const hostingFrom = this.config?.smtp?.from;
+    if (!merged.from_email && hostingFrom) {
+      merged.from_email = hostingFrom.address;
+      if (!merged.from_name && hostingFrom.name) merged.from_name = hostingFrom.name;
     }
     if (!merged.webhook_token) {
       const token = crypto.randomBytes(24).toString('base64url');
@@ -113,18 +120,18 @@ class Settings {
 
   invalidate() { this.cache = null; }
 
-  /** Public base URL for links in emails: env (PUBLIC_URL / Railway) wins, then Settings. */
+  /** Public base URL for links in emails: BASE_URL wins, then Settings, then Railway's own domain. */
   async publicUrl() {
-    if (this.config?.envPublicUrl) return this.config.envPublicUrl;
+    if (this.config?.mail?.envPublicUrl) return this.config.mail.envPublicUrl;
     const s = await this.all();
-    return (s.public_url || '').replace(/\/+$/, '') || this.config?.platformPublicUrl || '';
+    return (s.public_url || '').replace(/\/+$/, '') || this.config?.mail?.platformPublicUrl || '';
   }
 
   /** Server settings with the password decrypted (server use only). kind: 'bounce' | 'replies' | 'smtp'. */
   async mailbox(kind = 'bounce') {
     const s = await this.all();
     const m = { ...s[{ replies: 'replies_mailbox', smtp: 'smtp', bounce: 'bounce_mailbox' }[kind]] };
-    m.password = m.password_enc ? decrypt(this.encKey, m.password_enc) : '';
+    m.password = m.password_enc ? decrypt(await this.key(), m.password_enc) : '';
     delete m.password_enc;
     return m;
   }
@@ -137,7 +144,7 @@ class Settings {
     const { password_enc: encS, ...sm } = s.smtp;
     return { ...s, bounce_mailbox: { ...mb, password_set: Boolean(enc) }, replies_mailbox: { ...rb, password_set: Boolean(encR) },
       smtp: { ...sm, password_set: Boolean(encS) },
-      public_url_locked: Boolean(this.config?.envPublicUrl),
+      public_url_locked: Boolean(this.config?.mail?.envPublicUrl),
       effective_public_url: await this.publicUrl() };
   }
 
@@ -152,7 +159,7 @@ class Settings {
       if (key === 'bounce_mailbox' || key === 'replies_mailbox' || key === 'smtp') {
         const { password, ...rest } = value;
         v = { ...current[key], ...rest };
-        if (password !== undefined && password !== '') v.password_enc = encrypt(this.encKey, password);
+        if (password !== undefined && password !== '') v.password_enc = encrypt(await this.key(), password);
         // A new server or username without a new password: drop the old password rather than send it elsewhere.
         else if (current[key].password_enc && (rest.host !== undefined && rest.host !== current[key].host)) delete v.password_enc;
       }

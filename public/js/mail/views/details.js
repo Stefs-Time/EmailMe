@@ -82,12 +82,12 @@ export async function render(el, ctx) {
         : html`<li class="breadcrumb-item"><a href="#/reports">Audience &amp; bounces</a></li>`;
     mount(el, html`<nav aria-label="breadcrumb"><ol class="breadcrumb small">${back}<li class="breadcrumb-item active">Details</li></ol></nav>
       <div class="page-head"><div><h1 class="text-break">${titleFor(q, meta)}</h1><p>${num(meta.total)} ${meta.total === 1 ? 'row' : 'rows'}${meta.campaign ? html` · campaign <strong>${meta.campaign.name}</strong>` : ''}</p></div>
-        ${ctx.can('exports:read') ? html`<div><a class="btn btn-outline-primary" href="/api/reports/details?${csv}" download><i class="bi bi-download me-1"></i>Download CSV</a></div>` : ''}</div>
+        ${ctx.can('exports:read') ? html`<div><a class="btn btn-outline-primary" href="/api/v1/reports/details?${csv}" download><i class="bi bi-download me-1"></i>Download CSV</a></div>` : ''}</div>
       <div class="card">
         <div class="card-body border-bottom py-2"><form id="dq" class="d-flex gap-2" role="search">
           <label class="visually-hidden" for="dq-q">Search by email</label>
           <input class="form-control form-control-sm mw-320" id="dq-q" name="q" value="${state.q}" placeholder="Search by email">
-          <button class="btn btn-sm btn-outline-secondary" type="submit">Search</button></form></div>
+          <button class="btn btn-sm btn-outline-light" type="submit">Search</button></form></div>
         ${rows.length ? html`<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
           <thead><tr>${meta.columns.map((c) => html`<th scope="col" class="${['opens', 'clicks'].includes(c.key) ? 'num' : ''}">${c.label}</th>`)}</tr></thead>
           <tbody>${rows.map((r) => html`<tr>${meta.columns.map((c) => html`<td class="${['opens', 'clicks'].includes(c.key) ? 'num' : ['reason', 'error', 'bounce'].includes(c.key) ? 'small text-break' : ''}">${cell(r, c.key)}</td>`)}</tr>`)}</tbody>

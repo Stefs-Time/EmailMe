@@ -152,7 +152,7 @@ test('bounce parsing: DSN, ARF complaint, auto-reply and heuristic bounces', asy
     '--B', 'Content-Type: text/plain', '', 'Your message could not be delivered.', '',
     '--B', 'Content-Type: message/delivery-status', '', 'Reporting-MTA: dns; mx.example', '',
     'Final-Recipient: rfc822; gone@ok.example', 'Action: failed', 'Status: 5.1.1', 'Diagnostic-Code: smtp; 550 5.1.1 <gone@ok.example>:', '  Recipient address rejected: User unknown', '',
-    '--B', 'Content-Type: text/rfc822-headers', '', 'X-MailHarbor-ID: 8e86728b-d88b-4f2b-8bfb-cb6ac768606a', 'To: gone@ok.example', '', '--B--', ''].join('\r\n'));
+    '--B', 'Content-Type: text/rfc822-headers', '', 'X-Axiom-Mail-ID: 8e86728b-d88b-4f2b-8bfb-cb6ac768606a', 'To: gone@ok.example', '', '--B--', ''].join('\r\n'));
   const [d] = await parseBounceEmail(dsn);
   assert.equal(d.kind, 'dsn');
   assert.equal(d.email, 'gone@ok.example');

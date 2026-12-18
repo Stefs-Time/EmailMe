@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Inbox: replies to campaigns, read and answered inside MailHarbor.
+ * Inbox: replies to campaigns, read and answered inside Axiom Mail.
  *
  * Incoming (from the replies mailbox, and any human message that reaches the
  * bounce mailbox):
@@ -28,7 +28,7 @@ const crypto = require('node:crypto');
 const { simpleParser } = require('mailparser');
 const { sanitize, htmlToText, escapeHtml } = require('./render');
 const { normalizeEmail, isValidEmail } = require('../services/mail/email');
-const { withTransaction } = require('../services/mail/db');
+const { withTransaction } = require('../db');
 
 const MAX_TEXT = 200000;
 const MAX_HTML = 1000000;
@@ -244,7 +244,7 @@ async function honourUnsubscribe(db, s, conv, { actorType, actorId = null, actor
     : `${auto ? 'Unsubscribed automatically' : 'Unsubscribed'}: ${conv.email} (${scope}), as requested in this email.`;
   await db.query(
     `INSERT INTO portal.inbox_messages (conversation_id, direction, text_body, sent_by, from_name, source)
-     VALUES ($1, 'note', $2, $3, $4, $5)`, [conv.id, note, actorId, auto ? 'MailHarbor' : actorName, auto ? 'automatic' : 'portal']);
+     VALUES ($1, 'note', $2, $3, $4, $5)`, [conv.id, note, actorId, auto ? 'Axiom Mail' : actorName, auto ? 'automatic' : 'portal']);
   await db.query(`UPDATE portal.conversations SET status = 'closed', message_count = message_count + 1, updated_at = NOW() WHERE id = $1`, [conv.id]);
   await audit(db, auto ? null : req, auto ? 'inbox.auto_unsubscribed' : 'inbox.unsubscribed',
     { targetType: 'conversation', targetId: conv.id, details: { contact: conv.contact_id, already, scope: global ? 'all' : 'lists' } });
@@ -272,8 +272,8 @@ async function purgeOldConversations(pool, months) {
   }
   if (total) {
     await pool.query(
-      `INSERT INTO portal.audit_log (action, target_type, details) VALUES ('inbox.retention_purged', 'conversation', $1)`,
-      [{ count: total, months }]);
+      `INSERT INTO audit_log (action, target_type, details) VALUES ('inbox.retention_purged', 'conversation', $1::jsonb)`,
+      [JSON.stringify({ count: total, months })]);
   }
   return total;
 }
@@ -309,7 +309,7 @@ async function sendReply(pool, settings, transport, { conversationId, user, body
   const fromEmail = conv.c_from_email || s.from_email;
   if (!fromEmail) throw Object.assign(new Error('No sender address configured (Settings → Sending).'), { status: 400, code: 'BAD_REQUEST' });
   const fromName = conv.c_from_name || s.from_name || s.org_name;
-  const domain = fromEmail.split('@')[1] || 'mailharbor.invalid';
+  const domain = fromEmail.split('@')[1] || 'axiom-mail.invalid';
   const rfcId = `<reply.${crypto.randomUUID()}@${domain}>`;
   const subject = /^\s*re:/i.test(conv.subject) ? conv.subject : `Re: ${conv.subject}`;
   const inReplyTo = lastIn[0]?.rfc_message_id || null;

@@ -38,19 +38,19 @@ function abCard(c, meta, ab, canSend) {
   const metric = meta.ab_metric === 'clicks' ? 'click_rate' : 'open_rate';
   const undecided = !meta.ab_winner;
   const row = (v, subject, r) => html`<tr class="${meta.ab_winner === v ? 'table-success' : ''}">
-    <th scope="row" class="text-nowrap">${v.toUpperCase()}${meta.ab_winner === v ? html` <span class="badge text-bg-success ms-1"><i class="bi bi-trophy me-1"></i>Winner</span>` : ''}</th>
+    <th scope="row" class="text-nowrap">${v.toUpperCase()}${meta.ab_winner === v ? html` <span class="badge badge-success ms-1"><i class="bi bi-trophy me-1"></i>Winner</span>` : ''}</th>
     <td>${readableTags(subject)}</td><td class="num">${num(r.sent)}</td>
-    <td class="num">${num(r.opened)} <span class="text-muted-2 small">${pct(r.open_rate)}</span></td>
-    <td class="num">${num(r.clicked)} <span class="text-muted-2 small">${pct(r.click_rate)}</span></td></tr>`;
+    <td class="num">${num(r.opened)} <span class="text-body-secondary small">${pct(r.open_rate)}</span></td>
+    <td class="num">${num(r.clicked)} <span class="text-body-secondary small">${pct(r.click_rate)}</span></td></tr>`;
   const lead = ab.a[metric] !== null && ab.b[metric] !== null && ab.a[metric] !== ab.b[metric] ? (ab.b[metric] > ab.a[metric] ? 'B' : 'A') : null;
   return html`<div class="card mb-3" id="ab-card"><div class="card-header d-flex align-items-center gap-2 flex-wrap"><i class="bi bi-signpost-split"></i>A/B test of the subject line
-      <span class="small fw-normal text-muted-2">· winner by ${meta.ab_metric === 'clicks' ? 'click rate' : 'open rate'}</span></div>
+      <span class="small fw-normal text-body-secondary">· winner by ${meta.ab_metric === 'clicks' ? 'click rate' : 'open rate'}</span></div>
     <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Subject</th><th></th><th class="num">Sent</th><th class="num">Opened</th><th class="num">Clicked</th></tr></thead><tbody>
       ${row('a', meta.subject, ab.a)}${row('b', meta.ab_subject_b, ab.b)}
-      ${ab.rest.recipients ? html`<tr><th scope="row" class="fw-normal text-muted-2">Rest</th><td class="text-muted-2">${undecided ? 'Waiting for the result' : `Sent subject ${meta.ab_winner.toUpperCase()}`}</td>
-        <td class="num">${num(ab.rest.sent)}${undecided ? html` <span class="text-muted-2 small">of ${num(ab.rest.recipients)}</span>` : ''}</td>
-        <td class="num">${num(ab.rest.opened)} <span class="text-muted-2 small">${pct(ab.rest.open_rate)}</span></td>
-        <td class="num">${num(ab.rest.clicked)} <span class="text-muted-2 small">${pct(ab.rest.click_rate)}</span></td></tr>` : ''}
+      ${ab.rest.recipients ? html`<tr><th scope="row" class="fw-normal text-body-secondary">Rest</th><td class="text-body-secondary">${undecided ? 'Waiting for the result' : `Sent subject ${meta.ab_winner.toUpperCase()}`}</td>
+        <td class="num">${num(ab.rest.sent)}${undecided ? html` <span class="text-body-secondary small">of ${num(ab.rest.recipients)}</span>` : ''}</td>
+        <td class="num">${num(ab.rest.opened)} <span class="text-body-secondary small">${pct(ab.rest.open_rate)}</span></td>
+        <td class="num">${num(ab.rest.clicked)} <span class="text-body-secondary small">${pct(ab.rest.click_rate)}</span></td></tr>` : ''}
     </tbody></table></div>
     <div class="card-body small">
       ${undecided ? html`<p class="mb-2"><i class="bi bi-hourglass-split me-1"></i>The winner is chosen automatically ${meta.ab_decides_at ? html`at <strong>${datetime(meta.ab_decides_at)}</strong>` : 'after the wait'}
@@ -60,7 +60,7 @@ function abCard(c, meta, ab, canSend) {
           <button type="button" class="btn btn-sm btn-outline-primary" data-winner="b">Choose B now</button></div>` : ''}`
       : html`<p class="mb-0"><i class="bi bi-check2-circle me-1 text-success"></i>${d?.reason === 'chosen' ? 'Chosen by a user' : d?.reason === 'tie' ? 'A tie, so subject A was used' : `Subject ${meta.ab_winner.toUpperCase()} had the higher ${meta.ab_metric === 'clicks' ? 'click' : 'open'} rate`}
           on ${datetime(meta.ab_decided_at)}.${ab.rest.recipients ? ` The other ${num(ab.rest.recipients)} recipient(s) received it.` : ''}
-          ${ab.a.sent + ab.b.sent < 200 ? html`<span class="text-muted-2">With ${num(ab.a.sent + ab.b.sent)} people in the test, a small difference may be chance.</span>` : ''}</p>`}
+          ${ab.a.sent + ab.b.sent < 200 ? html`<span class="text-body-secondary">With ${num(ab.a.sent + ab.b.sent)} people in the test, a small difference may be chance.</span>` : ''}</p>`}
     </div></div>`;
 }
 
@@ -112,17 +112,17 @@ export async function render(el, ctx, [id]) {
       ? html`<li class="breadcrumb-item"><a href="#/automations">Automations</a></li><li class="breadcrumb-item"><a href="#/automations/${step.id}">${step.name}</a></li><li class="breadcrumb-item active">Email ${step.position}</li>`
       : html`<li class="breadcrumb-item"><a href="#/campaigns">Campaigns</a></li><li class="breadcrumb-item active">${c.name}</li>`}</ol></nav>
       <div class="page-head"><div><h1 class="d-flex gap-2 align-items-center flex-wrap">${c.name} ${campStatus(c.status)}</h1>
-        <p>“${readableTags(c.subject)}”${c.ab_enabled ? html` / “${readableTags(c.ab_subject_b)}” <span class="badge text-bg-light border">A/B</span>` : ''} · ${c.lists.join(', ') || '–'} · ${step ? `email ${step.position} of the automation “${step.name}”` : ''}${c.status === 'scheduled' ? `scheduled for ${datetime(c.send_at)}` : c.started_at ? `started ${datetime(c.started_at)}` : ''}${c.finished_at ? ` · finished ${datetime(c.finished_at)}` : ''}</p></div>
+        <p>“${readableTags(c.subject)}”${c.ab_enabled ? html` / “${readableTags(c.ab_subject_b)}” <span class="badge badge-neutral">A/B</span>` : ''} · ${c.lists.join(', ') || '–'} · ${step ? `email ${step.position} of the automation “${step.name}”` : ''}${c.status === 'scheduled' ? `scheduled for ${datetime(c.send_at)}` : c.started_at ? `started ${datetime(c.started_at)}` : ''}${c.finished_at ? ` · finished ${datetime(c.finished_at)}` : ''}</p></div>
         <div class="d-flex gap-2 flex-wrap no-print">
           ${canSend && c.status === 'sending' ? html`<button class="btn btn-outline-primary" data-act="pause"><i class="bi bi-pause-fill me-1"></i>Pause</button>` : ''}
-          ${canSend && c.status === 'paused' ? html`<button class="btn btn-teal" data-act="resume"><i class="bi bi-play-fill me-1"></i>Resume</button>` : ''}
+          ${canSend && c.status === 'paused' ? html`<button class="btn btn-outline-primary" data-act="resume"><i class="bi bi-play-fill me-1"></i>Resume</button>` : ''}
           ${canSend && ['sending', 'paused', 'scheduled'].includes(c.status) ? html`<button class="btn btn-outline-danger" data-act="cancel"><i class="bi bi-x-circle me-1"></i>Cancel</button>` : ''}
           ${ctx.can('campaigns:write') && c.status === 'scheduled' ? html`<a class="btn btn-outline-primary" href="#/campaigns/${id}/edit"><i class="bi bi-pencil me-1"></i>Edit</a>` : ''}
-          ${ctx.can('campaigns:write') && !step ? html`<button class="btn btn-light" data-act="duplicate"><i class="bi bi-copy me-1"></i>Duplicate</button>` : ''}
+          ${ctx.can('campaigns:write') && !step ? html`<button class="btn btn-outline-light" data-act="duplicate"><i class="bi bi-copy me-1"></i>Duplicate</button>` : ''}
           ${step ? html`<a class="btn btn-outline-primary" href="#/automations/${step.id}"><i class="bi bi-diagram-3 me-1"></i>Open automation</a>` : ''}
-          <a class="btn btn-light" href="/api/campaigns/${id}/preview" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>View email</a>
-          ${c.sent ? html`<a class="btn btn-outline-primary" href="/api/reports/campaigns/${id}/report.pdf" download><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF report</a>
-            <button class="btn btn-light" data-act="print"><i class="bi bi-printer me-1"></i>Print</button>` : ''}
+          <a class="btn btn-outline-light" href="/api/v1/campaigns/${id}/preview" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>View email</a>
+          ${c.sent ? html`<a class="btn btn-outline-primary" href="/api/v1/reports/campaigns/${id}/report.pdf" download><i class="bi bi-file-earmark-pdf me-1"></i>Download PDF report</a>
+            <button class="btn btn-outline-light" data-act="print"><i class="bi bi-printer me-1"></i>Print</button>` : ''}
         </div></div>
       ${c.status === 'paused' && meta.pause_reason ? html`<div class="alert-item warning"><i class="bi bi-pause-circle-fill"></i><div><strong>Paused.</strong> ${meta.pause_reason}</div></div>` : ''}
       ${step ? html`<div class="alert-item info"><i class="bi bi-diagram-3"></i><div>This email is sent by the automation <a href="#/automations/${step.id}">${step.name}</a>
@@ -135,21 +135,21 @@ export async function render(el, ctx, [id]) {
         <div class="row g-3"><div class="col-lg-7">${data.summary.map((t) => html`<p class="mb-2">${t}</p>`)}</div>
           <div class="col-lg-5">${healthList(data.health)}</div></div></div></div>
       <div class="row g-3 mb-3">
-        <div class="col-xl-6"><div class="card h-100"><div class="card-header">From sent to clicked <span class="small fw-normal text-muted-2">· click a bar for the people</span></div><div class="card-body">
+        <div class="col-xl-6"><div class="card h-100"><div class="card-header">From sent to clicked <span class="small fw-normal text-body-secondary">· click a bar for the people</span></div><div class="card-body">
           <div class="chart-box sm"><canvas id="funnel" role="img" aria-label="Recipients ${num(c.targeted)}, sent ${num(c.sent)}, delivered ${num(c.delivered)}, opened ${num(c.unique_opens)}, clicked ${num(c.unique_clicks)}"></canvas></div></div></div></div>
         <div class="col-xl-6"><div class="card h-100"><div class="card-header">${b ? `Compared with your previous ${b.campaigns === 1 ? 'campaign' : `${b.campaigns} campaigns`}` : 'Rates'}</div>
           <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Measure</th><th class="num">This campaign</th>${b ? html`<th class="num">Previous average</th><th class="num">Difference</th>` : ''}</tr></thead><tbody>
-          ${RATE_ROWS.map(([k, l, hint]) => html`<tr><td>${l}<div class="small text-muted-2">${hint}</div></td><td class="num fw-semibold">${pct(c.rates[k])}</td>
+          ${RATE_ROWS.map(([k, l, hint]) => html`<tr><td>${l}<div class="small text-body-secondary">${hint}</div></td><td class="num fw-semibold">${pct(c.rates[k])}</td>
             ${b ? html`<td class="num">${pct(b.rates[k])}</td><td class="num">${diffBadge(k, c.rates[k], b.rates[k])}</td>` : ''}</tr>`)}</tbody></table></div>
-          ${b ? '' : html`<div class="card-body small text-muted-2 pt-2">Comparisons appear once you have sent more than one campaign.</div>`}</div></div>
+          ${b ? '' : html`<div class="card-body small text-body-secondary pt-2">Comparisons appear once you have sent more than one campaign.</div>`}</div></div>
       </div>` : ''}
-      <h2 class="h6 fw-bold text-primary mt-2">All numbers <span class="small fw-normal text-muted-2">· click any number for the people behind it</span></h2>
+      <h2 class="h6 fw-bold text-primary mt-2">All numbers <span class="small fw-normal text-body-secondary">· click any number for the people behind it</span></h2>
       <div class="row g-3 mb-3">${tiles.map(([l, v, icon, rate, outcome]) => html`<div class="col-6 col-md-4 col-xl"><a class="card kpi kpi-link" href="${outcome.startsWith('#') ? outcome : detail(outcome)}" aria-label="${l}: ${num(v)}. ${outcome.startsWith('#') ? 'Open them in the Inbox' : 'Show the recipients'}">
         <div class="label"><i class="bi bi-${icon}"></i>${l}</div><div class="value">${num(v)}</div><div class="sub">${rate !== null && rate !== undefined ? `${pct(rate)} of sent` : outcome.startsWith('#') ? 'Read and answer' : 'Show recipients'}</div></a></div>`)}</div>
       ${cum ? html`<div class="row g-3 mb-3">
-        <div class="col-xl-7"><div class="card h-100"><div class="card-header">Opens and clicks over time <span class="small fw-normal text-muted-2">· running total of people, ${cum.daily ? 'by day' : 'by hour'}</span></div><div class="card-body">
+        <div class="col-xl-7"><div class="card h-100"><div class="card-header">Opens and clicks over time <span class="small fw-normal text-body-secondary">· running total of people, ${cum.daily ? 'by day' : 'by hour'}</span></div><div class="card-body">
           <div class="chart-box"><canvas id="cum" role="img" aria-label="Running total of people who opened and clicked: ${num(c.unique_opens)} opened and ${num(c.unique_clicks)} clicked"></canvas></div></div></div></div>
-        <div class="col-xl-5"><div class="card h-100"><div class="card-header">How soon people responded <span class="small fw-normal text-muted-2">· after delivery</span></div>
+        <div class="col-xl-5"><div class="card h-100"><div class="card-header">How soon people responded <span class="small fw-normal text-body-secondary">· after delivery</span></div>
           <div class="card-body pb-0"><div class="chart-box sm"><canvas id="timing" role="img" aria-label="First opens and first clicks by time after delivery"></canvas></div></div>
           <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>After delivery</th><th class="num">First opens</th><th class="num" title="Share of all first opens up to this point">Cumulative</th><th class="num">First clicks</th></tr></thead><tbody>
           ${(() => { let run = 0; return TIMING.map(([k, l]) => { run += tOpen[k] || 0; return html`<tr><td>${l}</td><td class="num">${num(tOpen[k] || 0)}</td><td class="num">${firstOpens ? pct(share(run, firstOpens)) : '–'}</td><td class="num">${num(tClick[k] || 0)}</td></tr>`; }); })()}
@@ -157,35 +157,35 @@ export async function render(el, ctx, [id]) {
       </div>` : ''}
       <div class="row g-3">
         <div class="col-xl-7"><div class="card h-100"><div class="card-header">Activity by hour</div><div class="card-body">
-          ${data.timeline.length ? html`<div class="chart-box"><canvas id="tl" role="img" aria-label="Emails sent, opens, clicks and bounces by hour"></canvas></div>` : html`<div class="text-muted-2">No activity yet.</div>`}</div></div></div>
+          ${data.timeline.length ? html`<div class="chart-box"><canvas id="tl" role="img" aria-label="Emails sent, opens, clicks and bounces by hour"></canvas></div>` : html`<div class="text-body-secondary">No activity yet.</div>`}</div></div></div>
         <div class="col-xl-5"><div class="card h-100"><div class="card-header">Links clicked</div>
           ${data.links.length ? html`<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Link</th><th class="num">Clicks</th><th class="num">People</th><th class="col-share">Share of clickers</th></tr></thead><tbody>
             ${data.links.map((l) => html`<tr><td class="small text-truncate mono link-cell" title="${l.url}">${l.url}</td><td class="num">${num(l.clicks)}</td>
               <td class="num">${l.unique_clicks ? html`<a class="num-link" href="${detail('clicked', `&link=${l.id}`)}" aria-label="${num(l.unique_clicks)} people clicked ${l.url}">${num(l.unique_clicks)}</a>` : '0'}</td>
-              <td><div class="d-flex align-items-center gap-2"><div class="hbar flex-grow-1"><span data-w="${share(l.unique_clicks, c.unique_clicks)}"></span></div><span class="small text-muted-2 num">${pct(share(l.unique_clicks, c.unique_clicks))}</span></div></td></tr>`)}</tbody></table></div>`
-            : html`<div class="card-body text-muted-2">No tracked links in this email.</div>`}</div></div>
+              <td><div class="d-flex align-items-center gap-2"><div class="hbar flex-grow-1"><span data-w="${share(l.unique_clicks, c.unique_clicks)}"></span></div><span class="small text-body-secondary num">${pct(share(l.unique_clicks, c.unique_clicks))}</span></div></td></tr>`)}</tbody></table></div>`
+            : html`<div class="card-body text-body-secondary">No tracked links in this email.</div>`}</div></div>
       </div>
-      ${data.domains.length ? html`<div class="card mt-3"><div class="card-header">Results by email provider <span class="small fw-normal text-muted-2">· top ${data.domains.length} recipient domains</span></div>
+      ${data.domains.length ? html`<div class="card mt-3"><div class="card-header">Results by email provider <span class="small fw-normal text-body-secondary">· top ${data.domains.length} recipient domains</span></div>
         <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Domain</th><th class="num">Sent</th><th class="num">Bounced</th><th class="num">Bounce rate</th><th class="num">Opened</th><th class="num">Open rate</th><th class="num">Clicked</th><th class="num">Click rate</th></tr></thead><tbody>
         ${data.domains.map((d) => html`<tr><td>${d.domain}</td><td class="num">${domainLink('sent', d.domain, d.sent)}</td>
           <td class="num">${domainLink('bounced', d.domain, d.bounced)}</td><td class="num ${d.rates.bounce >= 5 ? 'text-danger fw-semibold' : ''}">${pct(d.rates.bounce)}</td>
           <td class="num">${domainLink('opened', d.domain, d.opened)}</td><td class="num">${pct(d.rates.open)}</td>
           <td class="num">${domainLink('clicked', d.domain, d.clicked)}</td><td class="num">${pct(d.rates.click)}</td></tr>`)}</tbody></table></div>
-        <div class="card-body small text-muted-2 py-2">A provider with a much higher bounce rate or a much lower open rate than the rest may be filtering your mail.</div></div>` : ''}
+        <div class="card-body small text-body-secondary py-2">A provider with a much higher bounce rate or a much lower open rate than the rest may be filtering your mail.</div></div>` : ''}
       <div class="card mt-3"><div class="card-header d-flex justify-content-between">Bounced recipients ${data.bounces.length ? html`<a class="small fw-normal" href="#/details?kind=bounces&campaign=${id}">View all</a>` : ''}</div>
         ${data.bounces.length ? html`<div class="table-responsive"><table class="table table-sm table-hover"><thead><tr><th>Contact</th><th>Type</th><th>Reason</th><th>Action</th><th>When</th></tr></thead><tbody>
-          ${data.bounces.slice(0, 10).map((b) => html`<tr class="${b.contact_id ? 'row-link' : ''}" data-href="${b.contact_id ? `#/contacts/${b.contact_id}` : ''}"><td class="cell-email">${b.email || html`<span class="text-muted-2">[erased]</span>`}</td><td>${bounceBadge(b.classification)}</td>
-            <td class="small">${b.reason}${b.enhanced_code ? html` <span class="mono">${b.enhanced_code}</span>` : ''}<div class="text-muted-2">via ${b.source}</div></td>
+          ${data.bounces.slice(0, 10).map((b) => html`<tr class="${b.contact_id ? 'row-link' : ''}" data-href="${b.contact_id ? `#/contacts/${b.contact_id}` : ''}"><td class="cell-email">${b.email || html`<span class="text-body-secondary">[erased]</span>`}</td><td>${bounceBadge(b.classification)}</td>
+            <td class="small">${b.reason}${b.enhanced_code ? html` <span class="mono">${b.enhanced_code}</span>` : ''}<div class="text-body-secondary">via ${b.source}</div></td>
             <td class="small">${String(b.action_taken).replace(/_/g, ' ')}</td><td class="small text-nowrap">${datetime(b.bounced_at)}</td></tr>`)}</tbody></table></div>`
-          : html`<div class="card-body text-muted-2">No bounces.</div>`}</div>
+          : html`<div class="card-body text-body-secondary">No bounces.</div>`}</div>
       ${data.failures.length ? html`<div class="card mt-3"><div class="card-header d-flex justify-content-between">Not delivered or skipped <a class="small fw-normal" href="${detail(c.failed ? 'failed' : 'skipped')}">View all</a></div><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Recipient</th><th>Status</th><th>Detail</th><th>When</th></tr></thead><tbody>
-        ${data.failures.map((f) => html`<tr><td class="cell-email">${f.email || html`<span class="text-muted-2">[erased]</span>`}</td><td class="text-capitalize">${f.status}</td><td class="small">${f.error || ''}</td><td class="small text-nowrap">${datetime(f.updated_at)}</td></tr>`)}</tbody></table></div></div>` : ''}`);
+        ${data.failures.map((f) => html`<tr><td class="cell-email">${f.email || html`<span class="text-body-secondary">[erased]</span>`}</td><td class="text-capitalize">${f.status}</td><td class="small">${f.error || ''}</td><td class="small text-nowrap">${datetime(f.updated_at)}</td></tr>`)}</tbody></table></div></div>` : ''}`);
 
     const go = (href) => { location.hash = href; };
     if (c.sent) {
       const steps = [['Recipients', c.targeted, 'all', null], ['Sent', c.sent, 'sent', c.targeted ? share(c.sent, c.targeted) : null],
         ['Delivered', c.delivered, 'delivered', c.rates.delivered], ['Opened', c.unique_opens, 'opened', c.rates.open], ['Clicked', c.unique_clicks, 'clicked', c.rates.click]];
-      charts.push(hbar($('#funnel', el), steps.map(([l, , , r]) => (r === null ? l : `${l} · ${pct(r)}`)), steps.map(([, v]) => v), 'delivered',
+      charts.push(hbar($('#funnel', el), steps.map(([l, , , r]) => (r === null ? l : `${l} · ${pct(r)}`)), steps.map(([, v]) => v), 'People',
         (i) => go(detail(steps[i][2]))));
     }
     if (cum) {

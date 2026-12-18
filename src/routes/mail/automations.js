@@ -22,7 +22,7 @@ const express = require('express');
 const { z } = require('zod');
 const { parse, notFound, conflict, validation, idParam: id } = require('../../services/mail/errors');
 const { requirePermission } = require('../../services/mail/permissions');
-const { withTransaction } = require('../../services/mail/db');
+const { withTransaction } = require('../../db');
 const { audit } = require('../../services/mail/records');
 const { starterDocument } = require('../../engine/blocks');
 const { activate, pause } = require('../../engine/automations');
@@ -38,9 +38,9 @@ function automationRoutes({ pool, settings, transport }) {
 
   async function load(automationId) {
     const { rows } = await pool.query(
-      `SELECT a.*, l.name AS list_name, l.optin AS list_optin, u.name AS created_by_name,
+      `SELECT a.*, l.name AS list_name, l.optin AS list_optin, u.full_name AS created_by_name,
               (SELECT COUNT(*)::int FROM portal.automation_enrolments e WHERE e.automation_id = a.id) AS enrolled
-         FROM portal.automations a LEFT JOIN portal.lists l ON l.id = a.list_id LEFT JOIN portal.users u ON u.id = a.created_by
+         FROM portal.automations a LEFT JOIN portal.lists l ON l.id = a.list_id LEFT JOIN users u ON u.id = a.created_by
         WHERE a.id = $1`, [automationId]);
     if (!rows[0]) throw notFound('Automation not found');
     const { rows: steps } = await pool.query(

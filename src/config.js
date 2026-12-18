@@ -142,6 +142,30 @@ function describeSmtp(smtp) {
   return `${smtp.host}:${smtp.port} (${tls}, ${smtp.user ? `user ${smtp.user}` : 'no sign-in'})`;
 }
 
+/**
+ * Settings of the email product itself (campaign sending, imports, mailboxes). Everything a customer may change
+ * (organisation, sender, mail server, bounce and replies mailboxes, sending speed) is in the app under Settings and
+ * stored in PostgreSQL; only what belongs to the hosting is a variable.
+ */
+function loadMail(env, isProd) {
+  const railwayDomain = (env.RAILWAY_PUBLIC_DOMAIN || '').trim();
+  return Object.freeze({
+    // The sending, scheduling and mailbox loops. Turn off for a second service that only serves pages, or in tests.
+    workers: parseBool(env, 'WORKERS', true),
+    // Connections kept open to the mail server while a campaign sends.
+    smtpPoolMax: intVar(env, 'SMTP_POOL_MAX', 3, 1, 20),
+    importMaxRows: intVar(env, 'IMPORT_MAX_ROWS', 100_000, 1, 500_000),
+    importMaxMb: intVar(env, 'IMPORT_MAX_MB', 25, 1, 100),
+    // Mail servers and mailboxes entered in Settings may not be private or internal addresses (SSRF protection).
+    // Allowed outside production for local test servers; never set it to true in production.
+    allowPrivateHosts: parseBool(env, 'MAIL_ALLOW_PRIVATE_HOSTS', !isProd),
+    // Links in emails (unsubscribe, tracking, hosted images) use BASE_URL when it is set, and it then can't be
+    // changed in Settings. Without it they use the address in Settings, then Railway's own domain.
+    envPublicUrl: (httpsUrl(env, 'BASE_URL', false) || null),
+    platformPublicUrl: /^[a-z0-9.-]+$/i.test(railwayDomain) ? `https://${railwayDomain}` : null,
+  });
+}
+
 function loadConfig(env = process.env, { licensing } = {}) {
   const nodeEnv = env.NODE_ENV || 'development';
   const isProd = nodeEnv === 'production';
@@ -166,6 +190,8 @@ function loadConfig(env = process.env, { licensing } = {}) {
     databaseUrl,
     dbPoolMax: intVar(env, 'DB_POOL_MAX', 10, 1, 100),
     dbSsl: parseBool(env, 'DATABASE_SSL', false),
+    // Reports and exports read a lot of rows, so statements get longer than the framework's 15 seconds.
+    dbStatementTimeoutMs: intVar(env, 'DB_STATEMENT_TIMEOUT_MS', 60_000, 1000, 600_000),
     sessionSecret,
     sessionHours: intVar(env, 'SESSION_HOURS', 8, 1, 72),
     baseUrl: (httpsUrl(env, 'BASE_URL', false) || `http://localhost:${port}`),
@@ -180,6 +206,7 @@ function loadConfig(env = process.env, { licensing } = {}) {
     loginLockMinutes: intVar(env, 'LOGIN_LOCK_MINUTES', 15, 1, 1440),
     smtp: loadSmtp(env, { isProd, baseUrlSet: Boolean((env.BASE_URL || '').trim()) }),
     licence: Object.freeze(loadLicence(env, isProd, licensing)),
+    mail: loadMail(env, isProd),
     shellVersion: SHELL_VERSION,
     appVersion: APP_VERSION,
     commit: (env.RAILWAY_GIT_COMMIT_SHA || '').slice(0, 12) || null,

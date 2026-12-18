@@ -6,7 +6,7 @@ const LINKS = { campaign: (id) => `#/campaigns/${id}`, contact: (id) => `#/conta
 function target(a) {
   if (!a.target_type) return '–';
   if (!a.target_label) return `${a.target_type} ${a.target_id || ''}`;
-  return html`<span class="text-muted-2">${a.target_type}</span> <a href="${LINKS[a.target_type](a.target_id)}">${a.target_label}</a>`;
+  return html`<span class="text-body-secondary">${a.target_type}</span> <a href="${LINKS[a.target_type](a.target_id)}">${a.target_label}</a>`;
 }
 
 export async function render(el) {

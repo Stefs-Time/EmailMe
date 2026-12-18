@@ -13,7 +13,7 @@ const express = require('express');
 const { z } = require('zod');
 const { parse, notFound, conflict, validation, badRequest, idParam: id } = require('../../services/mail/errors');
 const { requirePermission } = require('../../services/mail/permissions');
-const { withTransaction } = require('../../services/mail/db');
+const { withTransaction } = require('../../db');
 const { audit } = require('../../services/mail/records');
 const { renderMessage, sanitize } = require('../../engine/render');
 const { renderDocument, documentSchema, starterDocument, documentFromHtml } = require('../../engine/blocks');
@@ -77,13 +77,13 @@ function missingSegment(err) {
 
 async function loadCampaign(db, campaignId) {
   const { rows } = await db.query(
-    `SELECT c.*, u.name AS created_by_name, sg.rules AS segment_rules, COALESCE(sg.name, c.segment_name) AS segment_label,
+    `SELECT c.*, u.full_name AS created_by_name, sg.rules AS segment_rules, COALESCE(sg.name, c.segment_name) AS segment_label,
             (SELECT JSON_BUILD_OBJECT('id', a.id, 'name', a.name, 'status', a.status, 'position', st.position, 'delay_hours', st.delay_hours,
                                       'list_name', (SELECT name FROM portal.lists WHERE id = a.list_id))
                FROM portal.automation_steps st JOIN portal.automations a ON a.id = st.automation_id WHERE st.campaign_id = c.id) AS automation,
             COALESCE((SELECT JSON_AGG(JSON_BUILD_OBJECT('id', cl.list_id, 'name', cl.list_name) ORDER BY cl.list_name)
                         FROM portal.campaign_lists cl WHERE cl.campaign_id = c.id), '[]') AS lists
-       FROM portal.campaigns c LEFT JOIN portal.users u ON u.id = c.created_by
+       FROM portal.campaigns c LEFT JOIN users u ON u.id = c.created_by
        LEFT JOIN portal.segments sg ON sg.id = c.segment_id WHERE c.id = $1`, [campaignId]);
   if (!rows[0]) throw notFound('Campaign not found');
   return rows[0];
@@ -114,7 +114,7 @@ async function readinessProblems(pool, settings, c, transport, { step = false } 
   if (c.body_json) {
     const all = (c.body_json.blocks || []).flatMap((b) => (b.type === 'columns' ? b.props.columns.flat() : [b]));
     if (all.some((b) => b.type === 'button' && b.props.label?.trim() && (b.props.link || 'url') === 'url' && !b.props.url)) {
-      problems.push('A button has no link: select it and choose where it goes (a web address, or a MailHarbor page such as Unsubscribe).');
+      problems.push('A button has no link: select it and choose where it goes (a web address, or a Axiom Mail page such as Unsubscribe).');
     }
     if (all.some((b) => b.type === 'image' && b.props.src && !b.props.alt?.trim())) problems.push('An image has no description (alt text) for people who cannot see it.');
   }

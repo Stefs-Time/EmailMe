@@ -8,7 +8,7 @@
  * Both are read the same way. Delivery reports (DSN) and spam complaints (ARF)
  * become bounces; any other email from a person becomes a conversation in the
  * Inbox (engine/inbox.js). Processed messages are moved to
- * "MailHarbor-Processed" (or deleted). A message that could not be stored stays
+ * "Axiom-Mail-Processed" (or deleted). A message that could not be stored stays
  * in the folder and is tried again on the next run.
  *
  * Use dedicated mailboxes: every message in the folder is processed.
@@ -19,7 +19,7 @@ const { ingestReply } = require('./inbox');
 const { raiseAlert, resolveAlert } = require('../services/mail/records');
 const { resolveMailHost } = require('../services/mail/hosts');
 
-const PROCESSED_FOLDER = 'MailHarbor-Processed';
+const PROCESSED_FOLDER = 'Axiom-Mail-Processed';
 const MAX_PER_RUN = 200;
 const KINDS = {
   bounce: { state: 'mailbox', alert: 'bounce_mailbox_error', label: 'bounce mailbox', where: 'Settings → Bounces',

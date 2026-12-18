@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * PostgreSQL backup for MailHarbor (the whole database: the portal schema and session store).
+ * PostgreSQL backup for Axiom Mail (the whole database: the portal schema and session store).
  *
  *   node scripts/backup.js           run one backup and exit   (Railway cron service)
  *   node scripts/backup.js --loop    run daily at BACKUP_HOUR   (Docker Compose service)

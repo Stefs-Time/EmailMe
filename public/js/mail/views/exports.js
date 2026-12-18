@@ -25,10 +25,10 @@ export async function render(el, ctx) {
     <div class="card mb-3"><div class="card-body d-flex flex-wrap gap-3 align-items-end">
       <div><label class="form-label small mb-1" for="from">From (optional)</label><input type="date" class="form-control" id="from"></div>
       <div><label class="form-label small mb-1" for="to">To (optional)</label><input type="date" class="form-control" id="to"></div>
-      <div class="small text-muted-2 pb-2">Applies to exports marked <i class="bi bi-calendar-range"></i></div></div></div>
+      <div class="small text-body-secondary pb-2">Applies to exports marked <i class="bi bi-calendar-range"></i></div></div></div>
     <div class="row g-3">${EXPORTS.filter((x) => !x.perm || ctx.can(x.perm)).map((x) => html`<div class="col-md-6 col-xl-4"><div class="card export-card h-100"><div class="card-body d-flex flex-column">
-      <div class="d-flex gap-3 align-items-start mb-2"><i class="bi bi-${x.icon}"></i><div><div class="fw-semibold">${x.title} ${x.range ? html`<i class="bi bi-calendar-range text-muted-2 small" title="Date range applies"></i>` : ''}</div>
-        <div class="small text-muted-2">${x.text}</div></div></div>
+      <div class="d-flex gap-3 align-items-start mb-2"><i class="bi bi-${x.icon}"></i><div><div class="fw-semibold">${x.title} ${x.range ? html`<i class="bi bi-calendar-range text-body-secondary small" title="Date range applies"></i>` : ''}</div>
+        <div class="small text-body-secondary">${x.text}</div></div></div>
       <button class="btn btn-outline-primary mt-auto align-self-start" data-x="${x.id}"><i class="bi bi-download me-1"></i>Download CSV</button></div></div></div>`)}</div>
     <div class="alert alert-info mt-3 small"><i class="bi bi-person-vcard me-1"></i>For a single person's access request (POPIA s23), open the contact and use <strong>Data export</strong>.
       Personal information in exports must be stored and shared securely.</div>`);

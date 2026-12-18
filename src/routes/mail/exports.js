@@ -91,8 +91,8 @@ function exportRoutes({ pool }) {
       ['Email', 'Contact ID', 'Action', 'Method', 'Purpose', 'Source', 'Consent obtained', 'Evidence', 'Recorded at', 'Recorded by'],
       pager(pool,
         `SELECT c.id, c.email, c.contact_id, c.action, c.method, c.purpose, c.source, c.obtained_at, c.evidence,
-                c.created_at, u.name AS recorded_by
-           FROM portal.consent_records c LEFT JOIN portal.users u ON u.id = c.recorded_by
+                c.created_at, u.full_name AS recorded_by
+           FROM portal.consent_records c LEFT JOIN users u ON u.id = c.recorded_by
           WHERE ($1::timestamptz IS NULL OR c.created_at >= $1) AND ($2::timestamptz IS NULL OR c.created_at < $2)
             AND c.id > $3 ORDER BY c.id LIMIT $4`, [q.from || null, q.to || null],
         (c) => [c.email || '[erased]', c.contact_id, c.action, c.method, c.purpose, c.source, c.obtained_at,
@@ -106,8 +106,8 @@ function exportRoutes({ pool }) {
       ['Event ID', 'Contact ID', 'Campaign ID', 'Event', 'From', 'To', 'Details', 'Actor', 'At'],
       pager(pool,
         `SELECT e.id, e.contact_id, e.campaign_id, e.event_type, e.from_status, e.to_status, e.details, e.actor_type, e.created_at,
-                u.name AS actor_name
-           FROM portal.recipient_events e LEFT JOIN portal.users u ON u.id = e.actor_id
+                u.full_name AS actor_name
+           FROM portal.recipient_events e LEFT JOIN users u ON u.id = e.actor_id
           WHERE ($1::timestamptz IS NULL OR e.created_at >= $1) AND ($2::timestamptz IS NULL OR e.created_at < $2)
             AND e.id > $3 ORDER BY e.id LIMIT $4`, [q.from || null, q.to || null],
         (e) => [e.id, e.contact_id, e.campaign_id, e.event_type, e.from_status, e.to_status, e.details,
@@ -129,18 +129,6 @@ function exportRoutes({ pool }) {
             AND b.id > $3 ORDER BY b.id LIMIT $4`, [q.from || null, q.to || null],
         (b) => [b.id, b.email || '[erased]', b.campaign, b.classification, b.smtp_code, b.enhanced_code,
           b.reason, b.action_taken, b.source, b.bounced_at]));
-  });
-
-  r.get('/audit.csv', requirePermission('audit:read'), async (req, res) => {
-    const q = parse(range, req.query);
-    await audit(pool, req, 'export.audit', { details: q });
-    await streamCsv(res, `audit-log-${stamp()}.csv`,
-      ['ID', 'At', 'User', 'Action', 'Target type', 'Target', 'Details', 'IP'],
-      pager(pool,
-        `SELECT id, created_at, actor_email, action, target_type, target_id, details, ip FROM portal.audit_log
-          WHERE ($1::timestamptz IS NULL OR created_at >= $1) AND ($2::timestamptz IS NULL OR created_at < $2)
-            AND id > $3 ORDER BY id LIMIT $4`, [q.from || null, q.to || null],
-        (a) => [a.id, a.created_at, a.actor_email || 'system', a.action, a.target_type, a.target_id, a.details, a.ip]));
   });
 
   return r;

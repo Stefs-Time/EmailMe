@@ -228,8 +228,8 @@ function renderMessage({ campaign, contact, token, settings, publicUrl, links, i
     headers: {
       'List-Unsubscribe': `<${unsubscribeUrl}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-      'X-MailHarbor-ID': token,
-      ...(campaign.uuid ? { 'X-MailHarbor-Campaign': campaign.uuid } : {}),
+      'X-Axiom-Mail-ID': token,
+      ...(campaign.uuid ? { 'X-Axiom-Mail-Campaign': campaign.uuid } : {}),
     },
   };
 }

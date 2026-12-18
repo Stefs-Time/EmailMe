@@ -37,7 +37,7 @@ export async function render(el, ctx) {
   mount(el, html`<div class="page-head"><div><h1>Inbox</h1><p>Replies to your campaigns. Read them, answer from here, and act on unsubscribe requests.</p></div></div>
     ${!counts.collecting ? html`<div class="alert alert-warning d-flex gap-2"><i class="bi bi-exclamation-triangle"></i><div>Replies are not being collected yet: they go to
       <strong>${counts.reply_to || 'your sender address'}</strong>, outside Axiom Mail.
-      ${ctx.can('settings:manage') ? html`<a href="#/settings/replies">Connect the replies mailbox</a>.` : 'Ask an administrator to connect the replies mailbox (Settings → Replies).'}</div></div>` : ''}
+      ${ctx.can('settings:manage') ? html`<a href="#/settings/replies">Connect the replies mailbox</a>.` : 'Ask an administrator to connect the replies mailbox (Email settings → Replies).'}</div></div>` : ''}
     <div id="filter-chip"></div>
     <div class="row g-3 inbox">
       <div class="col-lg-5 ${state.c ? 'd-none d-lg-block' : ''}" id="list-col"><div class="card">

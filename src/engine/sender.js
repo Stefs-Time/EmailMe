@@ -217,8 +217,8 @@ class Sender {
         const e = await stillEligible(this.pool, msg.contact_id, msg.campaign_id);
         if (!e.ok) return this.finish(msg, 'skipped', e.reason);
       }
-      if (!publicUrl) throw Object.assign(new Error('The public URL is not configured (Settings → General).'), { mhConfig: true });
-      if (!s.from_email) throw Object.assign(new Error('No sender address configured (Settings → Sending).'), { mhConfig: true });
+      if (!publicUrl) throw Object.assign(new Error('The public URL is not configured (Email settings → General).'), { mhConfig: true });
+      if (!s.from_email) throw Object.assign(new Error('No sender address configured (Email settings → Sending).'), { mhConfig: true });
 
       let campaign;
       if (msg.kind === 'optin') {

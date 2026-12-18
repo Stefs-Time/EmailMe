@@ -90,7 +90,7 @@ function settingsRoutes({ pool, settings, transport, config, worker }) {
     const body = parse(z.object({ to: z.string().trim().max(254) }), req.body);
     if (!isValidEmail(body.to)) throw badRequest('Enter a valid email address');
     const s = await settings.all();
-    if (!s.from_email) throw badRequest('Set a sender address first (Settings → Sending)');
+    if (!s.from_email) throw badRequest('Set a sender address first (Email settings → Sending)');
     try {
       await transport.verify();
       const info = await transport.sendMail({
@@ -107,7 +107,7 @@ function settingsRoutes({ pool, settings, transport, config, worker }) {
     }
   });
 
-  // kind: 'bounce' (Settings → Bounces) or 'replies' (Settings → Replies)
+  // kind: 'bounce' (Email settings → Bounces) or 'replies' (Email settings → Replies)
   r.post('/mailbox-test', async (req, res) => {
     const body = parse(z.object({ kind: z.enum(['bounce', 'replies']).default('bounce'), host: z.string().optional(), port: z.coerce.number().optional(),
       secure: z.boolean().optional(), user: z.string().optional(), password: z.string().optional(), folder: z.string().optional() }), req.body || {});

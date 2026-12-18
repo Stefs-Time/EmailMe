@@ -37,8 +37,8 @@ function createMailRuntime({ pool, config, logger, licence }) {
     transport.describe().then((d) => (d.configured
       ? transport.verify()
         .then(() => logger.info('campaign mail server verified', { host: d.host, source: d.source }))
-        .catch((err) => logger.error('campaign mail server check failed: see Settings → Sending → Your mail server', { host: d.host, detail: err.message }))
-      : logger.warn('no campaign mail server yet: the customer adds it in Settings → Sending'))).catch(() => {});
+        .catch((err) => logger.error('campaign mail server check failed: see Email settings → Sending → Your mail server', { host: d.host, detail: err.message }))
+      : logger.warn('no campaign mail server yet: the customer adds it in Email settings → Sending'))).catch(() => {});
   }
 
   async function stop() {

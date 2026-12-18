@@ -14,11 +14,11 @@
  *   3. store:    text, sanitised HTML (served sandboxed, remote images blocked
  *                by default) and attachments (≤ 10 MB each, download only).
  *   4. act:      a clear unsubscribe request from the contact's own address is
- *                honoured at once (Settings → Replies, on by default); anything
+ *                honoured at once (Email settings → Replies, on by default); anything
  *                less certain is left for a person.
  *
  * Retention: conversations closed and quiet for longer than the retention
- * period (Settings → Replies, months; 0 = keep) are deleted by the worker.
+ * period (Email settings → Replies, months; 0 = keep) are deleted by the worker.
  *
  * Outgoing: answers are sent through the same SMTP server with In-Reply-To and
  * References, so they thread in the recipient's mail client, and their own
@@ -307,7 +307,7 @@ async function sendReply(pool, settings, transport, { conversationId, user, body
   const { rows: chain } = await pool.query(
     `SELECT rfc_message_id FROM portal.inbox_messages WHERE conversation_id = $1 AND rfc_message_id IS NOT NULL ORDER BY created_at, id`, [conversationId]);
   const fromEmail = conv.c_from_email || s.from_email;
-  if (!fromEmail) throw Object.assign(new Error('No sender address configured (Settings → Sending).'), { status: 400, code: 'BAD_REQUEST' });
+  if (!fromEmail) throw Object.assign(new Error('No sender address configured (Email settings → Sending).'), { status: 400, code: 'BAD_REQUEST' });
   const fromName = conv.c_from_name || s.from_name || s.org_name;
   const domain = fromEmail.split('@')[1] || 'axiom-mail.invalid';
   const rfcId = `<reply.${crypto.randomUUID()}@${domain}>`;

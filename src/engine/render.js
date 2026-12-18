@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Email rendering: layout (Settings → Email design) + campaign content +
+ * Email rendering: layout (Email settings → Email design) + campaign content +
  * per-recipient personalisation, link tracking, open pixel, compliant footer,
  * text part.
  *

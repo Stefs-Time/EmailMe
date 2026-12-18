@@ -39,7 +39,7 @@ export async function render(el, ctx, [tabArg]) {
         <div class="form-text">Required before sending: every marketing email must identify the sender.</div></div>
       <div class="col-12"><label class="form-label">Public web address</label>
         <input class="form-control" name="public_url" type="url" value="${s.public_url}" placeholder="${s.effective_public_url || 'https://mail.example.co.za'}" ${s.public_url_locked ? raw('disabled') : ''}>
-        <div class="form-text">${s.public_url_locked ? html`Set by Axiom Mail for your service: <strong>${s.effective_public_url}</strong>. Contact support to change it.` : s.public_url || !s.effective_public_url ? 'Used in unsubscribe, tracking and "view in browser" links. Must be https:// in production.' : html`Leave empty to use the hosting platform's address (<strong>${s.effective_public_url}</strong>), or enter your custom domain.`}</div></div>
+        <div class="form-text">${s.public_url_locked ? html`Set by Axiom IT Solution for your service: <strong>${s.effective_public_url}</strong>. Contact support to change it.` : s.public_url || !s.effective_public_url ? 'Used in unsubscribe, tracking and "view in browser" links. Must be https:// in production.' : html`Leave empty to use the hosting platform's address (<strong>${s.effective_public_url}</strong>), or enter your custom domain.`}</div></div>
     </div></div></div>`,
     design: html`<div class="row g-3">
       <div class="col-xl-5"><div class="card"><div class="card-body"><div class="row g-3">
@@ -164,7 +164,7 @@ export async function render(el, ctx, [tabArg]) {
     </div></div>`,
   };
 
-  mount(el, html`<div class="page-head"><div><h1>Settings</h1><p>Organisation, email design, your mail server, replies, bounce handling and compliance. Hosting, the database and backups are managed by Axiom Mail.</p></div></div>
+  mount(el, html`<div class="page-head"><div><h1>Email settings</h1><p>Organisation, email design, your mail server, replies, bounce handling and compliance. Hosting, the database and backups are managed by Axiom IT Solution.</p></div></div>
     <ul class="nav nav-tabs mb-3">${TABS.map(([k, l]) => html`<li class="nav-item"><a class="nav-link ${k === tab ? 'active' : ''}" href="#/settings/${k}" ${k === tab ? raw('aria-current="page"') : ''}>${l}</a></li>`)}</ul>
     <form id="sf" novalidate>${sections[tab]}
       <div class="mt-3 d-flex gap-2 align-items-center"><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save settings</button><span class="small text-body-secondary" id="saved"></span></div></form>`);

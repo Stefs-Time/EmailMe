@@ -2,8 +2,8 @@
 
 /**
  * Mailbox readers (IMAP):
- *   bounce mailbox  (Settings → Bounces)  the Return-Path address
- *   replies mailbox (Settings → Replies)  the Reply-To address of campaigns
+ *   bounce mailbox  (Email settings → Bounces)  the Return-Path address
+ *   replies mailbox (Email settings → Replies)  the Reply-To address of campaigns
  *
  * Both are read the same way. Delivery reports (DSN) and spam complaints (ARF)
  * become bounces; any other email from a person becomes a conversation in the
@@ -22,9 +22,9 @@ const { resolveMailHost } = require('../services/mail/hosts');
 const PROCESSED_FOLDER = 'Axiom-Mail-Processed';
 const MAX_PER_RUN = 200;
 const KINDS = {
-  bounce: { state: 'mailbox', alert: 'bounce_mailbox_error', label: 'bounce mailbox', where: 'Settings → Bounces',
+  bounce: { state: 'mailbox', alert: 'bounce_mailbox_error', label: 'bounce mailbox', where: 'Email settings → Bounces',
     impact: 'Bounces are not being recorded.' },
-  replies: { state: 'replies_mailbox', alert: 'replies_mailbox_error', label: 'replies mailbox', where: 'Settings → Replies',
+  replies: { state: 'replies_mailbox', alert: 'replies_mailbox_error', label: 'replies mailbox', where: 'Email settings → Replies',
     impact: 'Replies to campaigns are not reaching the Inbox.' },
 };
 

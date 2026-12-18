@@ -34,7 +34,7 @@ const MENU = Object.freeze([
   ] },
   { label: 'Help', items: [
     { label: 'Guides', href: '/app#/guides', icon: 'journal-text', match: 'guides' },
-    { label: 'Product overview', href: '/app#/overview', icon: 'file-earmark-richtext', match: 'overview' },
+    { label: 'About Axiom Mail', href: '/admin/pitch', icon: 'easel', role: 'admin' },
   ] },
   { label: 'Admin', items: [
     { label: 'System health', href: '/app#/system', icon: 'heart-pulse', match: 'system', perm: 'system:read' },

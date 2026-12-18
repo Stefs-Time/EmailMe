@@ -22,7 +22,7 @@ const mailbox = z.object({
   interval_minutes: z.coerce.number().int().min(1).max(1440).default(5),
 });
 
-// The customer's outgoing mail server (Settings → Sending). Empty host = the operator's SMTP_* default.
+// The customer's outgoing mail server (Email settings → Sending). Empty host = the operator's SMTP_* default.
 const smtp = z.object({
   host: z.string().trim().max(255).regex(/^[a-zA-Z0-9.-]*$/, 'Use a server name like smtp.example.co.za').default(''),
   port: z.coerce.number().int().min(1).max(65535).default(587),

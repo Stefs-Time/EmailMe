@@ -6,8 +6,8 @@
  *   scheduler  every 15 s     start campaigns whose send time has come; decide A/B tests
  *                             whose wait is over; enrol people in automations and queue
  *                             the automation emails that have fallen due
- *   mailbox    every N min    read the bounce mailbox (Settings → Bounces)
- *   replies    every N min    read the replies mailbox into the Inbox (Settings → Replies)
+ *   mailbox    every N min    read the bounce mailbox (Email settings → Bounces)
+ *   replies    every N min    read the replies mailbox into the Inbox (Email settings → Replies)
  *   upkeep     every minute   heartbeat, stale-send recovery, backup check,
  *                             hourly purge of old import staging rows and of
  *                             conversations past the Inbox retention period
@@ -143,7 +143,7 @@ class Worker {
         `UPDATE portal.imports SET rows_purged_at = NOW()
           WHERE rows_purged_at IS NULL AND created_at < NOW() - INTERVAL '30 days' RETURNING id`);
       if (rows.length) await this.pool.query('DELETE FROM portal.import_rows WHERE import_id = ANY($1::uuid[])', [rows.map((r) => r.id)]);
-      // Inbox retention (Settings → Replies): closed conversations quiet for longer than the period.
+      // Inbox retention (Email settings → Replies): closed conversations quiet for longer than the period.
       const s = await this.settings.all();
       const purged = await purgeOldConversations(this.pool, s.inbox_retention_months);
       if (purged) this.log?.info({ purged, months: s.inbox_retention_months }, 'old conversations deleted');
@@ -155,15 +155,15 @@ class Worker {
     const s = await this.settings.all();
     const url = await this.settings.publicUrl();
     if (!url) {
-      await raiseAlert(this.pool, 'public_url_missing', 'critical', 'The public URL is not set (Settings → General). Emails cannot include unsubscribe links, so nothing will be sent.');
+      await raiseAlert(this.pool, 'public_url_missing', 'critical', 'The public URL is not set (Email settings → General). Emails cannot include unsubscribe links, so nothing will be sent.');
     } else await resolveAlert(this.pool, 'public_url_missing');
     if (!s.bounce_mailbox.enabled) {
       await raiseAlert(this.pool, 'bounce_mailbox_off', 'warning',
-        'No bounce mailbox is configured (Settings → Bounces). Rejections during sending are still recorded, but bounces that arrive later by email are not.');
+        'No bounce mailbox is configured (Email settings → Bounces). Rejections during sending are still recorded, but bounces that arrive later by email are not.');
     } else await resolveAlert(this.pool, 'bounce_mailbox_off');
     if (!s.replies_mailbox.enabled) {
       await raiseAlert(this.pool, 'replies_mailbox_off', 'warning',
-        `Replies to campaigns go to ${s.reply_to || s.from_email || 'your sender address'}, outside Axiom Mail. Set up Settings → Replies to read and answer them in the Inbox.`);
+        `Replies to campaigns go to ${s.reply_to || s.from_email || 'your sender address'}, outside Axiom Mail. Set up Email settings → Replies to read and answer them in the Inbox.`);
     } else await resolveAlert(this.pool, 'replies_mailbox_off');
   }
 

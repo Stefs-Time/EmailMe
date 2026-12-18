@@ -32,7 +32,7 @@ export async function render(el) {
         <div class="col-6 col-lg-3"><a class="card kpi kpi-link" href="${msgs(`state=sent&${since(midnight)}`)}"><div class="label"><i class="bi bi-send"></i>Sent today</div><div class="value">${num(t.today)}</div><div class="sub">Show emails</div></a></div>
         <div class="col-6 col-lg-3"><a class="card kpi kpi-link" href="${msgs(`state=sent&${since(monthStart)}`)}"><div class="label"><i class="bi bi-calendar-month"></i>This month</div><div class="value">${num(t.this_month)}</div><div class="sub">Show emails</div></a></div>
         <div class="col-6 col-lg-3"><a class="card kpi kpi-link" href="${msgs(`state=sent&${since(hourAgo)}`)}"><div class="label"><i class="bi bi-speedometer2"></i>Last hour</div><div class="value">${num(t.last_hour)}</div>
-          <div class="sub">${cap ? html`of ${num(cap)} allowed per hour` : html`No hourly limit (Settings → Sending)`}</div>
+          <div class="sub">${cap ? html`of ${num(cap)} allowed per hour` : html`No hourly limit (Email settings → Sending)`}</div>
           ${cap ? html`<div class="hbar mt-2" role="img" aria-label="${Math.round(capPct)}% of the hourly limit"><span data-w="${capPct}"></span></div>` : ''}</a></div>
         <div class="col-6 col-lg-3"><a class="card kpi kpi-link" href="${msgs('state=pending')}"><div class="label"><i class="bi bi-hourglass-split"></i>Waiting to send</div><div class="value">${num(t.queued)}</div>
           <div class="sub">at up to ${num(u.limits.per_second)} per second</div></a></div>
@@ -59,7 +59,7 @@ export async function render(el) {
           ${u.byCampaign.map((c) => html`<tr><td><a href="#/campaigns/${c.id}">${c.name}</a></td><td class="num"><a class="num-link" href="${msgs(`campaign=${c.id}&state=sent&days=${days}`)}">${num(c.sent)}</a></td><td class="small">${datetime(c.first_sent)}</td><td class="small">${datetime(c.last_sent)}</td></tr>`)}
           </tbody></table></div>` : html`<div class="card-body text-body-secondary">No campaigns were sent in this period.</div>`}</div>
       <p class="small text-body-secondary"><i class="bi bi-info-circle me-1"></i>Sent through ${u.smtp.host ? html`<span class="mono">${u.smtp.host}:${u.smtp.port}</span>` : 'your SMTP server'}.
-        Compare these numbers with your SMTP provider's sending limits. Change the speed under Settings → Sending.</p>`);
+        Compare these numbers with your SMTP provider's sending limits. Change the speed under Email settings → Sending.</p>`);
     chart = stackedBars($('#ud', el), u.daily.map((d) => shortDay(d.day)), [
       { key: 'campaign', label: 'Campaign', data: u.daily.map((d) => d.campaign) },
       { key: 'optin', label: 'Opt-in confirmation', data: u.daily.map((d) => d.optin) },

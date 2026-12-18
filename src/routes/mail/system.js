@@ -56,31 +56,31 @@ async function dnsChecks(fromEmail, bounceAddress) {
 function smtpHelp(error) {
   const e = String(error || 'Not checked yet');
   if (/timeout|ETIMEDOUT|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH/i.test(e)) {
-    return `${e}. Axiom Mail could not reach your mail server. Check the server name and port under Settings → Sending → Your mail server, `
+    return `${e}. Axiom Mail could not reach your mail server. Check the server name and port under Email settings → Sending → Your mail server, `
       + 'and that your provider accepts connections from Axiom Mail.';
   }
-  if (/No mail server is set up/i.test(e)) return 'Add your mail server under Settings → Sending → Your mail server.';
+  if (/No mail server is set up/i.test(e)) return 'Add your mail server under Email settings → Sending → Your mail server.';
   if (/private or internal address/i.test(e)) return `${e}`;
-  if (/auth|535|534|credentials|login/i.test(e)) return `${e}. The mail server rejected the username or password. Update them under Settings → Sending → Your mail server (some providers need an SMTP-specific password).`;
+  if (/auth|535|534|credentials|login/i.test(e)) return `${e}. The mail server rejected the username or password. Update them under Email settings → Sending → Your mail server (some providers need an SMTP-specific password).`;
   if (/greeting|wrong version number|ssl|tls/i.test(e)) return `${e}. Port and TLS mode may not match: 465 uses TLS from the start, 587 uses STARTTLS.`;
-  return `${e}. Check the details under Settings → Sending → Your mail server.`;
+  return `${e}. Check the details under Email settings → Sending → Your mail server.`;
 }
 
 function configChecks(s, publicUrl, mailboxState, repliesState) {
   const checks = [];
   const add = (id, ok, title, help, severity = 'warning') => checks.push({ id, ok: Boolean(ok), title, help, severity });
   add('public_url', /^https:\/\//.test(publicUrl || ''), 'Public URL uses HTTPS',
-    'Settings → General → Public web address. Unsubscribe and tracking links use it.', 'critical');
-  add('from_email', s.from_email, 'Default sender address set', 'Settings → Sending → From address.', 'critical');
-  add('org_address', s.org_address, 'Postal address for email footers', 'Settings → General → Postal address. Shown in every email (sender identity).', 'critical');
+    'Email settings → General → Public web address. Unsubscribe and tracking links use it.', 'critical');
+  add('from_email', s.from_email, 'Default sender address set', 'Email settings → Sending → From address.', 'critical');
+  add('org_address', s.org_address, 'Postal address for email footers', 'Email settings → General → Postal address. Shown in every email (sender identity).', 'critical');
   add('bounce_mailbox', s.bounce_mailbox.enabled && mailboxState?.ok !== false, 'Bounce mailbox connected',
-    'Settings → Bounces. Without it, bounces that arrive after sending are not recorded. Use a dedicated mailbox.', 'critical');
+    'Email settings → Bounces. Without it, bounces that arrive after sending are not recorded. Use a dedicated mailbox.', 'critical');
   add('replies_mailbox', s.replies_mailbox.enabled && repliesState?.ok !== false, 'Replies mailbox connected (Inbox)',
-    'Settings → Replies. Without it, replies to campaigns go to the Reply-To/From address outside Axiom Mail.', 'warning');
-  add('reply_to', s.reply_to, 'Reply-To address set', 'Settings → Replies → Reply-To address: the replies mailbox address.', 'warning');
+    'Email settings → Replies. Without it, replies to campaigns go to the Reply-To/From address outside Axiom Mail.', 'warning');
+  add('reply_to', s.reply_to, 'Reply-To address set', 'Email settings → Replies → Reply-To address: the replies mailbox address.', 'warning');
   add('bounce_address', s.bounce_address, 'Return-Path (bounce address) set',
-    'Settings → Bounces → Bounce address: the dedicated mailbox address where failures are returned.', 'warning');
-  add('global_unsub', s.global_unsubscribe, 'Unsubscribes are global (POPIA-safe default)', 'Settings → Compliance.', 'info');
+    'Email settings → Bounces → Bounce address: the dedicated mailbox address where failures are returned.', 'warning');
+  add('global_unsub', s.global_unsubscribe, 'Unsubscribes are global (POPIA-safe default)', 'Email settings → Compliance.', 'info');
   add('rate', s.send_rate_per_second <= 20, `Sending rate ${s.send_rate_per_second}/s`, 'Keep the rate within your SMTP provider\'s limits; start slowly on a new domain.', 'info');
   add('one_click', true, 'One-click unsubscribe headers (RFC 8058)', 'Always included in every campaign email.', 'info');
   return checks;

@@ -26,7 +26,7 @@ function gallery({ title, intro, submitLabel, items, note, onPick }) {
   });
 }
 
-/** Campaign samples (content designs). Every email gets the header and footer from Settings → Email design. */
+/** Campaign samples (content designs). Every email gets the header and footer from Email settings → Email design. */
 export async function pickSample({ title = 'Start a new campaign', intro = '', submitLabel = 'Create campaign', onPick }) {
   const items = await load('/campaigns/samples');
   gallery({

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * One-time upgrade from templates to Settings → Email design (runs at startup,
+ * One-time upgrade from templates to Email settings → Email design (runs at startup,
  * recorded in sync_state so it never runs twice):
  *
  *  1. Campaigns that already started keep exactly the frame they were sent
@@ -80,7 +80,7 @@ async function upgradeToEmailDesign(pool, settings, logger) {
   await pool.query(
     `INSERT INTO portal.sync_state (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING`,
     [KEY, JSON.stringify({ frozen: frozen.rowCount, applied, converted: legacy.length, at: new Date().toISOString() })]);
-  logger?.info({ frozenCampaigns: frozen.rowCount, designKeys: applied, convertedDrafts: legacy.length }, 'upgraded templates to Settings → Email design');
+  logger?.info({ frozenCampaigns: frozen.rowCount, designKeys: applied, convertedDrafts: legacy.length }, 'upgraded templates to Email settings → Email design');
 }
 
 module.exports = { upgradeToEmailDesign, designFromTemplate };

@@ -3,7 +3,7 @@
 /**
  * SMTP delivery (nodemailer).
  *
- * The mail server is the customer's: they manage it in Settings → Sending (the
+ * The mail server is the customer's: they manage it in Email settings → Sending (the
  * password is stored encrypted and never shown again). The SMTP_* environment
  * variables are an optional default set by the operator, used until the
  * customer saves their own server.
@@ -74,7 +74,7 @@ class MailTransport {
   async current() {
     const srv = await this.server();
     if (!srv) {
-      throw Object.assign(new Error('No mail server is set up. An administrator adds it under Settings → Sending → Your mail server.'),
+      throw Object.assign(new Error('No mail server is set up. An administrator adds it under Email settings → Sending → Your mail server.'),
         { code: 'ENOSMTP', mhConfig: true });
     }
     const fp = crypto.createHash('sha256').update(JSON.stringify(srv)).digest('hex');

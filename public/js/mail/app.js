@@ -22,7 +22,7 @@ const ROUTES = [
   { path: /^\/automations\/(\d+)$/, view: 'automations', title: 'Automation' },
   { path: /^\/images\/?$/, view: 'images', title: 'Images' },
   { path: /^\/inbox\/?$/, view: 'inbox', title: 'Inbox' },
-  { path: /^\/settings\/?([a-z]*)$/, view: 'settings', title: 'Settings', perm: 'settings:manage' },
+  { path: /^\/settings\/?([a-z]*)$/, view: 'settings', title: 'Email settings', perm: 'settings:manage' },
   { path: /^\/performance\/?$/, view: 'performance', title: 'Campaign performance' },
   { path: /^\/reports\/?$/, view: 'reports', title: 'Audience & deliverability' },
   { path: /^\/usage\/?$/, view: 'usage', title: 'Mail usage' },
@@ -31,7 +31,6 @@ const ROUTES = [
   { path: /^\/review\/?$/, view: 'review', title: 'Review queue' },
   { path: /^\/exports\/?$/, view: 'exports', title: 'Exports', perm: 'exports:read' },
   { path: /^\/guides\/?([a-z-]*)$/, view: 'guides', title: 'Guides' },
-  { path: /^\/overview\/?$/, view: 'overview', title: 'Product overview' },
   { path: /^\/system\/?$/, view: 'system', title: 'System health', perm: 'system:read' },
 ];
 

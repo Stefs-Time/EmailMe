@@ -1,8 +1,9 @@
-# MailHarbor — production image (also used for the backup job).
-# Built from the repository root, so Railway needs no Root Directory setting.
+# Axiom Mail: production image (also used for the backup job).
+# Built from the repository root. Railway uses this file when it is present, so the image must hold everything
+# `npm run migrate` and `npm start` need: migrations, the licensing files, SHELL_VERSION, src, public and scripts.
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
-COPY portal/package.json portal/package-lock.json ./
+COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 FROM node:22-bookworm-slim
@@ -22,10 +23,12 @@ ENV NODE_ENV=production \
     PORT=3000
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY portal/package.json ./
-COPY portal/src ./src
-COPY portal/public ./public
-COPY portal/scripts ./scripts
+COPY package.json package-lock.json SHELL_VERSION ./
+COPY licensing ./licensing
+COPY migrations ./migrations
+COPY src ./src
+COPY public ./public
+COPY scripts ./scripts
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

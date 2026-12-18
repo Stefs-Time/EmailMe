@@ -1,5 +1,5 @@
 // Campaign editor: 1 Audience → 2 Email (subject, sender, content, optional A/B test) → 3 Review & send.
-// The header and footer of every email come from Settings → Email design; a campaign is only its content.
+// The header and footer of every email come from Email settings → Email design; a campaign is only its content.
 // The same editor edits the emails of an automation (c.automation set): no audience, no sending from here.
 import { get, put, post, del } from '../api.js';
 import { html, raw, mount, $, $$, num, loading, toast, errorToast, formModal, confirmModal } from '../ui.js';
@@ -98,7 +98,7 @@ export async function render(el, ctx, [id]) {
                 <div class="col-md-6"><label class="form-label" for="f-fn">From name</label><input class="form-control" id="f-fn" name="from_name" maxlength="120" value="${c.from_name}" placeholder="${d.from_name || ''}"></div>
                 <div class="col-md-6"><label class="form-label" for="f-fe">From address</label><input class="form-control" id="f-fe" name="from_email" type="email" value="${c.from_email}" placeholder="${d.from_email || ''}"></div>
                 <div class="col-md-6"><label class="form-label" for="f-rt">Reply-to <span class="text-body-secondary small">(optional)</span></label><input class="form-control" id="f-rt" name="reply_to" type="email" value="${c.reply_to}" placeholder="${d.reply_to || ''}"></div>
-                <div class="col-12 form-text">Leave empty to use the sender from Settings → Sending.</div>
+                <div class="col-12 form-text">Leave empty to use the sender from Email settings → Sending.</div>
               </div>
             </details>
             <div class="small text-body-secondary mt-1" id="reply-summary"></div>
@@ -113,7 +113,7 @@ export async function render(el, ctx, [id]) {
               </div>
               <div class="mt-2" id="utm-wrap"><label class="form-label" for="f-utm">Campaign name in Google Analytics <span class="text-body-secondary small">(utm_campaign)</span></label>
                 <input class="form-control" id="f-utm" name="utm_campaign" maxlength="80" value="${c.utm_campaign || ''}" placeholder="${slug(c.name)}">
-                <div class="form-text">Leave empty to use the campaign name. Applies only if UTM tags are on in Settings → Sending.</div></div>
+                <div class="form-text">Leave empty to use the campaign name. Applies only if UTM tags are on in Email settings → Sending.</div></div>
             </details>
           </div>
         </div></div></div>
@@ -131,7 +131,7 @@ export async function render(el, ctx, [id]) {
           <button type="button" class="btn btn-sm btn-outline-light ms-auto" id="use-sample"><i class="bi bi-collection me-1"></i>Start from a sample</button></div>
           <div id="builder"></div>
           <div class="card-footer small text-body-secondary"><i class="bi bi-layout-text-window me-1"></i>Your logo, colours and the footer (address, unsubscribe and preferences links) are added to every email from
-            ${ctx.can('settings:manage') ? html`<a href="#/settings/design">Settings → Email design</a>` : 'Settings → Email design'}.</div>
+            ${ctx.can('settings:manage') ? html`<a href="#/settings/design">Email settings → Email design</a>` : 'Email settings → Email design'}.</div>
         </div>
       </div>
     </div>
@@ -151,7 +151,7 @@ export async function render(el, ctx, [id]) {
     const collected = d.replies_collected && (!form.reply_to.value.trim() || form.reply_to.value.trim().toLowerCase() === String(d.reply_to || '').toLowerCase());
     mount($('#reply-summary', el), collected
       ? html`<i class="bi bi-inbox me-1"></i>Replies go to ${replyTo} and arrive in the <a href="#/inbox">Inbox</a>.`
-      : html`<i class="bi bi-exclamation-circle me-1"></i>Replies go to ${replyTo || 'the From address'}${d.replies_collected ? ', not the replies mailbox, so they won\'t reach the Inbox.' : ', outside Axiom Mail (Settings → Replies).'}`);
+      : html`<i class="bi bi-exclamation-circle me-1"></i>Replies go to ${replyTo || 'the From address'}${d.replies_collected ? ', not the replies mailbox, so they won\'t reach the Inbox.' : ', outside Axiom Mail (Email settings → Replies).'}`);
     if (form.ab_enabled) {
       $('#ab-fields', el).classList.toggle('d-none', !form.ab_enabled.checked);
       $('#ab-summary', el).textContent = form.ab_enabled.checked
@@ -202,7 +202,7 @@ export async function render(el, ctx, [id]) {
     const abNote = info.ab_enabled && !info.problems.length
       ? (info.ab_test_percent >= 100 ? ' Subject A and B each go to half of them.'
         : ` First ${info.ab_test_percent} % get subject A or B; the winner goes to the rest after ${info.ab_wait_hours < 24 ? `${info.ab_wait_hours} hour(s)` : `${info.ab_wait_hours / 24} day(s)`}.`) : '';
-    mount($('#ready', el), html`<div class="card-header">${step ? '3 · Ready?' : '3 · Review &amp; send'}</div>
+    mount($('#ready', el), html`<div class="card-header">${step ? '3 · Ready?' : '3 · Review & send'}</div>
       ${info.problems.length
         ? html`<ul class="list-group list-group-flush">${info.problems.map((p) => html`<li class="list-group-item small"><i class="bi bi-circle me-2 text-warning"></i>${p}</li>`)}</ul>`
         : step ? html`<div class="card-body d-flex gap-2 align-items-center"><i class="bi bi-check-circle-fill text-success fs-4"></i><div><div class="fw-semibold">This email is ready</div><div class="small text-body-secondary">Send yourself a test, then start or resume the automation from its page.</div></div></div>`

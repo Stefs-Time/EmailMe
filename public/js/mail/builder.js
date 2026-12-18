@@ -76,7 +76,7 @@ const newBlock = (type) => ({ id: uid(), type, props: clone(DEFAULTS[type]) });
  * @param {HTMLElement} root
  * @param {object} initial  block document
  * @param {{ onChange: (doc) => void, customTags?: string[], theme?: { brand: string, heading: string, font: string } }} opts
- *   theme: brand colours from Settings → Email design; headings and buttons without their own colour use them.
+ *   theme: brand colours from Email settings → Email design; headings and buttons without their own colour use them.
  *   customTags: imported column names offered as personalisation chips. The page wires
  *   the chips with enableTagChips() (tags.js), using selectedEditable() as the fallback.
  */
@@ -324,7 +324,7 @@ export function createBuilder(root, initial, { onChange, customTags = [], theme 
 
   // ---- Properties panel ---------------------------------------------------------------
   const colorField = (name, value, lbl) => html`<div class="col-6"><label class="form-label small">${lbl}</label><input type="color" class="form-control form-control-color w-100" data-prop="${name}" value="${value || '#ffffff'}"></div>`;
-  /** A colour that follows the brand (Settings → Email design) until changed here. */
+  /** A colour that follows the brand (Email settings → Email design) until changed here. */
   const brandField = (name, stored, shown, lbl) => html`<div class="col-6"><label class="form-label small">${lbl}</label><input type="color" class="form-control form-control-color w-100" data-prop="${name}" value="${shown}">
     <div class="form-text">${stored && shown !== (name === 'bg' ? brand : headingColour) ? html`<button type="button" class="btn btn-link btn-sm p-0" data-brand="${name}">Use brand colour</button>` : 'Brand colour'}</div></div>`;
   const numberField = (name, value, lbl, min, max, step = 1) => html`<div class="col-6"><label class="form-label small">${lbl}</label><input type="number" class="form-control form-control-sm" data-prop="${name}" value="${value}" min="${min}" max="${max}" step="${step}"></div>`;

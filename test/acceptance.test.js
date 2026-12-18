@@ -276,7 +276,7 @@ t('tracking: open pixel and click redirect (stored URLs only)', async () => {
   const { rows: l } = await pool.query('SELECT id FROM portal.links WHERE campaign_id = $1', [campaignId]);
   const click = await fetch(`${base}/t/c/${token}/${l[0].id}`, { redirect: 'manual' });
   assert.equal(click.status, 302);
-  // UTM tags are on by default (Settings → Sending): Google Analytics sees the campaign.
+  // UTM tags are on by default (Email settings → Sending): Google Analytics sees the campaign.
   assert.equal(click.headers.get('location'), 'https://example.org/offer?utm_source=axiom-mail&utm_medium=email&utm_campaign=november-news');
   assert.equal((await fetch(`${base}/t/c/${token}/999999`, { redirect: 'manual' })).status, 404);
   await new Promise((r) => setTimeout(r, 200));
@@ -492,7 +492,7 @@ t('email design: one layout from Settings wraps every email; sent campaigns keep
 
   await addContact('design-dee@ok.example');
   const c = await http('admin', 'POST', '/api/v1/campaigns', { name: 'Uses the design' });
-  assert.equal(c.data.from_email, '', 'sender left empty means Settings → Sending');
+  assert.equal(c.data.from_email, '', 'sender left empty means Email settings → Sending');
   assert.equal((await http('admin', 'GET', `/api/v1/campaigns/${c.data.id}`)).data.defaults.design.brand, '#aa0011', 'editor gets the brand colours');
   c.data.body_json.blocks.find((b) => b.type === 'button').props.url = 'https://acme.example/spring';
   const r = await http('admin', 'PUT', `/api/v1/campaigns/${c.data.id}`, {

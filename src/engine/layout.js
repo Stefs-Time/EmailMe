@@ -2,7 +2,7 @@
 
 /**
  * The email layout: one fixed, compliant frame around every email, built from
- * Settings → Email design (logo, colours, font, footer line). There are no
+ * Email settings → Email design (logo, colours, font, footer line). There are no
  * per-campaign templates: campaigns only provide their content.
  *
  *   ┌ header: logo, or the organisation name ┐

@@ -9,7 +9,7 @@
 	request_body {
 		max_size 30MB
 	}
-	reverse_proxy portal:3000
+	reverse_proxy app:3000
 	header {
 		-Server
 	}

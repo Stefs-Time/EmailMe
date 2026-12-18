@@ -100,14 +100,14 @@ async function setLists(db, campaignId, listIds) {
 }
 
 /** Everything that must be true before a campaign may be scheduled or sent. */
-const NO_MAIL_SERVER = 'Set up your mail server (Settings → Sending → Your mail server); nothing can be sent until then.';
+const NO_MAIL_SERVER = 'Set up your mail server (Email settings → Sending → Your mail server); nothing can be sent until then.';
 
 async function readinessProblems(pool, settings, c, transport, { step = false } = {}) {
   const s = await settings.all();
   const problems = [];
   if (transport && !(await transport.describe()).configured) problems.push(NO_MAIL_SERVER);
   if (!c.subject) problems.push('Add a subject line.');
-  if (!(c.from_email || s.from_email)) problems.push('Set a sender address (campaign or Settings → Sending).');
+  if (!(c.from_email || s.from_email)) problems.push('Set a sender address (campaign or Email settings → Sending).');
   if (!step && !c.lists.length) problems.push('Choose at least one list.');
   const stripped = c.body_html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
   if (!stripped && !/<img\s/i.test(c.body_html)) problems.push('Write the email content.');
@@ -118,8 +118,8 @@ async function readinessProblems(pool, settings, c, transport, { step = false } 
     }
     if (all.some((b) => b.type === 'image' && b.props.src && !b.props.alt?.trim())) problems.push('An image has no description (alt text) for people who cannot see it.');
   }
-  if (!(await settings.publicUrl())) problems.push('Set the public URL (Settings → General) so unsubscribe links work.');
-  if (!s.org_address) problems.push('Add your organisation\'s postal address (Settings → General); it is shown in every email footer.');
+  if (!(await settings.publicUrl())) problems.push('Set the public URL (Email settings → General) so unsubscribe links work.');
+  if (!s.org_address) problems.push('Add your organisation\'s postal address (Email settings → General); it is shown in every email footer.');
   if (!step && c.ab_enabled) {
     if (!c.ab_subject_b) problems.push('A/B test: write subject B, or switch the test off.');
     else if (c.ab_subject_b === c.subject) problems.push('A/B test: subject B is the same as subject A.');
@@ -199,7 +199,7 @@ function campaignRoutes({ pool, settings, transport }) {
     }
     const s = await settings.all();
     const content = resolveContent(body.body_json, body.body_html, s);
-    // Sender fields stay empty unless set: empty means "use Settings → Sending" at send time.
+    // Sender fields stay empty unless set: empty means "use Email settings → Sending" at send time.
     const created = await withTransaction(pool, async (db) => {
       const { rows } = await db.query(
         `INSERT INTO portal.campaigns (name, subject, preheader, from_name, from_email, reply_to, editor, body_html,
@@ -290,7 +290,7 @@ function campaignRoutes({ pool, settings, transport }) {
     const bad = emails.filter((e) => !isValidEmail(e));
     if (bad.length) throw validation(`Invalid address: ${bad.join(', ')}`);
     const c = await loadCampaign(pool, campaignId);
-    if (!(await settings.publicUrl())) throw badRequest('Set the public URL in Settings → General first.');
+    if (!(await settings.publicUrl())) throw badRequest('Set the public URL in Email settings → General first.');
     // Queuing a test that can never leave would show "Test sent" for an email that never arrives.
     if (transport && !(await transport.describe()).configured) throw badRequest(NO_MAIL_SERVER);
     // With an A/B test, one test per subject.

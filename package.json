@@ -20,8 +20,7 @@
     "sync-licensing": "node scripts/sync-licensing.js",
     "verify": "npm run check-lockfile && npm run lint && npm test",
     "backup": "node --env-file-if-exists=.env scripts/backup.js",
-    "smtp-sink": "node test/support/smtpSink.js 2525",
-    "brochure": "node scripts/build-brochure.js"
+    "smtp-sink": "node test/support/smtpSink.js 2525"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1170.0",

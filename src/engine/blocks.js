@@ -10,7 +10,7 @@
  *
  * Output uses tables and inline styles (what email clients support) and
  * stacks columns on phones. Headings, buttons and links follow the brand
- * colours from Settings → Email design unless a block sets its own colour.
+ * colours from Email settings → Email design unless a block sets its own colour.
  */
 const { z } = require('zod');
 const sanitizeHtml = require('sanitize-html');
@@ -18,7 +18,7 @@ const sanitizeHtml = require('sanitize-html');
 const { CONTENT_WIDTH, themeFrom } = require('./layout');
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #1f4e8c');
-/** '' = follow the brand colour from Settings → Email design. */
+/** '' = follow the brand colour from Email settings → Email design. */
 const themed = z.union([hex, z.literal('')]).default('');
 const align = z.enum(['left', 'center', 'right']);
 const tagUrl = /^\{\{\s*[a-zA-Z_][\w.]*\s*\}\}$/;

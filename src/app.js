@@ -109,7 +109,6 @@ function createApp({ config, pool, logger = createLogger({ quiet: config.isTest 
   // (a cheap 304). A cache lifetime would mix old and new modules for a while after each deploy.
   const revalidate = { ...staticOpts, maxAge: 0, setHeaders: (res) => res.set('Cache-Control', 'no-cache') };
   app.use('/js/mail', express.static(path.join(__dirname, '..', 'public', 'js', 'mail'), revalidate));
-  app.use('/downloads', express.static(path.join(__dirname, '..', 'public', 'downloads'), revalidate));
   app.use(express.static(path.join(__dirname, '..', 'public'), staticOpts));
   const vendor = (p) => path.join(__dirname, '..', 'node_modules', p);
   const vendorOpts = { ...staticOpts, maxAge: config.isProd ? '30d' : 0 };

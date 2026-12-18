@@ -1,12 +1,13 @@
-# Only portal/ (minus dev files) goes into the image.
-**/node_modules
-**/npm-debug.log
-**/.env
-**/.env.*
-portal/test
-**/coverage
-**/*.md
+# The image holds only what runs: see the COPY lines in the Dockerfile.
+node_modules
+npm-debug.log
+.env
+.env.*
 .git
+.github
+test
+coverage
 docs
 deploy
 backups
+*.md

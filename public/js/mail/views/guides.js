@@ -99,7 +99,7 @@ const G = {
       <li><a href="#/forms">Sign-up forms</a>: a link and embed code for your website. Consent is recorded and double opt-in lists send a confirmation
         email. People who unsubscribed are never re-added.</li>
       <li>Google Analytics: links get UTM tags automatically, so visits from each campaign show up in Analytics. Rename or switch this off per
-        campaign under <em>Tracking</em>; administrators set the defaults in Settings → Sending.</li>
+        campaign under <em>Tracking</em>; administrators set the defaults in Email settings → Sending.</li>
     </ul>
     <h3>Unsubscribe, preferences, "stay subscribed" and permission: handled by Axiom Mail</h3>
     <p>Select a button (or select words and press the link button) and choose where it goes: <em>Unsubscribe page</em>,
@@ -119,7 +119,7 @@ const G = {
     <h3>Header, footer and colours</h3>
     <p>Every email has the same structure: your logo (or organisation name) at the top, the campaign's content in a white card, and a footer with your
     postal address and the Unsubscribe, Manage preferences and View in browser links. Administrators set the logo, brand colours, font and footer line
-    in <strong>Settings → Email design</strong>; headings, buttons and links follow those colours unless you pick a colour for a block.
+    in <strong>Email settings → Email design</strong>; headings, buttons and links follow those colours unless you pick a colour for a block.
     A campaign keeps the design it was sent with, even if the design changes later.</p>
     <div class="tip">Start a new or old list with a small batch. A high bounce rate in the first hour is a sign the list needs cleaning before you continue.</div>`)],
   abtest: ['A/B testing subject lines', raw(`
@@ -173,17 +173,17 @@ const G = {
         <em>Unsubscribe requests</em>. Press <em>Unsubscribe</em>: the opt-out is recorded on the contact with the conversation as the reason.
         Check this view daily: POPIA requires you to honour these.</li>
     </ol>
-    <p>An administrator can set how long closed conversations are kept (Settings → Replies). After that period they are deleted automatically;
+    <p>An administrator can set how long closed conversations are kept (Email settings → Replies). After that period they are deleted automatically;
     open conversations are never deleted.</p>
     <div class="tip">Each campaign report has a <em>Replies</em> number, and each contact page lists the person's conversations.
-    If the Inbox says replies aren't being collected, an administrator connects the replies mailbox in Settings → Replies.</div>`)],
+    If the Inbox says replies aren't being collected, an administrator connects the replies mailbox in Email settings → Replies.</div>`)],
   bounces: ['Bounces explained', raw(`
     <h2>How bounces are handled</h2>
     <p>Axiom Mail learns about failed deliveries in three ways:</p>
     <ul>
       <li><strong>While sending:</strong> the receiving server refuses the address immediately (most hard bounces).</li>
       <li><strong>Bounce mailbox:</strong> some servers accept the email and send a failure notice later. Axiom Mail reads these from the
-        dedicated bounce mailbox set in Settings → Bounces, and also picks up spam complaints (feedback reports).</li>
+        dedicated bounce mailbox set in Email settings → Bounces, and also picks up spam complaints (feedback reports).</li>
       <li><strong>Provider webhook:</strong> if your email provider can post bounce events, they arrive directly.</li>
     </ul>
     <table class="table table-sm"><thead><tr><th>Server response</th><th>Classification</th><th>What happens</th></tr></thead><tbody>
@@ -228,7 +228,7 @@ const G = {
     and a table you can sort by any column. Campaigns sent to fewer than 50 people are left out by default, because a few recipients give misleading rates.</p>
     <h3>Every number opens its details</h3><p>Click any number (on a campaign report, the dashboard, Mail usage or Audience &amp; bounces) to see
     the people or emails behind it: who bounced and why, who clicked a particular link, which emails went out on a given day. Each list links to the
-    contact, can be searched, and can be downloaded as CSV by managers and administrators.</p>
+    contact, can be searched, and can be downloaded as CSV by staff and administrators.</p>
     <h3>Audience & bounces</h3><p>Shows where contacts came from, their consent basis, growth, and bounce trends. A source with a high bounce rate is a sign of an old or purchased list.</p>`)],
 
   popia: ['Exports & POPIA', raw(`
@@ -247,8 +247,8 @@ const G = {
       <tr><td><strong>SPF</strong></td><td>Lists the servers allowed to send for your domain. Include your SMTP provider.</td></tr>
       <tr><td><strong>DKIM</strong></td><td>Cryptographically signs each email. Turn it on in your SMTP provider's dashboard for your domain.</td></tr>
       <tr><td><strong>DMARC</strong></td><td>Tells receivers what to do when SPF/DKIM fail. Start with <code>p=none</code> and a reporting address. Required by Gmail and Yahoo for bulk mail.</td></tr>
-      <tr><td><strong>Bounce address</strong></td><td>A dedicated mailbox on your domain (Settings → Bounces) so failures come back to Axiom Mail.</td></tr></tbody></table>
-    <ul><li>Send at a steady, moderate rate (Settings → Sending): 2–5 per second on a new domain, more once your reputation is established.</li>
+      <tr><td><strong>Bounce address</strong></td><td>A dedicated mailbox on your domain (Email settings → Bounces) so failures come back to Axiom Mail.</td></tr></tbody></table>
+    <ul><li>Send at a steady, moderate rate (Email settings → Sending): 2–5 per second on a new domain, more once your reputation is established.</li>
       <li>Never buy lists. Remove contacts who have not engaged for a long time.</li>
       <li>Keep the bounce rate under 2% and complaints under 0.1%.</li></ul>
     <div class="tip">There is no reliable way to check that a mailbox exists without sending to it. The real delivery result is the source of truth, which is exactly what Axiom Mail tracks.</div>`)],
@@ -256,28 +256,31 @@ const G = {
     <h2>Users and roles</h2>
     <table class="table table-sm"><thead><tr><th>Role</th><th>Can</th></tr></thead><tbody>
       <tr><td><strong>Viewer</strong></td><td>See the dashboard, contacts, lists, campaigns, automations, reports and the Inbox. Cannot change anything, answer replies or export personal data.</td></tr>
-      <tr><td><strong>Manager</strong></td><td>Everything a viewer can, plus add/edit contacts, manage lists, import, export, write and send campaigns, choose A/B winners,
+      <tr><td><strong>Staff</strong></td><td>Everything a viewer can, plus add/edit contacts, manage lists, import, export, write and send campaigns, choose A/B winners,
         build, start and pause automations, answer replies (with attachments), unsubscribe, suppress and resolve reviews.</td></tr>
-      <tr><td><strong>Administrator</strong></td><td>Everything, plus Settings (including Inbox automatic unsubscribe and retention), manage users, lift suppressions, erase contacts, view the audit log.</td></tr></tbody></table>
-    <p>Accounts lock for 15 minutes after 10 wrong passwords. Administrators reset passwords under <a href="#/users">Users</a>. An account marked <em>Managed by Axiom Mail</em> is the support and recovery account; Axiom Mail manages it.</p>`)],
+      <tr><td><strong>Administrator</strong></td><td>Everything, plus Email settings (including Inbox automatic unsubscribe and retention), users, lifting suppressions, erasing contacts, the audit log and the licence.</td></tr>
+      <tr><td><strong>Axiom support</strong></td><td>Axiom IT Solution's own account for helping your organisation. Only Axiom support can create or change it.</td></tr></tbody></table>
+    <p>Administrators add people, change roles and reset passwords under <a href="/admin/users">Admin → Users</a>. A new person gets a temporary password and must choose
+    their own at first sign-in. After too many wrong passwords an email address is locked for a while; a password reset by an administrator lifts the lock.
+    Change your own password from the menu under your name.</p>`)],
 
   admin: ['For administrators', raw(`
     <h2>For administrators</h2>
     <h3>Your service</h3>
-    <p>Axiom Mail is a hosted service: your organisation has its own private Axiom Mail and its own database, which Axiom Mail runs, updates,
+    <p>Axiom Mail is a hosted service: your organisation has its own private Axiom Mail and its own database, which Axiom IT Solution runs, updates,
     monitors and backs up. You manage everything in the application from these screens. Emails go out through <strong>your own mail server</strong> (SMTP).</p>
-    <ul><li><strong>Managed by Axiom Mail</strong>: hosting, the database, daily backups, updates, monitoring and your web address.</li>
-      <li><strong>Managed by you</strong> in <a href="#/settings">Settings</a>: organisation and postal address, email design (logo, colours, footer),
-      <strong>your mail server</strong> (Settings → Sending), sender and sending speed, replies and bounce mailboxes (with automatic unsubscribe handling and how long conversations are kept), webhook, Google Analytics tags and
-      compliance options. Under <a href="#/users">Users</a>: who has access. <a href="#/system">System health</a> shows whether everything works.</li></ul>
+    <ul><li><strong>Managed by Axiom IT Solution</strong>: hosting, the database, daily backups, updates, monitoring, your licence and your web address.</li>
+      <li><strong>Managed by you</strong> in <a href="#/settings">Admin → Email settings</a>: organisation and postal address, email design (logo, colours, footer),
+      <strong>your mail server</strong> (Email settings → Sending), sender and sending speed, replies and bounce mailboxes (with automatic unsubscribe handling and how long conversations are kept), webhook, Google Analytics tags and
+      compliance options. Under <a href="/admin/users">Admin → Users</a>: who has access. <a href="/admin/audit">Admin → Audit log</a> shows who changed what, and <a href="#/system">System health</a> whether everything works.</li></ul>
     <h3>Your mail server</h3>
-    <p>Enter your provider's SMTP server, port, username and password under <a href="#/settings/sending">Settings → Sending</a>. <em>Check connection</em>
+    <p>Enter your provider's SMTP server, port, username and password under <a href="#/settings/sending">Email settings → Sending</a>. <em>Check connection</em>
     tests the details before you save; <em>Send test email</em> sends a real email once saved. The password is stored encrypted and never shown again.
     Use a provider that allows marketing email (a normal Microsoft 365 or Google Workspace mailbox isn't suitable). If a default server was set up for you,
     it is used until you save your own.</p>
     <h3>Users and recovery</h3>
-    <p>Create a personal account for everyone who needs access under <a href="#/users">Users</a>, with the lowest role they need. Keep at least two
-    administrators. If every administrator is locked out, contact Axiom Mail support: the account marked <em>Managed by Axiom Mail</em> is used to restore access.</p>
+    <p>Create a personal account for everyone who needs access under <a href="/admin/users">Admin → Users</a>, with the lowest role they need. Keep at least two
+    administrators. If every administrator is locked out, contact Axiom IT Solution support, who can restore access.</p>
     <h3>Bounce mailbox</h3>
     <p>Use a mailbox that receives nothing but bounces (for example <code>bounces@yourdomain</code>), set it as the bounce address, and connect it with IMAP.
     Processed messages are moved to a "Axiom-Mail-Processed" folder (or deleted). Never connect a personal inbox.</p>
@@ -289,7 +292,7 @@ const G = {
     <h3>A contact I imported is not on the list</h3><p>Check the import's row report under <a href="#/imports">Import history</a>. They were probably suppressed, previously unsubscribed from that list, or had no consent basis.</p>
     <h3>Why can't I re-add someone who unsubscribed?</h3><p>By design. They must opt in again, or an administrator must lift the suppression with evidence of new consent.</p>
     <h3>My campaign paused by itself</h3><p>The email server stopped accepting mail (wrong password, server down, sending limit reached). The reason is shown on the campaign page and in System health. Fix it, then press Resume.</p>
-    <h3>The test email did not arrive</h3><p>Check spam, then System health → SMTP server. Settings → Sending → "Send test email" shows the server's exact reply.</p>
+    <h3>The test email did not arrive</h3><p>Check spam, then System health → SMTP server. Email settings → Sending → "Send test email" shows the server's exact reply.</p>
     <h3>"The background worker is not running"</h3><p>The app process has stopped or is restarting. Check the hosting logs; emails resume automatically when it is back.</p>
     <h3>Excel shows strange characters</h3><p>Exports are UTF-8 and open correctly in current Excel. In older versions use <em>Data → From Text/CSV</em> and choose UTF-8.</p>
     <h3>Some values in an export start with an apostrophe</h3><p>Values that begin with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> are prefixed with <code>'</code> so spreadsheets cannot run them as formulas (a security protection).</p>`)],
@@ -298,8 +301,7 @@ const G = {
 export async function render(el, ctx, [topic]) {
   const key = G[topic] ? topic : 'start';
   mount(el, html`<div class="page-head"><div><h1>Guides</h1><p>Short, practical help for everyday tasks.</p></div>
-      <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary" href="#/overview"><i class="bi bi-file-earmark-richtext me-1"></i>Product overview</a>
-        <a class="btn btn-primary" href="/downloads/mailharbor-overview.pdf" download="Axiom Mail-product-overview.pdf"><i class="bi bi-file-earmark-arrow-down me-1"></i>Download PDF</a></div></div>
+      ${ctx.user.role === 'admin' || ctx.user.role === 'support' ? html`<div><a class="btn btn-outline-primary" href="/admin/pitch"><i class="bi bi-easel me-1"></i>About Axiom Mail</a></div>` : ''}</div>
     <div class="row g-3"><div class="col-lg-3"><div class="card"><div class="card-body guide-nav p-2">
       ${Object.entries(G).map(([k, [t]]) => html`<a href="#/guides/${k}" class="${k === key ? 'active' : ''}">${t}</a>`)}</div></div></div>
     <div class="col-lg-9"><div class="card"><div class="card-body guide p-4">${G[key][1]}</div></div></div></div>`);

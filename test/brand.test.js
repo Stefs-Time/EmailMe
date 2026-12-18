@@ -28,7 +28,7 @@ test('every swatch on the brand page has a CSS class (no inline styles are allow
 });
 
 test('the brand page shows the brand in plain words', async () => {
-  const res = await request(ctx.app).get('/');
+  const res = await request(ctx.app).get('/brand');
   assert.equal(res.status, 200);
   for (const c of brand.core) {
     assert.ok(res.text.includes(c.name), c.name);
@@ -46,7 +46,7 @@ test('rand amounts follow the brand: R 1 499.50', () => {
 });
 
 test('every page template has a skip link target and a labelled language', async () => {
-  for (const p of ['/', '/privacy', '/login']) {
+  for (const p of ['/', '/brand', '/privacy', '/login']) {
     const res = await request(ctx.app).get(p);
     assert.match(res.text, /<html lang="en-ZA" data-bs-theme="dark">/);
     assert.match(res.text, /<main id="main"/);

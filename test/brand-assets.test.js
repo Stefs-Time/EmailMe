@@ -84,6 +84,6 @@ test('the voice rules carry the website\'s current content rules', async () => {
   assert.match(rules, /not VAT-registered/);
   assert.match(rules, /August 2027/);
   for (const word of ['food manufacturing plants', 'cold store management', 'yield management']) assert.ok(rules.includes(word), word);
-  const page = await request(ctx.app).get('/');
+  const page = await request(ctx.app).get('/brand');
   assert.match(page.text, /August 2027/, 'the brand page shows them');
 });

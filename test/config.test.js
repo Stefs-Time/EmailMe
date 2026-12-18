@@ -44,12 +44,12 @@ test('licensing needs a licence key in the right format, an app code and a pinne
   assert.throws(() => loadConfig({ ...base, LICENCE_KEY }, { licensing: { ...licensing, issuer: 'http://web.axiom-it.co.za' } }), /https/);
 });
 
-test('the framework itself ships with licensing off: no app code, and a licence key alone is refused', () => {
+test('Axiom Mail carries its app code; licensing stays off until a deployment is given a licence key', () => {
   const builtIn = require('../src/content/licensing');
-  assert.equal(builtIn.appCode, '');
+  assert.equal(builtIn.appCode, 'axiom-mail');
   assert.equal(builtIn.issuer, 'https://web.axiom-it.co.za');
   assert.equal(loadConfig(base).licence.enabled, false);
-  assert.throws(() => loadConfig({ ...base, LICENCE_KEY }), /app code/);
+  assert.throws(() => loadConfig({ ...base, LICENCE_KEY }, { licensing: { ...builtIn, appCode: '' } }), /app code/);
 });
 
 test('a release build refuses development licences and the test key', () => {
@@ -79,7 +79,7 @@ test('numbers and switches are range-checked', () => {
 
 test('.env.example lists every variable the app reads, and holds no real secrets', () => {
   const example = fs.readFileSync(path.join(__dirname, '..', '.env.example'), 'utf8');
-  const sources = ['src/config.js', 'scripts/create-admin.js', 'test/helpers.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+  const sources = ['src/config.js', 'scripts/create-admin.js', 'test/helpers.js', 'scripts/backup.js'].map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
   const used = new Set([...sources.matchAll(/env(?:\.|\['|, ')([A-Z][A-Z0-9_]+)/g)].map((m) => m[1]));
   ['NODE_ENV', 'RAILWAY_GIT_COMMIT_SHA'].forEach((v) => used.delete(v));
   for (const name of used) assert.match(example, new RegExp(`^#? ?${name}=`, 'm'), `${name} is missing from .env.example`);

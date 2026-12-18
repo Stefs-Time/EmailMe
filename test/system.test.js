@@ -2,7 +2,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
-const { setup } = require('./helpers');
+const { setup, signedIn } = require('./helpers');
 
 let ctx;
 before(async () => { ctx = await setup({ env: { STATUS_TOKEN: 'a-status-token-that-is-long-enough' } }); });
@@ -58,7 +58,12 @@ test('unknown pages give a branded 404, unknown API routes give the JSON envelop
   const page = await request(ctx.app).get('/no-such-page');
   assert.equal(page.status, 404);
   assert.match(page.text, /Page not found/);
-  const api = await request(ctx.app).get('/api/v1/nothing');
+  // The API tells a visitor nothing about which addresses exist: sign in first.
+  const closed = await request(ctx.app).get('/api/v1/nothing');
+  assert.equal(closed.status, 401);
+  assert.equal(closed.body.error.code, 'UNAUTHORIZED');
+  const person = await signedIn(ctx.app, ctx.users, { email: 'lost@example.test', role: 'viewer' });
+  const api = await person.get('/api/v1/nothing').set('Accept', 'application/json');
   assert.equal(api.status, 404);
   assert.deepEqual(Object.keys(api.body).sort(), ['error', 'success']);
   assert.equal(api.body.error.code, 'NOT_FOUND');

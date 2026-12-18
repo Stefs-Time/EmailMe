@@ -6,7 +6,7 @@ const { classifyBounce } = require('../../src/engine/bounceRules');
 const { isValidEmail, normalizeEmail, emailHash } = require('../../src/services/mail/email');
 const { cell } = require('../../src/services/mail/csv');
 const { parseCsv, suggestMapping, mapRow, parseDate, normalizeConsentMethod, detectDelimiter } = require('../../src/services/mail/importMapping');
-const { loadConfig } = require('../../legacy/src/config');
+const { loadConfig } = require('../../src/config');
 
 test('bounce rules follow scope §3.6.2', () => {
   const c = (type, meta) => classifyBounce(type, meta).classification;
@@ -90,25 +90,22 @@ test('dates and consent methods are normalised', () => {
   assert.equal(normalizeConsentMethod('carrier pigeon'), 'other');
 });
 
-test('configuration: only the database is required; SMTP variables are an optional default', () => {
-  assert.throws(() => loadConfig({}), /DATABASE_URL/);
-  const bare = loadConfig({ DATABASE_URL: 'postgres://x', NODE_ENV: 'production' });
-  assert.equal(bare.SMTP_HOST, undefined, 'the customer can set the mail server in Settings');
-  assert.equal(bare.mailAllowPrivateHosts, false, 'internal mail hosts are refused in production');
-  assert.equal(loadConfig({ DATABASE_URL: 'x', NODE_ENV: 'development' }).mailAllowPrivateHosts, true);
-  const c = loadConfig({ DATABASE_URL: 'postgres://x', SMTP_HOST: 'smtp.example.com', SMTP_USER: 'u', SMTP_PASSWORD: 'p', ADMIN_EMAIL: '' });
-  assert.equal(c.SMTP_PORT, 587);
-  assert.equal(c.SMTP_SECURE, false);
-  assert.equal(c.SMTP_REQUIRE_TLS, true);
-  assert.equal(c.ADMIN_EMAIL, undefined);
-  assert.equal(c.PORT, 3000);
-  assert.equal(loadConfig({ DATABASE_URL: 'x', SMTP_HOST: 'h', SMTP_PORT: '465' }).SMTP_SECURE, true);
-  const rw = loadConfig({ DATABASE_URL: 'x', SMTP_HOST: 'h', RAILWAY_PUBLIC_DOMAIN: 'mh.up.railway.app' });
-  assert.equal(rw.platformPublicUrl, 'https://mh.up.railway.app');
-  assert.equal(rw.envPublicUrl, undefined); // fallback only: a custom domain can still be set in Settings
-  assert.throws(() => loadConfig({ DATABASE_URL: 'x', SMTP_HOST: 'h', SMTP_USER: 'u' }), /SMTP_PASSWORD/);
-  assert.throws(() => loadConfig({ DATABASE_URL: 'x', SMTP_HOST: 'h', ADMIN_EMAIL: 'a@b.co' }), /both ADMIN_EMAIL and ADMIN_PASSWORD/);
-  assert.throws(() => loadConfig({ DATABASE_URL: 'x', SMTP_HOST: 'h', ADMIN_EMAIL: 'a@b.co', ADMIN_PASSWORD: 'onlyletterslong' }), /letters and at least one number/);
+test('configuration: the email settings have safe defaults and a mail server in the variables is optional', () => {
+  const base = { DATABASE_URL: 'postgres://x', SESSION_SECRET: 's'.repeat(40) };
+  const bare = loadConfig({ ...base, NODE_ENV: 'production', BASE_URL: 'https://mail.example.co.za' });
+  assert.equal(bare.smtp, null, 'the customer can set the mail server in Settings');
+  assert.equal(bare.mail.allowPrivateHosts, false, 'internal mail hosts are refused in production');
+  assert.equal(bare.mail.envPublicUrl, 'https://mail.example.co.za', 'links in emails use BASE_URL');
+  assert.equal(bare.mail.workers, true);
+  const dev = loadConfig({ ...base, NODE_ENV: 'development' });
+  assert.equal(dev.mail.allowPrivateHosts, true);
+  assert.equal(dev.mail.envPublicUrl, null, 'without BASE_URL the address in Settings is used');
+  assert.deepEqual([dev.mail.smtpPoolMax, dev.mail.importMaxRows, dev.mail.importMaxMb, dev.dbStatementTimeoutMs], [3, 100000, 25, 60000]);
+  const rw = loadConfig({ ...base, RAILWAY_PUBLIC_DOMAIN: 'mail.up.railway.app' });
+  assert.equal(rw.mail.platformPublicUrl, 'https://mail.up.railway.app');
+  assert.equal(loadConfig({ ...base, RAILWAY_PUBLIC_DOMAIN: 'bad host/' }).mail.platformPublicUrl, null);
+  assert.equal(loadConfig({ ...base, WORKERS: 'false' }).mail.workers, false);
+  assert.throws(() => loadConfig({ ...base, SMTP_POOL_MAX: '99' }), /SMTP_POOL_MAX/);
 });
 
 test('secrets: encrypted values round-trip and fail closed with another key', () => {

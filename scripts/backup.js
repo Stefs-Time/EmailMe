@@ -2,7 +2,8 @@
 'use strict';
 
 /**
- * PostgreSQL backup for Axiom Mail (the whole database: the portal schema and session store).
+ * PostgreSQL backup for Axiom Mail (the whole database: the framework's tables and the portal schema). Dumps made
+ * under the product's earlier name (mailharbor-*.dump) are still recognised when old backups are pruned.
  *
  *   node scripts/backup.js           run one backup and exit   (Railway cron service)
  *   node scripts/backup.js --loop    run daily at BACKUP_HOUR   (Docker Compose service)
@@ -10,7 +11,7 @@
  * Destination (one or both):
  *   BACKUP_DIR=/backups                       local directory (Docker volume)
  *   BACKUP_S3_BUCKET + BACKUP_S3_ACCESS_KEY_ID + BACKUP_S3_SECRET_ACCESS_KEY
- *   [BACKUP_S3_ENDPOINT] [BACKUP_S3_REGION=auto] [BACKUP_S3_PREFIX=mailharbor/]
+ *   [BACKUP_S3_ENDPOINT] [BACKUP_S3_REGION=auto] [BACKUP_S3_PREFIX=axiom-mail/]
  *                                             any S3-compatible store (R2, S3, B2, MinIO…)
  * Database:
  *   BACKUP_DATABASE_URL (defaults to DATABASE_URL).
@@ -29,7 +30,7 @@ const { Pool } = require('pg');
 const env = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
 const DB_URL = env.BACKUP_DATABASE_URL || env.DATABASE_URL;
 const RETENTION_DAYS = Math.max(1, Number(env.BACKUP_RETENTION_DAYS || 14));
-const PREFIX = (env.BACKUP_S3_PREFIX ?? 'mailharbor/').replace(/^\/+/, '');
+const PREFIX = (env.BACKUP_S3_PREFIX ?? 'axiom-mail/').replace(/^\/+/, '');
 const useS3 = Boolean(env.BACKUP_S3_BUCKET);
 const log = (msg, extra) => console.log(JSON.stringify({ time: new Date().toISOString(), component: 'backup', msg, ...extra }));
 
@@ -84,7 +85,7 @@ async function pruneS3(keep) {
   do {
     const r = await client.send(new ListObjectsV2Command({ Bucket: env.BACKUP_S3_BUCKET, Prefix: PREFIX, ContinuationToken: token }));
     for (const o of r.Contents || []) {
-      if (o.Key !== keep && /mailharbor-\d{8}-\d{6}\.dump$/.test(o.Key) && new Date(o.LastModified).getTime() < cutoff) old.push({ Key: o.Key });
+      if (o.Key !== keep && /(?:axiom-mail|mailharbor)-\d{8}-\d{6}\.dump$/.test(o.Key) && new Date(o.LastModified).getTime() < cutoff) old.push({ Key: o.Key });
     }
     token = r.IsTruncated ? r.NextContinuationToken : undefined;
   } while (token);
@@ -98,7 +99,7 @@ async function pruneDir(dir, keep) {
   const cutoff = Date.now() - RETENTION_DAYS * 86400000;
   let n = 0;
   for (const f of await fsp.readdir(dir)) {
-    if (f === keep || !/^mailharbor-\d{8}-\d{6}\.dump$/.test(f)) continue;
+    if (f === keep || !/^(?:axiom-mail|mailharbor)-\d{8}-\d{6}\.dump$/.test(f)) continue;
     const st = await fsp.stat(path.join(dir, f));
     if (st.mtimeMs < cutoff) { await fsp.unlink(path.join(dir, f)); n += 1; }
   }
@@ -107,7 +108,7 @@ async function pruneDir(dir, keep) {
 
 async function heartbeat(value) {
   const pool = new Pool({ connectionString: DB_URL, max: 1, connectionTimeoutMillis: 10000,
-    ssl: env.DATABASE_SSL === 'true' ? { rejectUnauthorized: env.DATABASE_SSL_VERIFY !== 'false' } : undefined });
+    ssl: env.DATABASE_SSL === 'true' ? { rejectUnauthorized: true } : undefined });
   try {
     await pool.query(
       `INSERT INTO portal.sync_state (key, value, updated_at) VALUES ('backup_heartbeat', $1, NOW())
@@ -123,7 +124,7 @@ async function backupOnce() {
   if (!DB_URL) throw new Error('Set BACKUP_DATABASE_URL or DATABASE_URL');
   if (!useS3 && !env.BACKUP_DIR) throw new Error('Set BACKUP_DIR and/or BACKUP_S3_BUCKET (+ credentials)');
   const ts = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-  const name = `mailharbor-${ts}.dump`;
+  const name = `axiom-mail-${ts}.dump`;
   const tmp = path.join(await fsp.mkdtemp(path.join(os.tmpdir(), 'mh-backup-')), name);
   const started = Date.now();
   try {

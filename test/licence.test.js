@@ -143,7 +143,7 @@ test('"Try again" on the licence screen needs no sign-in and unlocks the app as 
   assert.equal(screen.status, 200);
   const res = await visitor.post('/licence/retry').type('form').send({ _csrf: csrfFrom(screen.text) });
   assert.equal(res.status, 303);
-  assert.equal(res.headers.location, '/');
+  assert.equal(res.headers.location, require('../src/content/app').homePath);
   assert.equal(licence().state().mode, 'active');
   assert.equal((await visitor.get('/licence')).status, 302, 'no licence screen while the app runs');
   assert.equal((await request(ctx.app).post('/licence/retry')).status, 403, 'the button is protected against cross-site requests');

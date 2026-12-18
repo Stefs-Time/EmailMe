@@ -110,7 +110,7 @@ test('the audit log pages and exports as CSV, with spreadsheet formulas neutrali
 });
 
 test('the JSON API takes the CSRF token in a header', async () => {
-  const home = await admin.get('/');
+  const home = await admin.get('/app');
   const res = await admin.get('/api/v1/licence').set('Accept', 'application/json').set('X-CSRF-Token', csrfFrom(home.text));
   assert.equal(res.status, 200);
   assert.equal(res.body.success, true);

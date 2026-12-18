@@ -67,7 +67,7 @@ test('return paths after sign-in stay on this site', async () => {
 
 test('signing out ends the session', async () => {
   const c = await signedIn(ctx.app, ctx.users, { email: 'leave@example.test', role: 'viewer' });
-  const home = await c.get('/');
+  const home = await c.get('/app');
   const res = await c.post('/logout').type('form').send({ _csrf: csrfFrom(home.text) });
   assert.equal(res.status, 303);
   const me = await c.get('/api/v1/me').set('Accept', 'application/json');
@@ -79,7 +79,7 @@ test('a temporary password must be changed before anything else, and the change 
   const other = client(ctx.app);
   await other.postForm('/login', '/login', { email: 'temp@example.test', password: PASSWORD });
 
-  const blocked = await c.get('/');
+  const blocked = await c.get('/app');
   assert.equal(blocked.status, 302);
   assert.equal(blocked.headers.location, '/account/password');
 
@@ -92,7 +92,7 @@ test('a temporary password must be changed before anything else, and the change 
 
   const changed = await c.postForm('/account/password', '/account/password', { currentPassword: PASSWORD, password: 'a brand new passphrase', confirm: 'a brand new passphrase' });
   assert.equal(changed.status, 303);
-  assert.equal((await c.get('/')).status, 200, 'this device carries on');
+  assert.equal((await c.get('/app')).status, 200, 'this device carries on');
   assert.equal((await other.get('/api/v1/me').set('Accept', 'application/json')).status, 401, 'the other device is signed out');
   assert.ok((await auditActions()).includes('auth.password_changed'));
 });
